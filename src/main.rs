@@ -230,13 +230,19 @@ fn request(cmd: &str, args: Value) -> Result<Value, String> {
 }
 
 /// 실행 파일을 ~/.tabhand로 복사하고 크롬 네이티브 메시징 호스트로 등록합니다.
-/// 실행 중인 호스트가 있어도 갱신되도록 기존 파일은 이름을 바꿔 둡니다(Windows는 실행 중인 파일의 이름 변경을 허용합니다).
+/// 실행 중인 호스트나 MCP 서버가 있어도 갱신되도록 기존 파일은 매번 다른 이름으로 바꿔 둡니다
+/// (Windows는 실행 중인 파일의 이름 변경을 허용합니다). 더 이상 쓰이지 않는 이전 파일은 삭제합니다.
 fn install() -> Result<(), String> {
     let dir = state_dir();
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    for entry in std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {
+        if entry.file_name().to_string_lossy().starts_with("tabhand.old") {
+            let _ = std::fs::remove_file(entry.path()); // 실행 중인 파일은 삭제되지 않고 남습니다.
+        }
+    }
     let exe = dir.join("tabhand.exe");
-    let old = dir.join("tabhand.old.exe");
-    let _ = std::fs::remove_file(&old);
+    let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
+    let old = dir.join(format!("tabhand.old-{ms}.exe"));
     if exe.exists() {
         std::fs::rename(&exe, &old).map_err(|e| format!("기존 실행 파일을 교체할 수 없습니다: {e}"))?;
     }
