@@ -1,12 +1,12 @@
 // 에이전트 창 표시: 에이전트 작업 공간의 탭에만 넣습니다(확장의 격리 월드에서 실행되어 페이지 스크립트와 섞이지 않습니다).
 // - 창 테두리와 상태 표시로 에이전트가 이 창을 쓰고 있음을 알리고, Stop·Resume 버튼으로 사용자가 제어를 가져가거나 돌려줍니다.
 (() => {
-  const prev = globalThis.__tabhandUi;
+  const prev = globalThis.__nabitabUi;
   if (prev) {
     if (!prev.host.isConnected) document.documentElement.append(prev.host);
     return;
   }
-  const host = document.createElement('tabhand-ui');
+  const host = document.createElement('nabitab-ui');
   host.style.cssText = 'all: initial; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; display: block;';
   const root = host.attachShadow({ mode: 'closed' });
   root.innerHTML = `<style>
@@ -38,20 +38,20 @@
     host.style.display = state.hidden ? 'none' : 'block';
     wrap.classList.toggle('busy', state.busy && !state.owned);
     wrap.classList.toggle('owned', !!state.owned);
-    label.textContent = state.owned ? 'You are in control' : state.busy ? 'Tabhand agent is working' : 'Tabhand agent';
+    label.textContent = state.owned ? 'You are in control' : state.busy ? 'Nabitab agent is working' : 'Nabitab agent';
     button.textContent = state.owned ? 'Resume agent' : 'Stop';
   }
 
-  const send = (what) => chrome.runtime.sendMessage({ tabhandUi: what }).catch(() => {});
+  const send = (what) => chrome.runtime.sendMessage({ nabitabUi: what }).catch(() => {});
   button.addEventListener('click', (e) => {
     e.stopPropagation();
     send(state.owned ? 'resume' : 'stop');
   });
   chrome.runtime.onMessage.addListener((m, _sender, reply) => {
-    if (!m || !m.tabhandUi) return;
-    state = { ...state, ...m.tabhandUi };
+    if (!m || !m.nabitabUi) return;
+    state = { ...state, ...m.nabitabUi };
     render();
-    if (!('hidden' in m.tabhandUi)) return void reply(true);
+    if (!('hidden' in m.nabitabUi)) return void reply(true);
     // 숨김은 다음 화면에 반영된 뒤에 답해야 스크린샷에 표시가 찍히지 않습니다. 가려진 창은 화면을 그리지 않으므로 오래 기다리지 않습니다.
     requestAnimationFrame(() => reply(true));
     setTimeout(() => reply(true), 100);
@@ -59,5 +59,5 @@
   });
   render();
   document.documentElement.append(host);
-  globalThis.__tabhandUi = { host };
+  globalThis.__nabitabUi = { host };
 })();

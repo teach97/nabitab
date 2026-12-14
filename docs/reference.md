@@ -1,4 +1,4 @@
-# Tabhand reference
+# Nabitab reference
 
 **English** | [한국어](reference.ko.md)
 
@@ -9,10 +9,10 @@ Commands, behavior, and limitations in detail. For an introduction and a short i
 ## Architecture
 
 ```
-Agent ──CLI or MCP──▶ tabhand.exe (Rust, 127.0.0.1 random port + token)
+Agent ──CLI or MCP──▶ nabitab.exe (Rust, 127.0.0.1 random port + token)
                          │ Native messaging (stdin/stdout)
                          ▼
-                   Tabhand extension (MV3, chrome.debugger)
+                   Nabitab extension (MV3, chrome.debugger)
                          │ CDP
                          ▼
              Tabs in the agent's own Chrome window (your profile)
@@ -23,7 +23,7 @@ Agent ──CLI or MCP──▶ tabhand.exe (Rust, 127.0.0.1 random port + token
 
 ## How it differs
 
-| | Playwright | ego lite | Tabhand |
+| | Playwright | ego lite | Nabitab |
 |---|---|---|---|
 | Profile | New empty profile | ego's own profile | Your Chrome profile as-is |
 | Chrome logins | Not available | Log in again inside ego | Used as-is, always in sync |
@@ -37,9 +37,9 @@ Agent ──CLI or MCP──▶ tabhand.exe (Rust, 127.0.0.1 random port + token
    ```powershell
    cargo build --release
    ```
-2. Register the host. This copies the executable to `%USERPROFILE%\.tabhand\` and registers `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.tabhand.host`.
+2. Register the host. This copies the executable to `%USERPROFILE%\.nabitab\` and registers `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.nabitab.host`.
    ```powershell
-   .\target\release\tabhand.exe install
+   .\target\release\nabitab.exe install
    ```
    In environments that virtualize the registry, such as the Claude desktop app, Chrome cannot see the registration. Run it from a regular PowerShell window.
 3. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and select the `extension` folder. The extension ID is fixed to `jebaojjmbohjmdpcikjiigmlkdbggjdf`.
@@ -47,22 +47,22 @@ Agent ──CLI or MCP──▶ tabhand.exe (Rust, 127.0.0.1 random port + token
 ## Usage
 
 ```
-tabhand open instagram.com     # open in a new tab in the agent window
-tabhand snap                   # print interactive elements and refs
-tabhand click e5               # click a ref
-tabhand type e11 "query" --clear   # clear everything, then type (rich editors included)
-tabhand press Enter
-tabhand click 'role=button[name="Save"]'      # click by selector (waits until it appears)
-tabhand wait 'text=Done' --timeout 8000
-tabhand dialog accept                        # handle alert, confirm, prompt
-tabhand shot                   # print the screenshot path
-tabhand shot css=main          # capture one element
-tabhand pdf                    # save the current tab as PDF
-tabhand history                # commands Tabhand received
-tabhand handoff                # bring the agent window forward and hand it to you
+nabitab open instagram.com     # open in a new tab in the agent window
+nabitab snap                   # print interactive elements and refs
+nabitab click e5               # click a ref
+nabitab type e11 "query" --clear   # clear everything, then type (rich editors included)
+nabitab press Enter
+nabitab click 'role=button[name="Save"]'      # click by selector (waits until it appears)
+nabitab wait 'text=Done' --timeout 8000
+nabitab dialog accept                        # handle alert, confirm, prompt
+nabitab shot                   # print the screenshot path
+nabitab shot css=main          # capture one element
+nabitab pdf                    # save the current tab as PDF
+nabitab history                # commands Nabitab received
+nabitab handoff                # bring the agent window forward and hand it to you
 ```
 
-Run `tabhand help` for every command. After editing the extension, reload it with `tabhand reload`. Agent windows survive the reload.
+Run `nabitab help` for every command. After editing the extension, reload it with `nabitab reload`. Agent windows survive the reload.
 
 ### Targets and auto-wait
 
@@ -76,10 +76,10 @@ Run `tabhand help` for every command. After editing the extension, reload it wit
 | `… >> nth=N` | The Nth of several matches (from 0; -1 is the last) |
 
 - The top-level document is searched first, then iframes. If several elements match, the command fails and lists the candidates. If matches span several iframes, use refs from `snap`.
-- `click` and `type` wait until the target exists, is visible, is enabled, and has stopped moving (default 5 seconds, `--timeout`). Movement is checked against the next frame only while the element or an ancestor has a running CSS animation or transition (inside iframes, always after 50 ms). If another element covers the target, Tabhand waits up to 2 seconds, then clicks with a warning.
-- CAPTCHA and bot-check detection: after `open`, `go`, `back`, `forward`, `refresh`, and after a click or Enter changes the page, Tabhand looks for visible reCAPTCHA, hCaptcha, Cloudflare Turnstile or challenge pages, DataDome, PerimeterX, and Arkose, and appends `⚠ 인증 화면(kind)이 있습니다 … handoff로 사용자에게 넘긴 뒤 …` ("a verification screen is present; hand it to the user") to the result. `snap` adds a `captcha: kind` line at the top, including widgets that appeared later after a click. Cloudflare's "Just a moment" page usually clears by itself, so Tabhand waits up to 10 seconds before reporting it. Tabhand never solves or bypasses a challenge, and invisible badges such as reCAPTCHA v3 are not counted.
-- When the target of `type` or `paste` is a text field (input, textarea, or editable element), Tabhand focuses it and puts the caret at the end instead of clicking it. Clicking a form field makes Chrome's autofill prepare suggestions, which delays input handling for about 200 ms. Text is still inserted as real input (`Input.insertText`). Other targets are clicked.
-- When `click` or `press` starts a navigation, Tabhand waits for it to finish (up to 5 seconds) and appends the new page to the result (`페이지가 바뀌었습니다: [tab] title — url`, "the page changed"). For links, submit buttons, and Enter, it also catches navigations that start a moment later, as form submissions do. So `snap` or `back` right after a click never sees the old page.
+- `click` and `type` wait until the target exists, is visible, is enabled, and has stopped moving (default 5 seconds, `--timeout`). Movement is checked against the next frame only while the element or an ancestor has a running CSS animation or transition (inside iframes, always after 50 ms). If another element covers the target, Nabitab waits up to 2 seconds, then clicks with a warning.
+- CAPTCHA and bot-check detection: after `open`, `go`, `back`, `forward`, `refresh`, and after a click or Enter changes the page, Nabitab looks for visible reCAPTCHA, hCaptcha, Cloudflare Turnstile or challenge pages, DataDome, PerimeterX, and Arkose, and appends `⚠ 인증 화면(kind)이 있습니다 … handoff로 사용자에게 넘긴 뒤 …` ("a verification screen is present; hand it to the user") to the result. `snap` adds a `captcha: kind` line at the top, including widgets that appeared later after a click. Cloudflare's "Just a moment" page usually clears by itself, so Nabitab waits up to 10 seconds before reporting it. Nabitab never solves or bypasses a challenge, and invisible badges such as reCAPTCHA v3 are not counted.
+- When the target of `type` or `paste` is a text field (input, textarea, or editable element), Nabitab focuses it and puts the caret at the end instead of clicking it. Clicking a form field makes Chrome's autofill prepare suggestions, which delays input handling for about 200 ms. Text is still inserted as real input (`Input.insertText`). Other targets are clicked.
+- When `click` or `press` starts a navigation, Nabitab waits for it to finish (up to 5 seconds) and appends the new page to the result (`페이지가 바뀌었습니다: [tab] title — url`, "the page changed"). For links, submit buttons, and Enter, it also catches navigations that start a moment later, as form submissions do. So `snap` or `back` right after a click never sees the old page.
 - `wait` waits for a time (ms), text, a selector, `url=part of URL`, or `js=expression` (until it is truthy in the page; Promises allowed). `--gone` waits for the opposite. Example: `wait 'js=window.app?.ready === true'`
 - `open`, `go`, `back`, `forward`, and `refresh` wait until navigation finishes (the tab's complete event) and print the current page as `[tab] title — url`. `open` and `go` omit the URL when you arrived exactly where you asked (it is printed after a redirect).
 
@@ -110,7 +110,7 @@ When an alert, confirm, or prompt opens, the command that was running returns `�
 | `key down\|up <key>` | Hold or release a key. While a modifier (Shift, Control, Alt, Meta) is held, `click`, `press`, and `mouse` carry it (for example Shift+click to select a range). |
 | `downloads [--wait]` | Lists files downloaded in agent tabs with their paths. `--wait` waits up to 3 seconds for a start and up to 30 seconds for completion. |
 
-Downloads from agent tabs are saved in a **`tabhand` folder inside Chrome's default download folder** so they do not mix with your files. Chrome does not let extensions choose paths outside the default download folder (`Page.setDownloadBehavior` is a browser-level command and is refused for extensions). Chrome shows them in the download bar as usual.
+Downloads from agent tabs are saved in a **`nabitab` folder inside Chrome's default download folder** so they do not mix with your files. Chrome does not let extensions choose paths outside the default download folder (`Page.setDownloadBehavior` is a browser-level command and is refused for extensions). Chrome shows them in the download bar as usual.
 
 ### Scraping
 
@@ -123,8 +123,8 @@ Downloads from agent tabs are saved in a **`tabhand` folder inside Chrome's defa
 Examples:
 
 ```powershell
-tabhand extract "css=article[data-testid=tweet]" body="[data-testid=tweetText]" url="a[href*='/status/']@href"
-tabhand collect "css=main a[href*='/p/']" url=@href caption=img@alt --limit 30
+nabitab extract "css=article[data-testid=tweet]" body="[data-testid=tweetText]" url="a[href*='/status/']@href"
+nabitab collect "css=main a[href*='/p/']" url=@href caption=img@alt --limit 30
 ```
 
 **Covered windows**: when the agent window is completely covered by other windows, Chrome stops rendering it. `scroll` events, `requestAnimationFrame`, and `IntersectionObserver` all stop, so infinite scroll cannot load new items. `collect` dispatches `scroll` events itself after scrolling, so lists driven by scroll events are collected fully, but feeds that depend on rendering, such as X, yield only a few items (the result says so). CDP screencasting (`Page.startScreencast`) does not resume rendering either.
@@ -136,10 +136,10 @@ Instagram's and X's terms prohibit unauthorized automated collection. Keep it to
 ### Console and error logs
 
 ```
-tabhand log start                # record browser messages (network failures, CSP, deprecations, ...)
-tabhand log start --console      # also console.* output and uncaught exceptions (uses Runtime.enable)
-tabhand log list error           # errors only (warning = errors and warnings), --limit N (default 50)
-tabhand log clear | log stop
+nabitab log start                # record browser messages (network failures, CSP, deprecations, ...)
+nabitab log start --console      # also console.* output and uncaught exceptions (uses Runtime.enable)
+nabitab log list error           # errors only (warning = errors and warnings), --limit N (default 50)
+nabitab log clear | log stop
 ```
 
 - `--console` uses `Runtime.enable`, which sites can detect as automation. Use it only to debug your own web app. The default mode does not receive uncaught JavaScript exceptions.
@@ -150,20 +150,20 @@ tabhand log clear | log stop
 | Command | Behavior |
 |---|---|
 | `shot [target] [file.png]` | With a target (ref or selector), scrolls the element to the center and captures only that element, including elements inside cross-origin iframes. Elements larger than the viewport are captured whole. Saved at the resolution of your display scale (for example 125% on Windows). |
-| `pdf [file.pdf]` | Saves the current tab as a PDF with backgrounds (default `~/.tabhand/pdf/`). |
-| `history [--limit N] [--space name]` | Every command the host received (workspace, command, arguments, success or error, duration) is logged to `~/.tabhand/history.jsonl` and shown here. Text from `type` and `paste` is stored as its length only, and long arguments are cut to 200 characters. Over 5 MB the file rotates to `history.old.jsonl`. `eval` expressions and visited URLs are stored as-is. |
+| `pdf [file.pdf]` | Saves the current tab as a PDF with backgrounds (default `~/.nabitab/pdf/`). |
+| `history [--limit N] [--space name]` | Every command the host received (workspace, command, arguments, success or error, duration) is logged to `~/.nabitab/history.jsonl` and shown here. Text from `type` and `paste` is stored as its length only, and long arguments are cut to 200 characters. Over 5 MB the file rotates to `history.old.jsonl`. `eval` expressions and visited URLs are stored as-is. |
 
 ### Network responses
 
 Read the data a page receives (JSON and so on) before it is rendered. Useful when data is hard to scrape from the screen, as in infinite-scroll feeds.
 
 ```
-tabhand net start /api/          # record XHR and fetch responses whose URL contains /api/ (--all: documents, images, everything)
-tabhand click e5                 # the action that loads data
-tabhand net wait /api/items      # wait for the first matching response after the previous wait
-tabhand net list                 # recorded responses (latest 50)
-tabhand net body 3 --max 50000   # body of response #3 (default 20,000 characters)
-tabhand net stop
+nabitab net start /api/          # record XHR and fetch responses whose URL contains /api/ (--all: documents, images, everything)
+nabitab click e5                 # the action that loads data
+nabitab net wait /api/items      # wait for the first matching response after the previous wait
+nabitab net list                 # recorded responses (latest 50)
+nabitab net body 3 --max 50000   # body of response #3 (default 20,000 characters)
+nabitab net stop
 ```
 
 - Up to the latest 500 responses per tab. The debugger stays attached while recording, so the debugging banner stays visible. Run `net stop` when done.
@@ -176,18 +176,18 @@ tabhand net stop
 
 ### Multiple Chrome profiles
 
-Each Chrome profile runs its own extension and host. On first run the extension creates a profile ID (`p` plus 8 hex digits), and the host writes per-profile connection info to `%USERPROFILE%\.tabhand\sessions\<ID>.json`.
+Each Chrome profile runs its own extension and host. On first run the extension creates a profile ID (`p` plus 8 hex digits), and the host writes per-profile connection info to `%USERPROFILE%\.nabitab\sessions\<ID>.json`.
 
 - `profiles`: lists connected profiles, with the tab title of the window you used last so you can tell them apart.
 - `profiles name <name> --profile <ID>`: names a profile (`-` removes the name).
-- With one profile connected, it is used. **With several, you must choose one with `--profile` or `TABHAND_PROFILE` (ID or name); otherwise Tabhand refuses, so it never controls the wrong account.** For MCP, pin it with `tabhand mcp --profile <ID or name>`.
+- With one profile connected, it is used. **With several, you must choose one with `--profile` or `NABITAB_PROFILE` (ID or name); otherwise Nabitab refuses, so it never controls the wrong account.** For MCP, pin it with `nabitab mcp --profile <ID or name>`.
 - Connection files left behind by a crashed host are removed on the next lookup.
 
 ### Workspaces and raw CDP
 
 | Command | Behavior |
 |---|---|
-| `--space <name>` | Choose a workspace. Each workspace has its own window, so several agents can work at once without touching each other's tabs. Without it, `TABHAND_SPACE` is used, then `default`. Names are up to 40 characters of letters, digits, and `_.-`. |
+| `--space <name>` | Choose a workspace. Each workspace has its own window, so several agents can work at once without touching each other's tabs. Without it, `NABITAB_SPACE` is used, then `default`. Names are up to 40 characters of letters, digits, and `_.-`. |
 | `spaces [close <name>]` | List workspaces (`*` marks the current one), or close a workspace's windows (popups included). |
 | `release` | Close the current workspace's window. Workspaces handed to you are not closed. |
 | `reclaim` | Take back a workspace that was handed to you. Use it only after you confirm you are done. |
@@ -196,7 +196,7 @@ Each Chrome profile runs its own extension and host. On first run the extension 
 - Tabs, popups, new-tab notices, and download lists are all per workspace. Passing a tab ID from another workspace is an error.
 - Workspace windows open 40 px apart so they never overlap exactly. A covered window uses the DOM fallback.
 - Reloading the extension (`reload`) keeps every workspace's window. After a Chrome restart restores windows from the session, a window is adopted back into its workspace only when exactly one window matches both its tab URL list and its position and size (`reload --fresh` reproduces this state). If you close a workspace window, the next command opens a new one.
-- **Agent window indicator**: every page in an agent window shows a soft glow around the edges and a status pill at the bottom ("Tabhand agent", "Tabhand agent is working" while a command runs). The pill has a **Stop** button; after you take over it shows **Resume agent**. The indicator runs in the extension's isolated world inside a closed Shadow DOM, and is hidden from `shot`, `pdf`, and `text`. It cannot be shown on `chrome://` pages or the Chrome Web Store.
+- **Agent window indicator**: every page in an agent window shows a soft glow around the edges and a status pill at the bottom ("Nabitab agent", "Nabitab agent is working" while a command runs). The pill has a **Stop** button; after you take over it shows **Resume agent**. The indicator runs in the extension's isolated world inside a closed Shadow DOM, and is hidden from `shot`, `pdf`, and `text`. It cannot be shown on `chrome://` pages or the Chrome Web Store.
 - **Taking over**: a workspace is handed to you only when you press **Stop**. Clicking or typing in an agent window does not stop the agent, and neither does focus (Windows can hand focus to an agent window when the window you were using closes or minimizes). After Stop, commands that act on the page are refused with the reason, and read commands (`snap`, `text`, `extract`, `shot`, `tabs`, `net`, and so on) still work. Workspaces given away with `handoff` behave the same way. Press **Resume agent**, or have the agent run `reclaim` after you say you are done. While a command runs, the Stop button is briefly disabled so the agent's own clicks cannot hit it.
 - Chrome does not allow browser-level commands (`Browser.*` and so on) from extensions via `cdp`. Avoid `Runtime.enable`, which can be detected as automation.
 
@@ -210,27 +210,27 @@ Results compared with Playwright CLI, agent-browser, ego lite, and Aside in the 
 
 ![Feature comparison](../bench/benchmark-features.png)
 
-To rerun the command-level benchmark: `node bench/run.mjs [tabhand] [playwright] [agent-browser] [ego] [aside]` (`BENCH_DEBUG=1` prints the time of each command).
+To rerun the command-level benchmark: `node bench/run.mjs [nabitab] [playwright] [agent-browser] [ego] [aside]` (`BENCH_DEBUG=1` prints the time of each command).
 
 ## Agent skill
 
-[skills/tabhand/SKILL.md](../skills/tabhand/SKILL.md) tells a Claude Code agent when to use Tabhand (tasks that need your Chrome logins) and the rules for user control, writing on social sites, and debugging tools. An installed ego-browser skill says to prefer ego for browsing, so this skill is what makes the agent pick Tabhand for logged-in tasks. Install:
+[skills/nabitab/SKILL.md](../skills/nabitab/SKILL.md) tells a Claude Code agent when to use Nabitab (tasks that need your Chrome logins) and the rules for user control, writing on social sites, and debugging tools. An installed ego-browser skill says to prefer ego for browsing, so this skill is what makes the agent pick Nabitab for logged-in tasks. Install:
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; Copy-Item skills\tabhand\SKILL.md "$env:USERPROFILE\.claude\skills\tabhand\SKILL.md"
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"
 ```
 
 ## MCP
 
-Run the same executable as `tabhand mcp` to get a stdio MCP server. Register it with Claude Code:
+Run the same executable as `nabitab mcp` to get a stdio MCP server. Register it with Claude Code:
 
 ```powershell
-claude mcp add --scope user tabhand -- C:\Users\<you>\.tabhand\tabhand.exe mcp
+claude mcp add --scope user nabitab -- C:\Users\<you>\.nabitab\nabitab.exe mcp
 ```
 
 It provides 29 tools: `navigate`, `snapshot`, `click` (double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `text`, `extract`, `collect`, `tabs` (with back, forward, refresh), `network`, `logs`, `pdf`, `mouse`, `key`, `handoff`, `reclaim`, and `batch`. `screenshot` can capture a single element with `target`.
 
-Unless you set one, **each MCP server process uses an `mcp-<process ID>` workspace**. Claude runs a separate MCP server per session, so several sessions using Tabhand at once get separate windows. When the client disconnects, that workspace's window is closed (unless it was handed to you). If an MCP server is killed and leaves a window behind, the next MCP server to start finds `mcp-<ID>` workspaces with no live process and closes them (including when the ID was reused by another program). To pin a workspace, use `tabhand mcp --space <name>` or `TABHAND_SPACE`.
+Unless you set one, **each MCP server process uses an `mcp-<process ID>` workspace**. Claude runs a separate MCP server per session, so several sessions using Nabitab at once get separate windows. When the client disconnects, that workspace's window is closed (unless it was handed to you). If an MCP server is killed and leaves a window behind, the next MCP server to start finds `mcp-<ID>` workspaces with no live process and closes them (including when the ID was reused by another program). To pin a workspace, use `nabitab mcp --space <name>` or `NABITAB_SPACE`.
 
 | | CLI | MCP |
 |---|---|---|
@@ -238,7 +238,7 @@ Unless you set one, **each MCP server process uses an `mcp-<process ID>` workspa
 | Batching | Several commands on one shell line | The `batch` tool (stops at the failing step) |
 | Screenshots | Prints a file path | Returns the image directly |
 
-Tests: `node tests/mcp-smoke.mjs <path to tabhand.exe>` (Chrome and the extension must be running; the script starts and stops the test page server). Check profile selection with `node tests/profiles-smoke.mjs <path to tabhand.exe>`.
+Tests: `node tests/mcp-smoke.mjs <path to nabitab.exe>` (Chrome and the extension must be running; the script starts and stops the test page server). Check profile selection with `node tests/profiles-smoke.mjs <path to nabitab.exe>`.
 
 Example `snap` output:
 
@@ -264,13 +264,14 @@ scroll: 0/0
 
 ## Known limitations
 
-- **Tab groups left by 0.8.1 to 0.10.0**: these versions grouped agent tabs into `Tabhand · <workspace>` tab groups, and Chrome saves tab groups automatically, so they remain in the saved tab groups list after the window closes. Extensions have no API to delete saved tab groups. Clicking one in the list makes Tabhand ungroup and close its tabs, or you can remove it with right-click, "Delete group".
-- **Covered windows**: Chrome does not process input for windows that are covered or minimized. Agent windows open on a different monitor from the window you were using; if they are still covered, Tabhand falls back to DOM events, which have `isTrusted: false` and may not work on sites that check it.
-- **Debugging banner**: shown at the top of Chrome while Tabhand controls a tab. Extensions cannot turn it off, and canceling it from the banner disconnects Tabhand.
+- **Renamed from Tabhand (0.16.0)**: the install folder is now `%USERPROFILE%\.nabitab\` and the native host is `com.nabitab.host`. Install the new version first, then reload the extension; the extension ID is unchanged. After that you can delete the old `%USERPROFILE%\.tabhand\` folder and the `com.tabhand.host` registry key, and re-register the MCP server as `nabitab` (tool names are now `mcp__nabitab__*`).
+- **Tab groups left by 0.8.1 to 0.10.0**: these versions grouped agent tabs into `Tabhand · <workspace>` tab groups, and Chrome saves tab groups automatically, so they remain in the saved tab groups list after the window closes. Extensions have no API to delete saved tab groups. Clicking one in the list makes Nabitab ungroup and close its tabs, or you can remove it with right-click, "Delete group".
+- **Covered windows**: Chrome does not process input for windows that are covered or minimized. Agent windows open on a different monitor from the window you were using; if they are still covered, Nabitab falls back to DOM events, which have `isTrusted: false` and may not work on sites that check it.
+- **Debugging banner**: shown at the top of Chrome while Nabitab controls a tab. Extensions cannot turn it off, and canceling it from the banner disconnects Nabitab.
 - **Popup focus flicker**: a popup briefly takes focus when it opens, which cannot be prevented. If you were using an app other than Chrome, focus cannot be returned to that app.
 - **Shared account**: what the agent does is recorded on your account (history, read receipts, recommendations, and so on).
 - **Multiple automatic downloads**: when a site downloads several files in a row, Chrome asks for permission or blocks from the second one (site setting "Automatic downloads"). No download event fires then, so `handoff` to the user. This is a Chrome safeguard and is not bypassed.
 - **Pages it cannot control**: `chrome://` pages, the Chrome Web Store, and other extensions' pages.
 - **Closed Shadow DOM**: content inside `mode: 'closed'` Shadow DOM cannot be read. `text=` waits and `eval` only see the top-level document.
-- **Local access**: programs running as the same Windows user can control your signed-in Chrome with the token in `%USERPROFILE%\.tabhand\sessions\`.
-- **Site terms**: Instagram and others prohibit unauthorized automation. Bulk repeated actions can get accounts restricted, so use Tabhand for human-paced assistance.
+- **Local access**: programs running as the same Windows user can control your signed-in Chrome with the token in `%USERPROFILE%\.nabitab\sessions\`.
+- **Site terms**: Instagram and others prohibit unauthorized automation. Bulk repeated actions can get accounts restricted, so use Nabitab for human-paced assistance.

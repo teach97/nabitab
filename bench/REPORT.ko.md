@@ -2,15 +2,15 @@
 
 [English](REPORT.md) | **한국어**
 
-> 에이전트가 실제 웹 작업 20개를 끝까지 수행한 결과(작업당 시간·완전 성공률·비용)는 [agent/README.ko.md](agent/README.ko.md)에 있습니다. Tabhand 100%·9.8초·$0.0018로 세 지표 모두 1위입니다.
+> 에이전트가 실제 웹 작업 20개를 끝까지 수행한 결과(작업당 시간·완전 성공률·비용)는 [agent/README.ko.md](agent/README.ko.md)에 있습니다. Nabitab 100%·9.8초·$0.0018로 세 지표 모두 1위입니다.
 
-Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Aside 2.0(CLI 2.26)을 같은 시나리오로 한 번에 실행한 결과입니다. 실행 스크립트는 [run.mjs](run.mjs), 원자료는 [results/](results/)에 있습니다.
+Nabitab 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Aside 2.0(CLI 2.26)을 같은 시나리오로 한 번에 실행한 결과입니다. 실행 스크립트는 [run.mjs](run.mjs), 원자료는 [results/](results/)에 있습니다.
 
 ![벤치마크 요약](benchmark-infographic.webp)
 
 요약 이미지는 Google Flow의 Nano Banana 3로 만들었습니다(오른쪽 아래 표시는 생성 이미지 워터마크).
 
-같은 결과를 표와 그래프로도 정리했습니다. 원본은 [report.html](report.html)이며, 이미지는 Tabhand의 요소 스크린샷으로 뽑았습니다.
+같은 결과를 표와 그래프로도 정리했습니다. 원본은 [report.html](report.html)이며, 이미지는 Nabitab의 요소 스크린샷으로 뽑았습니다.
 
 ![벤치마크 표](benchmark-table.png)
 
@@ -25,8 +25,8 @@ Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Asi
 | 원자료 | 내용 |
 |---|---|
 | `09-12-23` | **최종 비교**: 다섯 도구, Reddit·봇 차단 사이트 항목 포함 |
-| `08-32-48` · `08-34-38` | 네 도구 비교(디시 글 읽기), Tabhand 0.13.0 |
-| `08-17-22` · `07-40-03` · `07-12-43` 외 | Tabhand 0.12.0 · 0.11.0 · 0.10.1과 첫 비교 |
+| `08-32-48` · `08-34-38` | 네 도구 비교(디시 글 읽기), Nabitab 0.13.0 |
+| `08-17-22` · `07-40-03` · `07-12-43` 외 | Nabitab 0.12.0 · 0.11.0 · 0.10.1과 첫 비교 |
 
 ## 무엇을 재는가: 사용자가 실제로 겪는 문제
 
@@ -45,9 +45,9 @@ Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Asi
 
 ## 실행 조건
 
-- Windows 11. Tabhand는 사용자 크롬 159, Playwright·agent-browser는 headless Chromium, ego·Aside는 각자의 Chromium 기반 브라우저입니다.
+- Windows 11. Nabitab은 사용자 크롬 159, Playwright·agent-browser는 headless Chromium, ego·Aside는 각자의 Chromium 기반 브라우저입니다.
 - 각 도구는 문서에 나온 기본 사용법으로 조작했습니다.
-  - Tabhand·agent-browser: 명령마다 CLI를 실행합니다.
+  - Nabitab·agent-browser: 명령마다 CLI를 실행합니다.
   - Playwright CLI: `run-code`로 조작하며, npx 래퍼를 거치지 않고 전역 설치본을 직접 실행했습니다.
   - ego: 스크립트 하나에 여러 동작을 넣습니다.
   - Aside: 에이전트가 붙는 MCP 서버(`aside mcp`)의 `repl` 도구로 조작합니다. 대화상자는 Aside 방식(`acceptDialog`), 다른 사이트 iframe은 Aside 기본 방식인 스냅샷 참조(`f1e2`)로 조작했습니다(`frameLocator`로는 클릭이 반영되지 않음). 파일 업로드는 Aside 세션 폴더 안의 파일로 했습니다.
@@ -60,7 +60,7 @@ Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Asi
 
 ### 1. 로그인 계정
 
-| 항목 | Tabhand | Playwright | agent-browser | ego | Aside |
+| 항목 | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | 인스타 / X / Gmail | ✅ ✅ ✅ | ❌ ❌ ❌ | ❌ ❌ ❌ | ✅ ✅ ✅ | ✅ ✅ ✅ |
 | 로그인 출처 | **사용자 크롬 프로필(실시간 공유)** | 없음 | 없음 | ego 자체 프로필 | 크롬에서 한 번 복사한 프로필 |
@@ -68,7 +68,7 @@ Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Asi
 
 ### 2. 봇 차단
 
-| 사이트(차단 솔루션) | Tabhand | Playwright | agent-browser | ego | Aside |
+| 사이트(차단 솔루션) | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | nowsecure.nl (Cloudflare) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | G2 (DataDome) | ✅ | ❌ | ❌ | ❌ | ❌ |
@@ -79,21 +79,21 @@ Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Asi
 | Reddit 스레드 읽기 | ✅ 댓글 94 | ❌ 차단 | ❌ 차단 | ✅ 댓글 94 | ✅ 댓글 94 |
 | sannysoft 실패 항목 | **0** | 3 | 4 (`webdriver: true`) | **0** | **0** |
 
-- G2는 같은 날 Tabhand로 여러 사이트를 빠르게 연달아 열었을 때 한 번 "액세스가 일시적으로 제한" 화면이 나왔고, 이후 6회 연속 시도에서는 모두 통과했습니다. 행동 속도에 반응하는 것으로 보입니다.
+- G2는 같은 날 Nabitab으로 여러 사이트를 빠르게 연달아 열었을 때 한 번 "액세스가 일시적으로 제한" 화면이 나왔고, 이후 6회 연속 시도에서는 모두 통과했습니다. 행동 속도에 반응하는 것으로 보입니다.
 
 ### 3. 에이전트 비용(토큰)
 
-| 항목 | Tabhand | Playwright | agent-browser | ego | Aside |
+| 항목 | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | Reddit 스레드 기본 스냅샷 | **1,147자** | (차단 화면) | (차단 화면) | 5,573자 | 14,038자 |
 | 디시 글 기본 스냅샷(이전 실행) | **1,325자** | 107,408자 | 27,302자 | 3,036자 | — |
 | 무한 스크롤 수집 호출 수 | **1** | **1** | 27 | **1** | **1** |
 
-- 기본 스냅샷은 에이전트가 페이지를 처음 볼 때 받는 양입니다. Tabhand는 화면에 보이는 부분만 줍니다(`snap --all`이면 전체). agent-browser는 `-i`, Aside는 안내서가 먼저 쓰라고 권하는 대화형 스냅샷(`interactive: true`)으로 쟀습니다.
+- 기본 스냅샷은 에이전트가 페이지를 처음 볼 때 받는 양입니다. Nabitab은 화면에 보이는 부분만 줍니다(`snap --all`이면 전체). agent-browser는 `-i`, Aside는 안내서가 먼저 쓰라고 권하는 대화형 스냅샷(`interactive: true`)으로 쟀습니다.
 
 ### 4. 정확도·호환성
 
-| 항목 | Tabhand | Playwright | agent-browser | ego | Aside |
+| 항목 | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | 다른 사이트 iframe | ✅ | ✅ | ✅(참조) | ✅ | ✅(참조) |
 | Shadow DOM | ✅ | ✅ | ✅(참조) | ✅ | ✅ |
@@ -105,12 +105,12 @@ Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Asi
 
 ### 5. 사용자 방해
 
-- 전면 창 변화: Tabhand·Playwright·ego 0회. agent-browser·Aside 실행 중에 기록된 변화는 사용자의 다른 작업(구글 검색, 캡처 도구, 크롬 탭)이라 도구 탓으로 세지 않았습니다.
-- Tabhand는 전용 창을 다른 모니터에 띄우고 포커스를 가져가지 않습니다. ego·Aside는 각자의 브라우저 창을 씁니다.
+- 전면 창 변화: Nabitab·Playwright·ego 0회. agent-browser·Aside 실행 중에 기록된 변화는 사용자의 다른 작업(구글 검색, 캡처 도구, 크롬 탭)이라 도구 탓으로 세지 않았습니다.
+- Nabitab은 전용 창을 다른 모니터에 띄우고 포커스를 가져가지 않습니다. ego·Aside는 각자의 브라우저 창을 씁니다.
 
 ### 6. 속도
 
-| 항목 | Tabhand | Playwright | agent-browser | ego | Aside |
+| 항목 | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | 첫 실행 | **95ms** | 794ms | 474ms | 492ms | 5,634ms |
 | snapshot 1회(평균) | 30ms | 279ms | 37ms | 159ms | **16ms** |
@@ -120,11 +120,11 @@ Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Asi
 | X 피드 수집 | **971ms**(9개) | 불가 | 불가 | 3,378ms(11개) | 9,158ms(10개) |
 
 - Aside의 첫 실행은 MCP 서버 시작과 첫 탭 열기를 합한 시간입니다. snapshot은 Aside가 가장 빠릅니다.
-- 폼 입력은 agent-browser와 Tabhand가 2ms 차이로 같은 수준입니다(실행마다 순서가 바뀝니다).
-- X 피드는 목표가 10개였는데, 이번 실행에서 Tabhand는 본문 없는 게시물을 빼고 9개를 모았습니다(이전 실행 10개, 0.8~0.9초).
+- 폼 입력은 agent-browser와 Nabitab이 2ms 차이로 같은 수준입니다(실행마다 순서가 바뀝니다).
+- X 피드는 목표가 10개였는데, 이번 실행에서 Nabitab은 본문 없는 게시물을 빼고 9개를 모았습니다(이전 실행 10개, 0.8~0.9초).
 - 네트워크가 끼는 항목은 실행마다 수백 ms 차이가 납니다.
 
-## Tabhand 개선 경과
+## Nabitab 개선 경과
 
 | 항목 | 0.10.1 | 0.11.0 | 0.12.0 | 0.13.0 |
 |---|---|---|---|---|
@@ -145,15 +145,15 @@ Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Asi
 
 ## 해석
 
-- **로그인**: 사용자 크롬의 로그인을 실시간으로 그대로 쓰는 것은 Tabhand뿐입니다. ego·Aside도 로그인된 상태로 일하지만, 각자의 브라우저에 따로 로그인하거나 한 번 복사한 상태라 크롬과 어긋납니다.
-- **봇 차단**: 봇 차단 사이트 5곳을 모두 통과한 것은 Tabhand뿐입니다. headless 도구(Playwright·agent-browser)는 Reddit·G2·Zillow에서 막혔고, 자동화 검사에도 걸렸습니다.
-- **토큰**: Tabhand의 기본 스냅샷이 가장 작습니다(같은 Reddit 스레드에서 Aside의 약 1/12, ego의 약 1/5).
-- **정확도**: Tabhand·Playwright·Aside가 7항목을 모두 통과했습니다.
-- **속도**: Tabhand가 첫 실행, 무한 스크롤 수집, Reddit 읽기, X 피드에서 가장 빠릅니다. snapshot은 Aside, 폼 입력은 agent-browser가 근소하게 앞섭니다.
+- **로그인**: 사용자 크롬의 로그인을 실시간으로 그대로 쓰는 것은 Nabitab뿐입니다. ego·Aside도 로그인된 상태로 일하지만, 각자의 브라우저에 따로 로그인하거나 한 번 복사한 상태라 크롬과 어긋납니다.
+- **봇 차단**: 봇 차단 사이트 5곳을 모두 통과한 것은 Nabitab뿐입니다. headless 도구(Playwright·agent-browser)는 Reddit·G2·Zillow에서 막혔고, 자동화 검사에도 걸렸습니다.
+- **토큰**: Nabitab의 기본 스냅샷이 가장 작습니다(같은 Reddit 스레드에서 Aside의 약 1/12, ego의 약 1/5).
+- **정확도**: Nabitab·Playwright·Aside가 7항목을 모두 통과했습니다.
+- **속도**: Nabitab이 첫 실행, 무한 스크롤 수집, Reddit 읽기, X 피드에서 가장 빠릅니다. snapshot은 Aside, 폼 입력은 agent-browser가 근소하게 앞섭니다.
 
 ## 한계
 
 - 도구마다 한 번 실행했습니다(snapshot 10회 평균, 폼 입력 5회 중앙값 제외).
-- 실행 중 사용자가 같은 크롬을 쓰고 있어, 사용자 크롬을 함께 쓰는 Tabhand 수치에 영향이 있을 수 있습니다.
+- 실행 중 사용자가 같은 크롬을 쓰고 있어, 사용자 크롬을 함께 쓰는 Nabitab 수치에 영향이 있을 수 있습니다.
 - Aside에는 자체 에이전트(`aside exec`)도 있지만, 다른 도구와 같은 조건(외부 에이전트가 조작)으로 비교하려고 REPL만 쟀습니다.
 - 측정하지 않은 항목: 크롬 로그인 변경의 반영 시간(로그아웃이 필요해 설명으로 대신함). 에이전트 작업 성공률은 [agent/README.ko.md](agent/README.ko.md)에서 따로 쟀습니다.

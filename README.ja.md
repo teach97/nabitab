@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/icon/icon-128.png" width="96" height="96" alt="Tabhand">
+<img src="assets/icon/icon-128.png" width="96" height="96" alt="Nabitab">
 
-# Tabhand
+# Nabitab
 
 **AI エージェントに、ログイン済みのあなたの Chrome をそのまま使わせます。**
 
@@ -15,19 +15,19 @@
 
 </div>
 
-Tabhand は、あなたの実際の Chrome プロファイルで動く AI エージェント向けブラウザです。エージェントは専用の Chrome ウィンドウで、あなたがログインしているアカウントのまま作業します。新しいブラウザも、プロファイルのコピーも、ログインし直す手間もいりません。
+Nabitab は、あなたの実際の Chrome プロファイルで動く AI エージェント向けブラウザです。エージェントは専用の Chrome ウィンドウで、あなたがログインしているアカウントのまま作業します。新しいブラウザも、プロファイルのコピーも、ログインし直す手間もいりません。
 
-多くのエージェント用ツールは別のブラウザを起動します。そのブラウザはあなたのアカウントにログインしておらず、ヘッドレスのものは Reddit や G2 のようなサイトでボットとしてブロックされます。Tabhand は逆の道を選びました。Chrome 拡張機能と小さな Rust ホストを通じて、Claude Code や Codex などどんなエージェントでも、CLI または MCP サーバーから、いま使っている Chrome を操作できます。マウスやフォーカスは奪いません。
+多くのエージェント用ツールは別のブラウザを起動します。そのブラウザはあなたのアカウントにログインしておらず、ヘッドレスのものは Reddit や G2 のようなサイトでボットとしてブロックされます。Nabitab は逆の道を選びました。Chrome 拡張機能と小さな Rust ホストを通じて、Claude Code や Codex などどんなエージェントでも、CLI または MCP サーバーから、いま使っている Chrome を操作できます。マウスやフォーカスは奪いません。
 
-![エージェントタスクのベンチマーク:Tabhand は成功率 100%、1 タスク 9.8 秒、$0.0018](bench/agent/benchmark-hero.png)
+![エージェントタスクのベンチマーク:Nabitab は成功率 100%、1 タスク 9.8 秒、$0.0018](bench/agent/benchmark-hero.png)
 
 ## ベンチマーク
 
-Claude エージェントが、ブラウザツールを 1 つだけ使って実際の Web タスク 20 件をそれぞれ 3 回実行しました。Tabhand が最も速く、最も多く成功し、コストも最小でした。
+Claude エージェントが、ブラウザツールを 1 つだけ使って実際の Web タスク 20 件をそれぞれ 3 回実行しました。Nabitab が最も速く、最も多く成功し、コストも最小でした。
 
 | ツール | 完全成功率 | 1 タスクの平均時間 | 1 タスクの平均コスト |
 |---|---|---|---|
-| **Tabhand** | **100% (60/60)** | **9.8 秒** | **$0.0018** |
+| **Nabitab** | **100% (60/60)** | **9.8 秒** | **$0.0018** |
 | ego lite | 95.0% | 20.7 秒 | $0.0035 |
 | Aside | 93.3% | 13.3 秒 | $0.0020 |
 | playwright-cli | 75.0% | 17.2 秒 | $0.0020 |
@@ -45,9 +45,9 @@ Windows 10 または 11、Google Chrome、Rust(ソースからビルドする場
    ```powershell
    cargo build --release
    ```
-2. ネイティブメッセージングホストを登録します。実行ファイルを `%USERPROFILE%\.tabhand\` にコピーし、`HKCU\Software\Google\Chrome\NativeMessagingHosts\com.tabhand.host` に登録します。
+2. ネイティブメッセージングホストを登録します。実行ファイルを `%USERPROFILE%\.nabitab\` にコピーし、`HKCU\Software\Google\Chrome\NativeMessagingHosts\com.nabitab.host` に登録します。
    ```powershell
-   .\target\release\tabhand.exe install
+   .\target\release\nabitab.exe install
    ```
    通常の PowerShell ウィンドウで実行してください。Claude デスクトップアプリのようにレジストリが仮想化されたアプリでは、Chrome から登録内容が見えません。
 3. Chrome で `chrome://extensions` を開き、デベロッパーモードをオンにして **パッケージ化されていない拡張機能を読み込む** から `extension` フォルダを選びます。拡張機能 ID は `jebaojjmbohjmdpcikjiigmlkdbggjdf` に固定されています。
@@ -58,13 +58,13 @@ Windows 10 または 11、Google Chrome、Rust(ソースからビルドする場
 同じ実行ファイルを stdio の MCP サーバーとして実行します。Claude Code では次のように登録します。
 
 ```powershell
-claude mcp add --scope user tabhand -- C:\Users\<ユーザー>\.tabhand\tabhand.exe mcp
+claude mcp add --scope user nabitab -- C:\Users\<ユーザー>\.nabitab\nabitab.exe mcp
 ```
 
-続けてエージェント用スキルを入れます。[skills/tabhand/SKILL.md](skills/tabhand/SKILL.md) は、エージェントに Tabhand を使う場面(Chrome のログインが必要な作業)と、あなたに制御を渡すルール、SNS への書き込み操作のルールを伝えます。
+続けてエージェント用スキルを入れます。[skills/nabitab/SKILL.md](skills/nabitab/SKILL.md) は、エージェントに Nabitab を使う場面(Chrome のログインが必要な作業)と、あなたに制御を渡すルール、SNS への書き込み操作のルールを伝えます。
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; Copy-Item skills\tabhand\SKILL.md "$env:USERPROFILE\.claude\skills\tabhand\SKILL.md"
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"
 ```
 
 ### 3. 最初のタスクを試す
@@ -72,23 +72,23 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; C
 ログインが必要な作業をエージェントに頼んでみてください。
 
 ```
-Tabhand で私の GitHub の通知を開いて、未読のものだけ一覧にして。
+Nabitab で私の GitHub の通知を開いて、未読のものだけ一覧にして。
 ```
 
 CLI から直接操作することもできます。
 
 ```powershell
-tabhand open instagram.com          # エージェントのウィンドウでタブを開く
-tabhand snap                        # 操作できる要素と参照を表示
-tabhand click e5                    # 参照をクリック
-tabhand type e11 "検索語" --clear    # 入力欄の内容を置き換える
-tabhand click 'role=button[name="保存"]'   # セレクターは要素が現れるまで待つ
-tabhand text                        # ページを Markdown に近いテキストで読む
-tabhand shot css=main               # 要素 1 つだけをスクリーンショット
-tabhand handoff                     # ウィンドウを前面に出してあなたに渡す
+nabitab open instagram.com          # エージェントのウィンドウでタブを開く
+nabitab snap                        # 操作できる要素と参照を表示
+nabitab click e5                    # 参照をクリック
+nabitab type e11 "検索語" --clear    # 入力欄の内容を置き換える
+nabitab click 'role=button[name="保存"]'   # セレクターは要素が現れるまで待つ
+nabitab text                        # ページを Markdown に近いテキストで読む
+nabitab shot css=main               # 要素 1 つだけをスクリーンショット
+nabitab handoff                     # ウィンドウを前面に出してあなたに渡す
 ```
 
-すべてのコマンドは `tabhand help` で確認できます。
+すべてのコマンドは `nabitab help` で確認できます。
 
 ## 主な機能
 
@@ -107,11 +107,11 @@ tabhand handoff                     # ウィンドウを前面に出してあな
 
 ほかに、フォームとファイル(`select`、`upload`、`drag`、`hover`、`dblclick`、ダウンロード、JavaScript ダイアログ)、コンソールとエラーのログ、PDF 保存、要素のスクリーンショット、コマンド履歴、生の CDP にも対応します。詳しい説明(英語)は [docs/reference.md](docs/reference.md) にあります。
 
-## Tabhand と他のエージェント用ブラウザ
+## Nabitab と他のエージェント用ブラウザ
 
 ![機能比較](bench/benchmark-features.png)
 
-| | Tabhand | ego lite | Aside | Playwright CLI | agent-browser |
+| | Nabitab | ego lite | Aside | Playwright CLI | agent-browser |
 |---|:---:|:---:|:---:|:---:|:---:|
 | Chrome のログインをそのまま使う | ✓ | — | — | △ | — |
 | 新しいブラウザ不要、あなたの Chrome と拡張機能のまま | ✓ | — | — | △ | — |
@@ -125,10 +125,10 @@ tabhand handoff                     # ウィンドウを前面に出してあな
 ## 仕組み
 
 ```
-エージェント ──CLI または MCP──▶ tabhand.exe (Rust, 127.0.0.1 ランダムポート + トークン)
+エージェント ──CLI または MCP──▶ nabitab.exe (Rust, 127.0.0.1 ランダムポート + トークン)
                                    │ ネイティブメッセージング (stdin/stdout)
                                    ▼
-                             Tabhand 拡張機能 (MV3, chrome.debugger)
+                             Nabitab 拡張機能 (MV3, chrome.debugger)
                                    │ CDP
                                    ▼
                      エージェント専用 Chrome ウィンドウのタブ (あなたのプロファイル)
@@ -148,22 +148,22 @@ Playwright CLI、agent-browser、ego lite、Aside とコマンド単位で比較
 再実行するには:
 
 ```powershell
-node bench/run.mjs tabhand playwright agent-browser ego aside   # コマンド単位のベンチマーク
+node bench/run.mjs nabitab playwright agent-browser ego aside   # コマンド単位のベンチマーク
 node bench/agent/run.mjs --reps 3                               # エージェントタスクのベンチマーク
 ```
 
 ## 制限事項
 
-- **デバッグ通知バー**:Tabhand がタブを操作している間、Chrome の上部にデバッグ中の通知バーが表示されます。拡張機能からは隠せず、最後のコマンドから 30 秒後に消えます。
-- **隠れたウィンドウ**:推奨の Chrome オプションがない場合、Chrome は完全に隠れたウィンドウの入力を処理しません。そのとき Tabhand は DOM イベント(`isTrusted: false`)で代替し、結果にその旨を表示します。
+- **デバッグ通知バー**:Nabitab がタブを操作している間、Chrome の上部にデバッグ中の通知バーが表示されます。拡張機能からは隠せず、最後のコマンドから 30 秒後に消えます。
+- **隠れたウィンドウ**:推奨の Chrome オプションがない場合、Chrome は完全に隠れたウィンドウの入力を処理しません。そのとき Nabitab は DOM イベント(`isTrusted: false`)で代替し、結果にその旨を表示します。
 - **アカウントの共有**:エージェントの操作は実際のアカウントにそのまま残ります(閲覧履歴、既読、おすすめなど)。
 - **操作できないページ**:`chrome://` ページ、Chrome ウェブストア、他の拡張機能のページ、閉じた Shadow DOM。
-- **ローカルからのアクセス**:同じ Windows ユーザー権限で動くプログラムは、`%USERPROFILE%\.tabhand\sessions\` のトークンを使ってログイン済みの Chrome を操作できます。
+- **ローカルからのアクセス**:同じ Windows ユーザー権限で動くプログラムは、`%USERPROFILE%\.nabitab\sessions\` のトークンを使ってログイン済みの Chrome を操作できます。
 - **サイトの利用規約**:Instagram や X などは許可のない自動化を禁止しています。大量の繰り返しではなく、人の速さでの補助作業に使ってください。
 
 ## ドキュメント(英語)
 
 - [docs/reference.md](docs/reference.md):すべてのコマンド、セレクター、MCP ツール
-- [skills/tabhand/SKILL.md](skills/tabhand/SKILL.md):エージェント用スキル
+- [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md):エージェント用スキル
 - [bench/agent/README.md](bench/agent/README.md):エージェントタスクのベンチマーク
 - [bench/REPORT.md](bench/REPORT.md):コマンド単位のベンチマーク

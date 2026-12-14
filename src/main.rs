@@ -1,8 +1,8 @@
-//! Tabhand: 크롬 확장과 에이전트 사이를 중계하는 네이티브 메시징 호스트이자 CLI입니다.
+//! Nabitab: 크롬 확장과 에이전트 사이를 중계하는 네이티브 메시징 호스트이자 CLI입니다.
 //!
 //! - 크롬이 `chrome-extension://...` 인자로 실행하면 호스트로 동작합니다.
 //!   stdin/stdout으로 확장과 통신하고, 127.0.0.1의 임의 포트에서 CLI 요청을 받습니다.
-//! - `tabhand mcp`로 실행하면 stdio MCP 서버로 동작합니다(src/mcp.rs).
+//! - `nabitab mcp`로 실행하면 stdio MCP 서버로 동작합니다(src/mcp.rs).
 //! - 그 밖의 경우에는 CLI로 동작하여 호스트에 명령을 보내고 결과를 출력합니다.
 
 mod mcp;
@@ -17,13 +17,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-const HOST_NAME: &str = "com.tabhand.host";
+const HOST_NAME: &str = "com.nabitab.host";
 const EXTENSION_ID: &str = "jebaojjmbohjmdpcikjiigmlkdbggjdf";
 
 const USAGE: &str = "\
-Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합니다.
+Nabitab: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합니다.
 
-사용법: tabhand <명령> [인자] [--tab <탭 번호>] [--space <작업 공간>] [--profile <크롬 프로필>]
+사용법: nabitab <명령> [인자] [--tab <탭 번호>] [--space <작업 공간>] [--profile <크롬 프로필>]
 
   status                  연결 상태
   tabs                    작업 공간의 탭 목록 (*는 활성 탭)
@@ -48,7 +48,7 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   drag <끌 대상> <놓을 대상>   끌어 놓기 (HTML5 끌어놓기와 마우스 끌기 모두)
   select <대상> <값...>   select에서 값·보이는 이름·#순번으로 선택 (multiple이면 여러 개)
   upload <대상> <파일...> 파일 입력(숨겨져 있어도) 또는 파일 선택 창을 여는 버튼에 파일 넣기
-  downloads [--wait]      에이전트 탭이 받은 파일 (기본 다운로드 폴더\\tabhand, --wait: 끝날 때까지 대기)
+  downloads [--wait]      에이전트 탭이 받은 파일 (기본 다운로드 폴더\\nabitab, --wait: 끝날 때까지 대기)
   text [대상] [--max N]   본문(또는 대상 요소)을 텍스트로 읽기 (제목 #, 목록 -, 링크 [글자](주소), 기본 20000자)
   extract <항목> [이름=하위CSS[@속성]...] [--limit N]   반복 항목을 JSON 목록으로 뽑기 (기본 100개)
   collect <항목> [필드...] [--limit N] [--scrolls N]   아래로 스크롤하며 중복 없이 모으기 (기본 50개, 10회)
@@ -56,7 +56,7 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   pdf [파일.pdf]          현재 탭을 PDF로 저장 후 경로 출력
   log start [--console] | log list [error|warning] [--limit N] | log clear | log stop
                           콘솔·오류 로그 기록·조회 (기본: 브라우저 메시지, --console: console.*·예외까지, 감지 위험 있음)
-  history [--limit N] [--space 이름]   Tabhand가 받은 명령 기록 (기본 최근 30개, 입력한 글자는 길이만 남김)
+  history [--limit N] [--space 이름]   Nabitab이 받은 명령 기록 (기본 최근 30개, 입력한 글자는 길이만 남김)
   eval <자바스크립트>     페이지에서 실행하고 결과 출력
   handoff                 작업 공간의 창을 앞으로 가져와 사용자에게 넘김
   spaces [close <이름>]   작업 공간 목록 (*는 현재 공간) 또는 공간 닫기
@@ -81,15 +81,15 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
       예: extract css=article 작성자=\"header a\" 주소=\"a[href*=/p/]@href\" 시각=time@datetime
 
 작업 공간: 공간마다 전용 창이 하나씩 있어 에이전트 여러 개가 동시에 일할 수 있습니다.
-      --space를 주지 않으면 환경 변수 TABHAND_SPACE, 그것도 없으면 default를 씁니다.
+      --space를 주지 않으면 환경 변수 NABITAB_SPACE, 그것도 없으면 default를 씁니다.
       MCP 서버는 따로 정하지 않으면 프로세스마다 mcp-<번호> 공간을 쓰고, 끝날 때 release합니다.
 
 크롬 프로필: 프로필이 하나만 연결되어 있으면 그것을 씁니다. 여러 개면 --profile 또는
-      TABHAND_PROFILE로 ID나 이름을 정해야 합니다(다른 계정을 잘못 조작하지 않도록).
+      NABITAB_PROFILE로 ID나 이름을 정해야 합니다(다른 계정을 잘못 조작하지 않도록).
 ";
 
 fn state_dir() -> PathBuf {
-    PathBuf::from(std::env::var("USERPROFILE").expect("USERPROFILE이 없습니다.")).join(".tabhand")
+    PathBuf::from(std::env::var("USERPROFILE").expect("USERPROFILE이 없습니다.")).join(".nabitab")
 }
 
 /// 크롬 프로필마다 호스트가 따로 실행되므로 연결 정보도 프로필마다 따로 둡니다: sessions/<프로필 ID>.json
@@ -97,7 +97,7 @@ fn sessions_dir() -> PathBuf {
     state_dir().join("sessions")
 }
 
-/// 명령을 보낼 크롬 프로필입니다(--profile 또는 TABHAND_PROFILE, ID나 이름).
+/// 명령을 보낼 크롬 프로필입니다(--profile 또는 NABITAB_PROFILE, ID나 이름).
 static PROFILE: OnceLock<String> = OnceLock::new();
 
 fn main() {
@@ -236,7 +236,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
             _ => pos.push(a),
         }
     }
-    if let Some(p) = opts.remove("profile").and_then(|v| v.as_str().map(str::to_string)).or_else(|| std::env::var("TABHAND_PROFILE").ok()).filter(|p| !p.is_empty()) {
+    if let Some(p) = opts.remove("profile").and_then(|v| v.as_str().map(str::to_string)).or_else(|| std::env::var("NABITAB_PROFILE").ok()).filter(|p| !p.is_empty()) {
         PROFILE.set(p).ok();
     }
     let Some(cmd) = pos.first().cloned() else {
@@ -258,7 +258,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
         _ => {}
     }
     if !opts.contains_key("space") {
-        if let Ok(v) = std::env::var("TABHAND_SPACE") {
+        if let Ok(v) = std::env::var("NABITAB_SPACE") {
             opts.insert("space".into(), json!(v));
         }
     }
@@ -308,7 +308,7 @@ pub fn is_target(s: &str) -> bool {
         || ["text=", "role=", "css="].iter().any(|p| s.starts_with(p))
 }
 
-/// base64 데이터를 파일로 저장하고 절대 경로를 돌려줍니다. 경로를 주지 않으면 ~/.tabhand/<dir>/<밀리초>.<ext>에 저장합니다.
+/// base64 데이터를 파일로 저장하고 절대 경로를 돌려줍니다. 경로를 주지 않으면 ~/.nabitab/<dir>/<밀리초>.<ext>에 저장합니다.
 pub fn save_base64(data: &str, path: Option<PathBuf>, dir: &str, ext: &str) -> Result<PathBuf, String> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(data).map_err(|e| format!("받은 데이터를 해석할 수 없습니다: {e}"))?;
     let path = match path {
@@ -328,7 +328,7 @@ fn now_ms() -> u128 {
 }
 
 // ---------------- 동작 기록 ----------------
-// 호스트가 받은 모든 명령을 ~/.tabhand/history.jsonl에 한 줄씩 남깁니다(5MB가 넘으면 history.old.jsonl로 넘김).
+// 호스트가 받은 모든 명령을 ~/.nabitab/history.jsonl에 한 줄씩 남깁니다(5MB가 넘으면 history.old.jsonl로 넘김).
 // 입력·붙여넣기한 글자는 길이만, 긴 인자는 앞부분만 남깁니다.
 
 static HISTORY_LOCK: Mutex<()> = Mutex::new(());
@@ -409,7 +409,7 @@ fn valid_profile_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 40 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
-const NOT_RUNNING: &str = "크롬이 실행 중이 아니거나 Tabhand 확장이 호스트에 연결되지 않았습니다.";
+const NOT_RUNNING: &str = "크롬이 실행 중이 아니거나 Nabitab 확장이 호스트에 연결되지 않았습니다.";
 
 /// 연결된 크롬 프로필의 연결 정보입니다. 호스트가 비정상 종료해 남은 파일은 지웁니다.
 fn sessions() -> Vec<Value> {
@@ -450,7 +450,7 @@ fn pick_session() -> Result<Value, String> {
     match all.len() {
         0 => Err(NOT_RUNNING.into()),
         1 => Ok(all[0].clone()),
-        _ => Err(format!("크롬 프로필 여러 개가 연결되어 있습니다. --profile 또는 TABHAND_PROFILE로 고르십시오(ID나 이름):\n{}", list())),
+        _ => Err(format!("크롬 프로필 여러 개가 연결되어 있습니다. --profile 또는 NABITAB_PROFILE로 고르십시오(ID나 이름):\n{}", list())),
     }
 }
 
@@ -484,20 +484,20 @@ fn list_profiles() -> Result<(), String> {
     Ok(())
 }
 
-/// 실행 파일을 ~/.tabhand로 복사하고 크롬 네이티브 메시징 호스트로 등록합니다.
+/// 실행 파일을 ~/.nabitab로 복사하고 크롬 네이티브 메시징 호스트로 등록합니다.
 /// 실행 중인 호스트나 MCP 서버가 있어도 갱신되도록 기존 파일은 매번 다른 이름으로 바꿔 둡니다
 /// (Windows는 실행 중인 파일의 이름 변경을 허용합니다). 더 이상 쓰이지 않는 이전 파일은 삭제합니다.
 fn install() -> Result<(), String> {
     let dir = state_dir();
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     for entry in std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {
-        if entry.file_name().to_string_lossy().starts_with("tabhand.old") {
+        if entry.file_name().to_string_lossy().starts_with("nabitab.old") {
             let _ = std::fs::remove_file(entry.path()); // 실행 중인 파일은 삭제되지 않고 남습니다.
         }
     }
-    let exe = dir.join("tabhand.exe");
+    let exe = dir.join("nabitab.exe");
     let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
-    let old = dir.join(format!("tabhand.old-{ms}.exe"));
+    let old = dir.join(format!("nabitab.old-{ms}.exe"));
     if exe.exists() {
         std::fs::rename(&exe, &old).map_err(|e| format!("기존 실행 파일을 교체할 수 없습니다: {e}"))?;
     }
@@ -507,7 +507,7 @@ fn install() -> Result<(), String> {
     let manifest = dir.join(format!("{HOST_NAME}.json"));
     let body = json!({
         "name": HOST_NAME,
-        "description": "Tabhand native host",
+        "description": "Nabitab native host",
         "path": exe,
         "type": "stdio",
         "allowed_origins": [format!("chrome-extension://{EXTENSION_ID}/")],

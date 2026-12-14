@@ -1,16 +1,16 @@
 ---
-name: tabhand
-description: Use when a browser task needs the user's own logged-in Chrome (Instagram, X, Gmail, or any site signed in there), when mcp__tabhand__* tools or the tabhand CLI are available, or when ego-browser, Playwright, or a fresh browser would lack the user's login or get blocked by bot protection. 로그인된 크롬, 내 계정, 인스타, X, SNS 조작·읽기.
+name: nabitab
+description: Use when a browser task needs the user's own logged-in Chrome (Instagram, X, Gmail, or any site signed in there), when mcp__nabitab__* tools or the nabitab CLI are available, or when ego-browser, Playwright, or a fresh browser would lack the user's login or get blocked by bot protection. 로그인된 크롬, 내 계정, 인스타, X, SNS 조작·읽기.
 ---
 
-# Tabhand
+# Nabitab
 
 ## Overview
 
-Tabhand drives the user's real Chrome profile, logins included, in a dedicated agent window. ego-browser and Playwright cannot use the user's Chrome logins, so use Tabhand for anything that needs the user's accounts.
+Nabitab drives the user's real Chrome profile, logins included, in a dedicated agent window. ego-browser and Playwright cannot use the user's Chrome logins, so use Nabitab for anything that needs the user's accounts.
 
-- Use the MCP tools (`mcp__tabhand__*`) when available. Each MCP server gets its own workspace window, closed when the server exits.
-- Otherwise use the CLI: `%USERPROFILE%\.tabhand\tabhand.exe --space <task-name> <command>`. Run `tabhand help` for all commands.
+- Use the MCP tools (`mcp__nabitab__*`) when available. Each MCP server gets its own workspace window, closed when the server exits.
+- Otherwise use the CLI: `%USERPROFILE%\.nabitab\nabitab.exe --space <task-name> <command>`. Run `nabitab help` for all commands.
 - Check the connection first (CLI `status`, MCP `tabs`). If it is not connected, ask the user whether Chrome is running, then stop.
 
 ## Basic flow

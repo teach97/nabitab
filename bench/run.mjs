@@ -1,5 +1,5 @@
-// Tabhand · Playwright CLI · agent-browser · ego lite · Aside 비교 벤치마크입니다.
-// 사용법: node bench/run.mjs [tabhand] [playwright] [agent-browser] [ego] [aside]   (생략하면 모두)
+// Nabitab · Playwright CLI · agent-browser · ego lite · Aside 비교 벤치마크입니다.
+// 사용법: node bench/run.mjs [nabitab] [playwright] [agent-browser] [ego] [aside]   (생략하면 모두)
 // 결과는 bench/results/<시각>.json에 저장하고 요약표를 출력합니다.
 // 모든 사이트에서 읽기만 합니다(시험 페이지의 폼 입력 제외). SNS 쓰기 동작은 하지 않습니다.
 import { spawnSync, spawn } from 'node:child_process';
@@ -10,9 +10,9 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HOME = process.env.USERPROFILE;
-const TMP = mkdtempSync(join(tmpdir(), 'tabhand-bench-'));
+const TMP = mkdtempSync(join(tmpdir(), 'nabitab-bench-'));
 const BIN = {
-  tabhand: join(HOME, '.tabhand', 'tabhand.exe'),
+  nabitab: join(HOME, '.nabitab', 'nabitab.exe'),
   playwright: join(process.env.APPDATA, 'npm', 'node_modules', '@playwright', 'cli', 'playwright-cli.js'),
   agentBrowser: join(process.env.APPDATA, 'npm', 'node_modules', 'agent-browser', 'bin', 'agent-browser-win32-x64.exe'),
   ego: join(HOME, '.local', 'share', 'ego', 'active_version_dir', 'ego-browser.exe'),
@@ -79,12 +79,12 @@ const asObj = (v) => (typeof v === 'string' ? (() => { try { return JSON.parse(v
 // ---------------- 도구별 어댑터 ----------------
 // 각 어댑터는 사람이 쓰는 에이전트가 그 도구를 쓰는 자연스러운 방식(문서에 나온 명령)으로 시나리오를 수행합니다.
 
-function tabhandAdapter(base) {
-  const T = (...a) => run(BIN.tabhand, ['--space', 'bench', ...a]);
-  // tabhand eval은 문자열을 따옴표 없이 출력합니다.
+function nabitabAdapter(base) {
+  const T = (...a) => run(BIN.nabitab, ['--space', 'bench', ...a]);
+  // nabitab eval은 문자열을 따옴표 없이 출력합니다.
   const ev = (e) => { const t = T('eval', e).text.trim(); try { return asObj(JSON.parse(t)); } catch { return t; } };
   return {
-    name: 'tabhand',
+    name: 'nabitab',
     async startup() { T('release'); return T('open', 'about:blank').ms; },
     snap() { return T('snap').ms; },
     snapText() { return T('snap').text; },
@@ -205,7 +205,7 @@ function egoAdapter() {
   // ego는 스크립트 하나에 여러 동작을 넣는 방식입니다. 마지막 줄에 "@@JSON"으로 결과를 남깁니다.
   const E = (body) => {
     const prelude = spaceId == null
-      ? `const task = await taskSpace("tabhand-bench-${Date.now()}");`
+      ? `const task = await taskSpace("nabitab-bench-${Date.now()}");`
       : `const task = await taskSpace(${spaceId});`;
     const r = run(BIN.ego, ['nodejs'], `${prelude}\nconst page = task.page("p1");\nconst __r = await (async () => { ${body} })();\nconsole.log("@@" + JSON.stringify({ id: task.spaceId, r: __r ?? null }));\n`);
     const m = r.text.match(/@@(.*)\s*$/);
@@ -253,7 +253,7 @@ function asideAdapter() {
   // REPL 변수는 호출 사이에 남으므로 매번 블록으로 감싸 같은 이름을 다시 쓸 수 있게 합니다.
   const R = async (code) => {
     const t0 = performance.now();
-    const m = await rpc('tools/call', { name: 'repl', arguments: { code: `{ ${code} }`, profile_id: ASIDE_PROFILE, agent: 'claude-code', title: 'Tabhand 벤치마크' } });
+    const m = await rpc('tools/call', { name: 'repl', arguments: { code: `{ ${code} }`, profile_id: ASIDE_PROFILE, agent: 'claude-code', title: 'Nabitab 벤치마크' } });
     const text = (m.result?.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
     if (process.env.BENCH_DEBUG && (m.result?.isError || m.error)) process.stdout.write(`    [aside 오류] ${code.slice(0, 60)} → ${text.slice(-200)}\n`);
     return { ms: performance.now() - t0, text, ok: !m.result?.isError && !m.error };
@@ -268,7 +268,7 @@ function asideAdapter() {
       const t0 = performance.now();
       proc = spawn(BIN.aside, ['mcp'], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
       proc.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); try { const m = JSON.parse(line); waiters.get(m.id)?.(m); waiters.delete(m.id); } catch {} } });
-      await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'tabhand-bench', version: '1' } });
+      await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'nabitab-bench', version: '1' } });
       proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
       await R("await openTab('about:blank');");
       return performance.now() - t0;
@@ -289,7 +289,7 @@ function asideAdapter() {
     async confirm() { await R(`try { await page.getByText('확인 띄우기').click(); } catch {} try { await page.acceptDialog(); } catch {}`); return (await ev(EXPR.dlg)) === 'confirm: true'; },
     async prompt() { await R(`try { await page.getByText('입력 띄우기').click(); } catch {} await page.acceptDialog('벤치값');`); return (await ev(EXPR.dlg)) === 'prompt: 벤치값'; },
     // Aside는 세션 폴더 밖의 파일을 올리지 못하므로 세션 폴더에 만든 뒤 올립니다.
-    async upload() { await R(`await fs.writeFile('./bench.txt', 'tabhand bench'); await page.locator('#file').setInputFiles('./bench.txt');`); return String(await ev(EXPR.files)).includes('bench.txt'); },
+    async upload() { await R(`await fs.writeFile('./bench.txt', 'nabitab bench'); await page.locator('#file').setInputFiles('./bench.txt');`); return String(await ev(EXPR.files)).includes('bench.txt'); },
     async late() { return String(val((await R(`await page.getByText('지연 표시').click(); await page.getByText('늦게 나타난 버튼').click(); console.log(JSON.stringify(await page.locator('#late').textContent()));`)).text)).includes('늦은 버튼 눌림'); },
     async collect() {
       const r = await R(`const seen = new Set(); for (let i = 0; i < 30 && seen.size < 60; i++) { for (const t of await page.locator('#feed > * h2').allTextContents()) seen.add(t); await page.mouse.wheel(0, 600); await page.waitForTimeout(300); } console.log(seen.size);`);
@@ -397,7 +397,7 @@ async function bench(a, base, file) {
   return res;
 }
 
-const ADAPTERS = { tabhand: tabhandAdapter, playwright: playwrightAdapter, 'agent-browser': agentBrowserAdapter, ego: egoAdapter, aside: asideAdapter };
+const ADAPTERS = { nabitab: nabitabAdapter, playwright: playwrightAdapter, 'agent-browser': agentBrowserAdapter, ego: egoAdapter, aside: asideAdapter };
 const pick = process.argv.slice(2).filter((n) => ADAPTERS[n]);
 const names = pick.length ? pick : Object.keys(ADAPTERS);
 // 서버는 따로 띄웁니다. spawnSync가 이벤트 루프를 막으므로 같은 프로세스의 서버는 응답하지 못합니다.
@@ -405,7 +405,7 @@ const server = spawn(process.execPath, [join(HERE, '..', 'tests', 'server.mjs'),
 await sleep(800);
 const base = 'http://127.0.0.1:8765';
 const file = join(TMP, 'bench.txt');
-writeFileSync(file, 'tabhand bench');
+writeFileSync(file, 'nabitab bench');
 const all = [];
 try {
   for (const n of names) {

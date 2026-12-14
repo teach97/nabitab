@@ -4,7 +4,7 @@
 
 에이전트가 사용자의 실제 크롬 프로필(로그인 세션)을 그대로 사용해 웹사이트를 조작하게 합니다. Playwright(빈 프로필)와 ego lite(크롬과 동기화되지 않는 자체 프로필)의 한계를 해결하는 것이 목적입니다.
 
-## 현재 상태 (v0.15.0, 2026-12-14)
+## 현재 상태 (v0.16.0, 2026-12-15)
 
 크롬 확장(MV3)과 Rust 네이티브 호스트·CLI가 동작합니다. 소개는 `README.md`(영어)와 `README.ko.md`·`README.ja.md`·`README.zh-CN.md`, 자세한 사용 방법과 구조는 `docs/reference.ko.md`를 참고하십시오.
 
@@ -14,14 +14,14 @@
 - 창이 보일 때: 입력(`--clear` 포함), 체크박스, `role=button` 요소, 폼 제출, Enter 제출이 모두 `isTrusted: true`로 동작
 - 창이 최소화되었을 때: 같은 동작이 DOM 이벤트 대체 경로로 동작하며 결과에 대체 사실을 표시
 - 최소화 상태 스크린샷: 창을 복원한 뒤 0.4초 안에 완료(수정 전에는 응답 없이 멈춤)
-- 페이지 스크립트에서 격리 월드의 참조 저장소(`__tabhand`)가 보이지 않음
-- `tabhand reload` 뒤에도 에이전트 창을 이어받음
+- 페이지 스크립트에서 격리 월드의 참조 저장소(`__nabitab`)가 보이지 않음
+- `nabitab reload` 뒤에도 에이전트 창을 이어받음
 - 인스타그램: 사용자 계정 로그인 상태 확인, 아이콘 메뉴 이름 인식(이름 없는 요소 9개 → 0개), 검색 패널 열기와 닫기, 스냅샷 46ms
 
 ### MCP 서버 (v0.2.0, 2026-12-14)
 
-- `tabhand mcp`로 stdio MCP 서버가 실행되며, 도구 12개(`batch` 포함)를 제공합니다. 코드는 `src/mcp.rs`에 있습니다.
-- Claude Code 사용자 범위에 `tabhand`로 등록했습니다(`~/.claude.json`). 새 세션부터 사용할 수 있습니다.
+- `nabitab mcp`로 stdio MCP 서버가 실행되며, 도구 12개(`batch` 포함)를 제공합니다. 코드는 `src/mcp.rs`에 있습니다.
+- Claude Code 사용자 범위에 `nabitab`로 등록했습니다(`~/.claude.json`). 새 세션부터 사용할 수 있습니다.
 - `tests/mcp-smoke.mjs`를 설치본으로 실행해 모두 통과했습니다: initialize, tools/list, navigate, 6단계 batch, 이미지 스크린샷, 오류의 `isError` 반환, 실패한 단계에서 batch 중단. snapshot 평균 1.5ms.
 - 첫 실행에서 한 번 새 에이전트 창이 가려져 DOM 대체 경로(`isTrusted: false`)로 처리되었습니다. 다시 세 번 실행했을 때는 재현되지 않았습니다.
 
@@ -37,7 +37,7 @@
 
 ### 기능 1단계 (v0.4.0, 2026-12-14)
 
-- 구조: 확장의 페이지 쪽을 프레임 단위로 바꿨습니다. 탭 세션에 `Page.enable`과 `Target.setAutoAttach`(flatten, iframe만)를 걸어 다른 사이트 iframe의 세션을 받고, 프레임마다 `tabhand` 격리 월드에서 페이지 함수를 실행합니다. iframe 안 좌표는 `DOM.getFrameOwner`·`DOM.getBoxModel`로 구한 iframe 위치를 더해 최상위 좌표로 바꿉니다.
+- 구조: 확장의 페이지 쪽을 프레임 단위로 바꿨습니다. 탭 세션에 `Page.enable`과 `Target.setAutoAttach`(flatten, iframe만)를 걸어 다른 사이트 iframe의 세션을 받고, 프레임마다 `nabitab` 격리 월드에서 페이지 함수를 실행합니다. iframe 안 좌표는 `DOM.getFrameOwner`·`DOM.getBoxModel`로 구한 iframe 위치를 더해 최상위 좌표로 바꿉니다.
 - 시험 페이지(`tests/fixture.html`, `tests/frame.html`, `tests/server.mjs`): 대화상자 버튼 3개, 지연 표시 버튼, 열린 Shadow DOM, 같은 출처 iframe, 다른 사이트 iframe(`localhost`, 별도 프로세스).
 - 검증(실제 입력 경로, `isTrusted: true`): Shadow DOM·같은 출처 iframe·다른 사이트 iframe의 입력과 클릭.
 - 검증(DOM 대체 경로): 같은 세 곳의 입력과 클릭, 선택자 클릭과 입력.
@@ -52,18 +52,18 @@
 - 명령 추가: `dblclick`, `hover`, `drag`, `select`, `upload`, `downloads`(CLI `--wait`). MCP 도구는 `click`에 `double`을 더하고 `hover`·`drag`·`select`·`upload`·`downloads`를 추가해 18개입니다.
 - 끌어놓기: `Input.setInterceptDrags`로 크롬이 가로챈 HTML5 끌기 데이터를 `Input.dispatchDragEvent`로 놓을 위치에 전달하고, 가로챈 데이터가 없으면 마우스 이동으로 끝냅니다. 가려진 창에서는 같은 프레임 안에서 DOM 이벤트로 대체합니다.
 - 업로드: 파일 입력에는 `DOM.setFileInputFiles`를 바로 쓰고(숨겨진 입력 허용), 다른 요소는 `Page.setInterceptFileChooserDialog`로 파일 선택 창을 가로챕니다. 경로는 CLI·MCP가 절대 경로로 바꾸고 존재를 확인합니다.
-- 다운로드: `Page.setDownloadBehavior`는 확장에서 "Cannot not access browser-level commands"로 거부됩니다. 그래서 `downloads` 권한을 추가하고, CDP `Page.downloadWillBegin`으로 에이전트 탭의 다운로드를 표시한 뒤 `chrome.downloads.onDeterminingFilename`으로 기본 다운로드 폴더 안의 `tabhand` 폴더로 보냅니다. 상태와 경로는 `chrome.downloads.onChanged`로 추적합니다.
+- 다운로드: `Page.setDownloadBehavior`는 확장에서 "Cannot not access browser-level commands"로 거부됩니다. 그래서 `downloads` 권한을 추가하고, CDP `Page.downloadWillBegin`으로 에이전트 탭의 다운로드를 표시한 뒤 `chrome.downloads.onDeterminingFilename`으로 기본 다운로드 폴더 안의 `nabitab` 폴더로 보냅니다. 상태와 경로는 `chrome.downloads.onChanged`로 추적합니다.
 - 메시지 조사: 변수 뒤 조사를 받침에 맞춰 붙이는 `josa()`를 추가했습니다. 한글·숫자가 아닌 끝 글자는 `을(를)`처럼 함께 씁니다.
 - 검증(DOM 대체 경로): select(이름·값·#순번·multiple, 없는 항목과 select가 아닌 요소의 오류), 파일 입력 업로드 2개, 버튼이 연 파일 선택 창 업로드, 없는 파일 거부, 호버·더블클릭·끌어놓기.
 - 검증(실제 입력, 에이전트 창을 잠시 맨 위로 올림, 포커스는 사용자 창 유지): 호버·더블클릭·HTML5 끌어놓기 모두 `isTrusted: true`.
-- 검증(다운로드): `tabhand` 하위 폴더 저장, 같은 이름은 `(1)`로 구분, `--wait`가 시작과 완료를 기다림. 스모크 테스트는 받은 파일을 지웁니다.
+- 검증(다운로드): `nabitab` 하위 폴더 저장, 같은 이름은 `(1)`로 구분, `--wait`가 시작과 완료를 기다림. 스모크 테스트는 받은 파일을 지웁니다.
 - `tests/mcp-smoke.mjs`에 2단계 항목을 추가해 모두 통과했습니다. 인스타그램 회귀: 스냅샷 145ms(요소 71개), `role=link[name="홈"]` 호버.
 - 확인한 크롬 동작: 같은 출처에서 파일을 연달아 받으면 크롬의 자동 다운로드 보호가 두 번째부터 다운로드를 막아 이벤트가 생기지 않습니다(다른 출처에서는 정상).
 
 ### 기능 3단계 (v0.6.0, 2026-12-14)
 
 - 작업 공간: 확장의 창 상태를 `spaces` 맵(이름 → 전용 창, 현재 탭, 팝업 창, 안내, 사용자에게 넘김 여부)으로 바꿨습니다. `chrome.storage.session`에 저장하고, `reload` 때는 `chrome.storage.local`의 `reloadSpaces`로 넘깁니다(0.5.0의 `reloadWinId`는 `default`로 이어받습니다). 같은 공간의 창이 동시에 두 번 생기지 않도록 만드는 중인 Promise를 공유합니다.
-- CLI: `--space`, `TABHAND_SPACE`, `spaces [close <이름>]`, `release`, `cdp`. MCP: 프로세스마다 `mcp-<pid>` 공간, 종료 시 `release`, `cdp` 도구(19개).
+- CLI: `--space`, `NABITAB_SPACE`, `spaces [close <이름>]`, `release`, `cdp`. MCP: 프로세스마다 `mcp-<pid>` 공간, 종료 시 `release`, `cdp` 도구(19개).
 - 검증: alpha·beta 두 공간에서 동시에 열기·입력, 다른 공간 탭 번호 거부, 잘못된 이름 거부, beta 탭이 띄운 팝업이 beta에만 속함, `reload` 뒤 세 공간 복원, 다운로드 목록 공간별 분리, `release`(넘긴 공간은 유지), `spaces close`. 사용자 창 포커스는 모든 명령에서 유지됐습니다.
 - 검증(cdp): `Page.getLayoutMetrics`, 인자 전달(`DOM.getDocument`), `Browser.getVersion`은 크롬이 거부(-32601), 잘못된 명령 이름과 JSON 오류 안내.
 - `tests/mcp-smoke.mjs`에 MCP 전용 공간, cdp, 종료 시 공간 정리를 추가해 모두 통과했습니다. 인스타그램 회귀: 별도 공간에서 스냅샷 156ms(요소 73개), `cdp Page.getNavigationHistory`.
@@ -72,7 +72,7 @@
 
 - 동작 간격 제한: `PACED` 명령은 실행 전에 대상 탭의 사이트를 규칙(`chrome.storage.local`의 `pace`, 없으면 `DEFAULT_PACE`)과 맞춰, 같은 사이트의 직전 동작 시각에 무작위 간격을 더한 시각을 예약하고 기다립니다. 예약 방식이라 작업 공간이 동시에 써도 간격이 지켜집니다.
 - 붙여넣기: 격리 월드에서 `DataTransfer`를 담은 `ClipboardEvent('paste')`를 포커스 요소에 보내고, `defaultPrevented`가 아니면 `Input.insertText`(가려진 창은 DOM 대체)로 넣습니다.
-- 프로필: 확장이 `profileId`를 만들어 연결 직후 `hello`로 보내고, 호스트는 그때 `sessions/<ID>.json`을 씁니다. CLI는 살아 있는 연결만 모아(300ms 연결 시험) 고르고, 여럿인데 지정이 없으면 거부합니다. 빈 `TABHAND_PROFILE`은 지정하지 않은 것으로 봅니다.
+- 프로필: 확장이 `profileId`를 만들어 연결 직후 `hello`로 보내고, 호스트는 그때 `sessions/<ID>.json`을 씁니다. CLI는 살아 있는 연결만 모아(300ms 연결 시험) 고르고, 여럿인데 지정이 없으면 거부합니다. 빈 `NABITAB_PROFILE`은 지정하지 않은 것으로 봅니다.
 - 이전 버전에서 넘어올 때: 0.6 호스트는 `session.json`을 쓰므로, 설치 뒤 한 번은 그 파일의 포트·토큰으로 `reload`를 보내야 했습니다(0.7 CLI는 `session.json`을 읽지 않습니다).
 - 검증(간격): 규칙 보기·추가·끄기·잘못된 값 거부, 쓰기 동작만 기다림(700~900ms 규칙에서 3동작 1.67초, 읽기 2회 74ms), 결과 안내.
 - 검증(붙여넣기): 시험 페이지의 붙여넣기 처리 영역(text, html), 일반 입력란 대체, 포커스 없을 때 오류, Lexical 플레이그라운드에서 굵은 글씨와 링크가 편집기 노드로 들어감.
@@ -83,7 +83,7 @@
 ### 크롤링 (v0.8.0, 2026-12-14)
 
 - `text`: 격리 월드에서 DOM을 직접 훑어(열린 Shadow DOM·slot 포함) 블록 단위로 줄을 나눕니다. 숨김 판단은 `checkVisibility`를 쓰고, `display: contents`는 숨김으로 보지 않습니다.
-- `extract`: 항목은 Tabhand 선택자(`query`), 필드는 항목 안의 CSS입니다. 메인 프레임만 읽습니다.
+- `extract`: 항목은 Nabitab 선택자(`query`), 필드는 항목 안의 CSS입니다. 메인 프레임만 읽습니다.
 - `collect`: 행 전체를 JSON 문자열로 만들어 중복을 거릅니다. 문서 끝까지 남은 높이(`gap`)가 화면 2개보다 크면 0.3초만, 끝 근처면 항목 수나 문서 높이가 바뀔 때까지(최대 3초) 기다립니다. 끝(`gap` 50px 이하)에서 새 항목이 두 번 연속 없을 때만 멈춥니다.
 - 시험 페이지 `tests/list.html`: 무한 스크롤(20개씩, 최대 60개, 스크롤 이벤트로 불러옴), 목록·표·숨김 문단·nav·footer.
 - 검증: 시험 페이지에서 text 구조와 제외 규칙, extract 필드와 오류 안내, collect 60개 중복 없이(가려진 창, 약 18초). X 홈에서 extract(작성자·본문·주소), 인스타그램 내 프로필에서 extract(게시물 주소·설명)와 `text css=header`. 모두 읽기만 했습니다.
@@ -93,9 +93,9 @@
 ### 가림 판정 끄기 시험 (2026-12-14, 코드 변경 없음)
 
 - 크롬 159의 `chrome.dll`에 `CalculateNativeWinOcclusion` 기능 이름이 있음을 확인했습니다(`chrome://flags` 항목은 없습니다).
-- 사용자 승인을 받아 작업 표시줄의 프로필별 바로가기 두 개(`티치` Profile 3, `티치 TEACH` Profile 1)에 `--disable-features=CalculateNativeWinOcclusion`을 붙였습니다. 원본은 `%USERPROFILE%\.tabhand\shortcut-backup\`에 있습니다. 시작 메뉴의 `Google Chrome.lnk`(ProgramData)는 관리자 권한이 필요해 바꾸지 못했습니다.
+- 사용자 승인을 받아 작업 표시줄의 프로필별 바로가기 두 개(`티치` Profile 3, `티치 TEACH` Profile 1)에 `--disable-features=CalculateNativeWinOcclusion`을 붙였습니다. 원본은 `%USERPROFILE%\.nabitab\shortcut-backup\`에 있습니다. 시작 메뉴의 `Google Chrome.lnk`(ProgramData)는 관리자 권한이 필요해 바꾸지 못했습니다.
 - 검증: 포커스를 가져가지 않는 맨 위 창으로 에이전트 창을 완전히 덮은 상태(그 위치의 최상위 창이 덮개 창임을 확인)에서 `visibilityState`가 `visible`, `requestAnimationFrame`과 `IntersectionObserver`가 동작, 클릭이 `isTrusted: true`. 옵션 적용 뒤 X 홈 collect가 스크롤 12번에 15개(적용 전 가려진 창에서 4개).
-- 확인한 동작: 크롬을 완전히 종료했다가 다시 실행하면 Tabhand가 자동으로 다시 연결되고, 프로필 ID도 유지됩니다.
+- 확인한 동작: 크롬을 완전히 종료했다가 다시 실행하면 Nabitab이 자동으로 다시 연결되고, 프로필 ID도 유지됩니다.
 - 알게 된 문제: 브라우저를 다시 시작하면 `chrome.storage.session`이 비워져 작업 공간 정보가 사라집니다. 세션 복원으로 되살아난 이전 에이전트 창은 사용자 창으로 취급되고, 다음 명령에서 새 에이전트 창이 생깁니다. 이번에는 이전 에이전트 창 두 개를 직접 닫았습니다. v0.8.1에서 고쳤습니다(아래).
 - 주의(재시작 방법): `taskkill`(강제 아님)은 창을 하나씩 닫으므로 먼저 닫힌 창이 "마지막 세션"에서 빠집니다. 이번에 사용자 Gmail 창이 그렇게 빠져서 `Ctrl+Shift+T`(닫은 창 다시 열기)로 되살렸습니다. 크롬을 다시 시작할 때는 모든 창을 한 번에 닫는 방법(크롬 메뉴의 종료 등)을 쓰십시오.
 
@@ -118,7 +118,7 @@
 
 ### 안정성 개선 (v0.9.1, 2026-12-14)
 
-- 남은 MCP 창 정리: MCP 서버가 시작될 때(별도 스레드) `spaces` 목록에서 `mcp-<pid>` 공간을 찾아, 그 pid가 살아 있는 `tabhand` 실행 파일이 아니면 `release`합니다(Win32 `OpenProcess`·`GetExitCodeProcess`·`QueryFullProcessImageNameW`). `release`는 사용자에게 넘어간 공간을 닫지 않습니다. 검증: 강제 종료(`taskkill /F`)한 MCP 서버의 공간, 다른 프로그램(node)이 쓰는 pid의 공간은 닫히고 살아 있는 MCP 서버의 공간은 유지됨.
+- 남은 MCP 창 정리: MCP 서버가 시작될 때(별도 스레드) `spaces` 목록에서 `mcp-<pid>` 공간을 찾아, 그 pid가 살아 있는 `nabitab` 실행 파일이 아니면 `release`합니다(Win32 `OpenProcess`·`GetExitCodeProcess`·`QueryFullProcessImageNameW`). `release`는 사용자에게 넘어간 공간을 닫지 않습니다. 검증: 강제 종료(`taskkill /F`)한 MCP 서버의 공간, 다른 프로그램(node)이 쓰는 pid의 공간은 닫히고 살아 있는 MCP 서버의 공간은 유지됨.
 - 재시작 직후 개입 오판 방지: 서비스 워커 시작 뒤 10초, `adoptFromGroups`로 이어받은 창은 2초 동안 포커스를 사용자 개입으로 보지 않습니다.
 - 리치 편집기 지우기: `type --clear`가 `Control+a` 대신 편집 영역(contenteditable 최상위)의 자식 전체를 DOM 선택으로 고르고(입력란은 `select()`), 50ms 뒤 Backspace를 보냅니다. 가려진 창 경로도 같은 선택 뒤 `execCommand('delete')`. 검증: Lexical 플레이그라운드(883자), ProseMirror, Draft.js, textarea·input에서 창이 보일 때와 최소화했을 때 모두 전부 지워지고 새 내용만 남음.
 - MCP·프로필 스모크 테스트 모두 통과.
@@ -128,26 +128,26 @@
 - `log start [--console]|list [error|warning]|clear|stop`(MCP `logs`): 기본은 `Log.enable`(브라우저 메시지), `--console`은 `Runtime.enable`까지 켜서 `consoleAPICalled`·`exceptionThrown`을 받습니다. 기록 중에는 `detachAll`이 디버거를 떼지 않습니다. 최상위 프레임만.
 - `shot <대상>`(MCP `screenshot`의 `target`): `locate(hit: false)`로 요소를 가운데로 스크롤하고 `Page.captureScreenshot`의 `clip`으로 자릅니다. **`clip`은 CSS 픽셀에 `cssVisualViewport.zoom`(Windows 화면 배율 125%면 1.25)을 곱한 단위**입니다. 처음에는 곱하지 않아 위치가 어긋났습니다.
 - `pdf`(MCP `pdf`): `Page.printToPDF`가 확장 디버거에서도 동작합니다. 저장은 CLI·MCP 서버가 합니다.
-- `history`: 호스트(`serve_client`)가 응답 뒤 `~/.tabhand/history.jsonl`에 한 줄씩 남깁니다. CLI는 파일을 직접 읽어 "n분 전" 형식으로 보여 줍니다.
+- `history`: 호스트(`serve_client`)가 응답 뒤 `~/.nabitab/history.jsonl`에 한 줄씩 남깁니다. CLI는 파일을 직접 읽어 "n분 전" 형식으로 보여 줍니다.
 - 검증: 404 네트워크 오류 기록, console.log·warn·잡히지 않은 예외 기록(`--console`), 요소 스크린샷(h1, 맨 아래로 스크롤한 버튼, 다른 사이트 iframe 안 입력란)을 이미지로 확인, PDF(`%PDF-`, 171KB), 기록에서 입력 글자가 남지 않음(파일 검색 0건). MCP 스모크(29개 도구)와 프로필 스모크 모두 통과.
 
 ### 에이전트용 스킬 (2026-12-14)
 
-- `skills/tabhand/SKILL.md`를 만들어 `~/.claude/skills/tabhand/`에 복사했습니다(저장소의 파일이 원본입니다. 고치면 다시 복사합니다).
-- 기준 시험(스킬 없이, MCP 도구 이름만 보이는 상태): 도구는 Tabhand로 골랐지만 "사용자가 쓰는 중" 오류에 기다렸다가 재시도하고, 마무리에서 사용자 확인 없이 `reclaim`하겠다고 답했습니다.
+- `skills/nabitab/SKILL.md`를 만들어 `~/.claude/skills/nabitab/`에 복사했습니다(저장소의 파일이 원본입니다. 고치면 다시 복사합니다).
+- 기준 시험(스킬 없이, MCP 도구 이름만 보이는 상태): 도구는 Nabitab으로 골랐지만 "사용자가 쓰는 중" 오류에 기다렸다가 재시도하고, 마무리에서 사용자 확인 없이 `reclaim`하겠다고 답했습니다.
 - 스킬을 넣은 재시험: 재시도 없이 읽기만 계속하고 사용자에게 묻기, 사용자가 끝났다고 할 때만 `reclaim`, 40건 팔로우 전 명단·건수 확인, 이미 눌린 좋아요는 누르지 않기, `pace`를 건드리지 않기를 모두 지켰습니다. 시험은 계획만 답하게 했고 실제 동작은 하지 않았습니다.
 
 ### 탭 그룹 되돌림 (v0.10.1, 2026-12-14)
 
 - 문제: 크롬이 탭 그룹을 자동으로 저장해, 시험으로 만든 작업 공간 22개가 사용자 크롬의 저장된 탭 그룹 목록에 `Tabhand · …`로 쌓였습니다(동기화를 켰다면 다른 기기에도 보임). 또 저장 목록에서 그룹을 열면 `adoptFromGroups`가 사용자 창을 에이전트 창으로 가져갈 위험이 있었습니다.
-- 수정: 탭 그룹을 만들지 않습니다. 재시작 뒤 이어받기는 `chrome.storage.local`의 `spaceSig`(공간마다 탭 주소 목록과 창 위치·크기)로 합니다. 되살아난 창 중 주소 목록이 같고 위치·크기 차이가 8px 이하인 창이 정확히 하나일 때만 이어받습니다. 서명은 Tabhand가 공간을 닫을 때만 지웁니다(크롬 종료 중의 창 닫힘 이벤트로 지워지지 않게).
+- 수정: 탭 그룹을 만들지 않습니다. 재시작 뒤 이어받기는 `chrome.storage.local`의 `spaceSig`(공간마다 탭 주소 목록과 창 위치·크기)로 합니다. 되살아난 창 중 주소 목록이 같고 위치·크기 차이가 8px 이하인 창이 정확히 하나일 때만 이어받습니다. 서명은 Nabitab이 공간을 닫을 때만 지웁니다(크롬 종료 중의 창 닫힘 이벤트로 지워지지 않게).
 - 이전 그룹 정리: `tabGroups.onCreated`·`onUpdated`와 시작 시점에 `Tabhand · ` 그룹을 풉니다. 에이전트 창이 아닌 곳에 열린 그룹은 탭까지 닫습니다. 확장 API로는 저장된 탭 그룹을 직접 지울 수 없습니다.
 - 검증: `reload --fresh` 뒤 `default`·`sig` 두 공간을 기존 창으로 이어받음(새 창 없음), `release`한 공간은 다음 `reload --fresh` 때 되살아나지 않음, 포커스 유지, 두 스모크 테스트 통과.
 
 ### 비교 벤치마크 (2026-12-14)
 
 - `bench/run.mjs`(시나리오·도구별 어댑터), `bench/fgwatch.ps1`(전면 창 기록), 결과 `bench/results/*.json`, 보고서 `bench/REPORT.md`.
-- 요약(0.10.1): Tabhand는 정확도 8/8, snapshot 약 20ms, 인스타·X·Gmail 로그인 3/3, sannysoft 실패 0. 무한 스크롤 수집(6.2초)과 첫 실행(1.4초)은 가장 느렸습니다.
+- 요약(0.10.1): Nabitab은 정확도 8/8, snapshot 약 20ms, 인스타·X·Gmail 로그인 3/3, sannysoft 실패 0. 무한 스크롤 수집(6.2초)과 첫 실행(1.4초)은 가장 느렸습니다.
 
 ### 속도 개선 (v0.11.0, 2026-12-14)
 
@@ -165,7 +165,7 @@
 - `type --clear`: 넣을 글자가 있으면 Backspace 없이 선택 내용을 `insertText`로 덮어씁니다(Lexical·ProseMirror·Draft.js 확인).
 - 클릭·Enter 뒤 이동 대기(`settleNavigation`): `Page.frameRequestedNavigation`(최상위, currentTab)이 동작 뒤에 오면 `loading`이나 반영(`Page.frameNavigated`·`navigatedWithinDocument`)을 최대 1초, 끝까지 최대 5초 기다리고 `페이지가 바뀌었습니다: …`를 붙입니다. 링크·제출 버튼·Enter는 폼 제출이 한 박자 늦게 요청되므로 페이지 작업 큐를 한 번 비운 뒤(`setTimeout 0`) 확인합니다. 탭 상태만 보던 첫 구현은 로드 직후 잠깐 loading이 되는 것을 이동으로 착각했습니다.
 - 고친 기존 버그: `use`가 작업 공간을 넘기지 않아 한 번도 동작하지 않았습니다.
-- 알게 된 점: 사용자 프로필의 자동완성 때문에 폼 안의 입력란에 포커스한 뒤 약 200ms 동안 다음 마우스·키 입력의 처리가 늦어집니다(0ms 뒤 150~180ms, 200ms 뒤 정상). Tabhand에서 없앨 수 없어 `bench/REPORT.md`에 측정값과 함께 적었습니다.
+- 알게 된 점: 사용자 프로필의 자동완성 때문에 폼 안의 입력란에 포커스한 뒤 약 200ms 동안 다음 마우스·키 입력의 처리가 늦어집니다(0ms 뒤 150~180ms, 200ms 뒤 정상). Nabitab에서 없앨 수 없어 `bench/REPORT.md`에 측정값과 함께 적었습니다.
 - 스모크 테스트 추가: 움직이는 버튼, 링크 클릭 뒤 바로 back, Enter 제출 이동, `tabs use`. MCP `type` 도구의 대상 인자는 `ref`입니다(`target`은 무시됨).
 - 벤치마크: 폼 입력을 "열기 → 스냅샷 → 폼" 5회 중앙값으로, 기본 스냅샷 크기 항목을 추가했습니다. 네 도구를 다시 실행해 `08-17-22`에 저장했습니다.
 
@@ -176,7 +176,7 @@
 - `open about:blank`가 새 창의 빈 탭이면 `navigate`를 거치지 않습니다(200ms 정적 대기 제거). 첫 실행 327ms → 96ms.
 - `open`·`go` 결과는 `arrived()`로 만들며, 요청 주소에 그대로 도착하면 주소를 생략합니다.
 - 리치 편집기(Lexical·ProseMirror·Draft.js) 지우고 입력·덧붙이기, 스모크 테스트 2회, 프로필 스모크 통과.
-- 벤치마크: Tabhand 0.13.0이 속도 여섯 항목(첫 실행, snapshot, 폼, 무한 스크롤, 디시 글, X 피드) 모두 1위입니다. 출력 글자 수만 ego(234자)가 적고 Tabhand는 262자입니다(탭 번호·제목). `bench/REPORT.md` 참고.
+- 벤치마크: Nabitab 0.13.0이 속도 여섯 항목(첫 실행, snapshot, 폼, 무한 스크롤, 디시 글, X 피드) 모두 1위입니다. 출력 글자 수만 ego(234자)가 적고 Nabitab은 262자입니다(탭 번호·제목). `bench/REPORT.md` 참고.
 - 디시 글 이동은 DOMContentLoaded가 약 0.65초, load가 1.1~1.5초입니다(남은 시간은 광고·이미지). 늦게 붙는 내용을 놓칠 수 있어 complete 대기는 유지했습니다.
 
 ### 창보다 큰 요소 스크린샷 (v0.14.1, 2026-12-14)
@@ -196,21 +196,33 @@
 - `bench/run.mjs`에 Aside 어댑터를 넣었습니다. `aside mcp`(stdio)의 `repl` 도구를 씁니다(CLI 한 번 실행은 호출이 끝나면 탭이 닫혀 MCP로 붙음). 프로필은 `ASIDE_PROFILE`(기본: 크롬 기본 프로필을 가져온 "티치").
   - Aside에서 알게 된 점: `page.once` 없음, 대화상자는 띄운 동작이 오류로 멈춘 뒤 `page.acceptDialog()`로 답함, 다른 사이트 iframe은 `frameLocator`로 클릭이 반영되지 않아 스냅샷 참조(`f1e2`) 사용, `setInputFiles`는 세션 폴더 안의 파일만, REPL 변수가 호출 사이에 남아 코드를 블록으로 감쌈.
 - 디시 글 읽기를 Reddit 스레드 읽기로 바꾸고, 봇 차단 사이트 5곳(nowsecure·G2·Indeed·Crunchbase·Zillow) 통과 항목을 넣었습니다. 어댑터 호출은 모두 `await`합니다.
-- 결과(`09-12-23`): Tabhand만 봇 차단 5/5(ego·Aside 4, Playwright·agent-browser 3), Reddit 기본 스냅샷 1,147자(Aside 14,038자), 정확도 7/7. `bench/REPORT.md` 참고.
+- 결과(`09-12-23`): Nabitab만 봇 차단 5/5(ego·Aside 4, Playwright·agent-browser 3), Reddit 기본 스냅샷 1,147자(Aside 14,038자), 정확도 7/7. `bench/REPORT.md` 참고.
 - Aside 2.0과 CLI 2.26을 설치했습니다(`C:\Program Files\Aside`, CLI는 `%LOCALAPPDATA%\Aside\CLI`).
-- 만들면서 알게 된 점: 시험 서버를 벤치마크와 같은 프로세스에 두면 `spawnSync`가 이벤트 루프를 막아 페이지가 안 열립니다(서버는 별도 프로세스). agent-browser·Playwright CLI는 데몬이 출력 파이프를 물고 있어 출력을 파일로 받아야 끝납니다. tabhand `eval`은 문자열을 따옴표 없이 출력합니다.
+- 만들면서 알게 된 점: 시험 서버를 벤치마크와 같은 프로세스에 두면 `spawnSync`가 이벤트 루프를 막아 페이지가 안 열립니다(서버는 별도 프로세스). agent-browser·Playwright CLI는 데몬이 출력 파이프를 물고 있어 출력을 파일로 받아야 끝납니다. nabitab `eval`은 문자열을 따옴표 없이 출력합니다.
 
 ### 에이전트 작업 벤치마크 (2026-12-14)
 
 - `bench/agent/`: 실제 웹 작업 20개를 `claude -p`(haiku) 에이전트가 도구 하나로 수행하고 시간·성공률·비용을 잽니다. 설명과 결과는 `bench/agent/README.md`.
-- 결과(20개 × 5도구 × 3회): Tabhand 100%·9.8초·$0.0018, ego 95%·20.7초·$0.0035, Aside 93.3%·13.3초·$0.0020, playwright-cli·agent-browser 75%.
-- 로그인 작업의 정답은 저장소 밖 `~/.tabhand/agentbench-expected.json`에 있습니다. 커밋하지 않습니다.
+- 결과(20개 × 5도구 × 3회): Nabitab 100%·9.8초·$0.0018, ego 95%·20.7초·$0.0035, Aside 93.3%·13.3초·$0.0020, playwright-cli·agent-browser 75%.
+- 로그인 작업의 정답은 저장소 밖 `~/.nabitab/agentbench-expected.json`에 있습니다. 커밋하지 않습니다.
 - 만들면서 알게 된 점: `--bare`는 API 키가 필요해 쓰지 않고 `--setting-sources project --strict-mcp-config`로 격리했습니다. 시험 사이트 모듈은 `process.argv[1]`이 없을 때도 import되도록 진입점을 확인합니다.
+
+### Tabhand에서 Nabitab으로 이름 변경 (v0.16.0, 2026-12-15)
+
+- 이유: "Tabhand"는 같은 개념의 다른 제품이 이미 쓰는 이름입니다(npm 패키지, GitHub 저장소, 도메인). 혼동을 피하려고 Nabitab(한국어 '나비' + tab)으로 바꿨습니다. 아이콘은 파란 ASCII 나비입니다(`assets/icon/`).
+- 바뀐 것: Cargo 패키지·바이너리 `nabitab`, 설치 폴더 `~/.nabitab`, 네이티브 호스트 `com.nabitab.host`(확장의 `connectNative` 이름과 레지스트리 키가 같아야 합니다), 환경 변수 `NABITAB_SPACE`·`NABITAB_PROFILE`, 다운로드 폴더 `nabitab`, `<nabitab-ui>` 요소와 "Nabitab agent" 표시, MCP 서버 이름 `nabitab`(도구 이름 `mcp__nabitab__*`), 스킬 `skills/nabitab/`, 벤치마크 결과 JSON의 도구 이름, GitHub 저장소 `teach97/nabitab`.
+- 바뀌지 않은 것: 확장 ID(`manifest.json`의 `key`). 0.8.1~0.10.0이 만든 `Tabhand · ` 탭 그룹을 정리하는 `LEGACY_GROUP`은 옛 이름 그대로 둡니다(그 그룹은 옛 이름으로 저장되어 있기 때문입니다). 이 문서의 이전 기록에 나오는 `Tabhand · …`도 같은 이유입니다.
+- 아이콘 모양(사용자 요청): 툴바용 `extension/icons/`는 어두운 배경을 지워 나비만 남긴 투명 PNG입니다. 그 밖의 정사각형 아이콘(`assets/icon/`, `bench/logos/nabitab.png`)은 모서리를 둥글게(반지름 22%) 만든 투명 PNG입니다. 둘 다 `assets/icon/icon-1024.png` 원본에서 만들었으며, 원본의 네모 배경은 둥근 모서리로 바뀐 뒤의 파일이라 다시 만들 때는 `git show 6ba93dc:assets/icon/icon-1024.png`를 쓰십시오.
+- 확장 아이콘: `assets/icon`의 16·32·48·128px를 `extension/icons/`에 복사하고 `manifest.json`에 `icons`와 `action.default_icon`을 추가했습니다. 툴바에 나비가 보이는 것과 에이전트 창 아래 "Nabitab agent" 표시를 화면으로 확인했습니다.
+- 옮기는 순서(다음에 이름을 바꿀 때도 같습니다): 새 호스트를 먼저 `install`한 뒤, 옛 호스트의 `reload`로 확장을 다시 불러오면 확장이 새 호스트 이름으로 연결합니다. 옛 호스트 매니페스트와 레지스트리 키는 그 뒤에 지웁니다.
+- 옛 흔적: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.tabhand.host`와 `~/.tabhand` 폴더는 사용자 확인 뒤에 지웁니다. `agentbench-expected.json`(개인 정답 파일, 저장소 밖)과 `shortcut-backup`은 `~/.nabitab`으로 복사했습니다.
+- 벤치마크 이미지 5장을 다시 찍었습니다. 알게 된 점: 사용자 크롬의 Dark Reader가 `127.0.0.1`·`localhost` 페이지를 어둡게 바꿉니다(`color-scheme: only light`도 무시). `file://` 주소로 열면 적용되지 않습니다. 또 `shot`은 요소가 화면 폭을 넘으면 `Emulation.setDeviceMetricsOverride`를 스스로 바꾸고 되돌리므로, 폭을 1800으로 크게 주고 `shot`마다 `deviceScaleFactor 1.5`를 다시 걸어야 기존 이미지와 같은 폭(table 2460, chart 1470, features 2280, hero·agent 1920)이 나옵니다. 끝나면 설정을 해제했습니다.
+- 검증: 스모크 테스트(`tests/mcp-smoke.mjs`)와 프로필 스모크 모두 통과, `nabitab status` 연결됨.
 
 ### 에이전트 창 표시·Stop 버튼, 사용자 개입 판정 변경 (v0.15.0, 2026-12-14)
 
 - 증상: 사용자가 손대지 않은 에이전트 창(`brand` 공간)이 "사용자가 조작 중"으로 막혔습니다. 포커스만으로 사용자 개입을 판단했는데, 사용자가 쓰던 창이 닫히거나 최소화되면 Windows가 다음 창(에이전트 창일 수 있음)에 포커스를 넘깁니다.
-- `extension/overlay.js`: 에이전트 창의 탭에만 `chrome.scripting`으로 넣는 표시입니다(격리 월드, 닫힌 Shadow DOM, `<tabhand-ui>` 요소를 `<html>`에 붙임). 가장자리 간접 조명, 아래쪽 상태 표시, Stop·Resume agent 버튼. 명령이 도는 동안 "working" 상태가 되고 그동안의 입력은 Tabhand가 보낸 것이라 세지 않습니다.
+- `extension/overlay.js`: 에이전트 창의 탭에만 `chrome.scripting`으로 넣는 표시입니다(격리 월드, 닫힌 Shadow DOM, `<nabitab-ui>` 요소를 `<html>`에 붙임). 가장자리 간접 조명, 아래쪽 상태 표시, Stop·Resume agent 버튼. 명령이 도는 동안 "working" 상태가 되고 그동안의 입력은 Nabitab이 보낸 것이라 세지 않습니다.
 - 넘겨받기: 사용자 요청에 따라 Stop 버튼을 눌렀을 때만 사용자에게 넘깁니다(`userOwned: 'stopped'`). 처음에는 명령이 돌지 않을 때의 실제 클릭·키 입력도 개입으로 봤지만, 에이전트 창을 클릭만 해도 넘어가 빼고 같은 날 바로 바꿨습니다. 포커스는 표시가 들어 있는지 확인하는 데만 씁니다. 이전 버전이 남긴 `'user'` 상태는 그대로 표시·거부되며 Resume agent나 `reclaim`으로 풉니다.
 - 권한: `scripting`과 `host_permissions: <all_urls>`를 더했습니다. 압축해제 확장은 다시 불러올 때 확인 없이 권한이 적용되었습니다.
 - 표시와 주고받는 메시지는 300ms까지만 기다립니다. 대화상자가 열린 페이지는 답하지 않아 처음에 `dialog accept`가 멈췄습니다.
@@ -226,7 +238,7 @@
 
 ### 문서 영어 기준 전환 (2026-12-14)
 
-- 영어가 기본 문서입니다: `README.md`, `docs/reference.md`, `bench/REPORT.md`, `bench/agent/README.md`, `skills/tabhand/SKILL.md`. 한국어판은 같은 이름의 `.ko.md`, README는 일본어(`README.ja.md`)·중국어(`README.zh-CN.md`)도 있습니다.
+- 영어가 기본 문서입니다: `README.md`, `docs/reference.md`, `bench/REPORT.md`, `bench/agent/README.md`, `skills/nabitab/SKILL.md`. 한국어판은 같은 이름의 `.ko.md`, README는 일본어(`README.ja.md`)·중국어(`README.zh-CN.md`)도 있습니다.
 - 스킬: 영어로 바꾸고, 개인 경로를 `%USERPROFILE%`로 바꾸고, `⚠ 인증 화면`·`페이지가 바뀌었습니다` 결과 읽는 법을 넣었습니다. CLI 출력은 아직 한국어라 스킬은 한국어 출력 문구를 그대로 인용합니다.
 - 영어 스킬로 에이전트 작업 20개를 다시 돌려 평균 9.8초(한국어 스킬과 같음)를 확인했습니다. 첫 실행에서 dialog·feed·reddit이 실패했고, 다시 2회씩 돌린 6회는 모두 성공했습니다.
 
@@ -256,5 +268,5 @@
 
 ## 주의 사항
 
-- Claude 데스크톱 앱 안에서 `tabhand install`을 실행하면 레지스트리가 가상화되어 크롬이 등록 내용을 보지 못합니다. 터미널 패널이나 일반 PowerShell에서 실행하십시오.
+- Claude 데스크톱 앱 안에서 `nabitab install`을 실행하면 레지스트리가 가상화되어 크롬이 등록 내용을 보지 못합니다. 터미널 패널이나 일반 PowerShell에서 실행하십시오.
 - 확장 ID는 `manifest.json`의 `key`로 고정되어 있으며 `src/main.rs`의 `EXTENSION_ID`와 일치해야 합니다.

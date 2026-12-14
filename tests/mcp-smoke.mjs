@@ -1,5 +1,5 @@
-// MCP 스모크 테스트: node tests/mcp-smoke.mjs <tabhand.exe 경로>
-// 크롬과 Tabhand 확장이 실행 중이어야 합니다. 시험 페이지 서버는 이 스크립트가 띄우고 닫습니다.
+// MCP 스모크 테스트: node tests/mcp-smoke.mjs <nabitab.exe 경로>
+// 크롬과 Nabitab 확장이 실행 중이어야 합니다. 시험 페이지 서버는 이 스크립트가 띄우고 닫습니다.
 import { spawn, execFileSync } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import fs, { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
@@ -37,7 +37,7 @@ function check(label, ok, detail = '') {
 }
 
 const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'smoke', version: '0' } });
-check('initialize', init.result?.serverInfo?.name === 'tabhand');
+check('initialize', init.result?.serverInfo?.name === 'nabitab');
 child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
 const list = await rpc('tools/list', {});
@@ -120,14 +120,14 @@ for (let i = 0; i < 8; i++) {
 check('confirm 직후 열린 prompt 감지', chained === 8, `${chained}/8`);
 
 // 에이전트 창 표시: 페이지에 들어가 있고, 에이전트의 클릭·입력은 사용자 조작으로 세지 않으며, 읽기 결과에 섞이지 않아야 합니다.
-check('에이전트 창 표시', (await page("!!document.querySelector('tabhand-ui')")) === 'true');
+check('에이전트 창 표시', (await page("!!document.querySelector('nabitab-ui')")) === 'true');
 await tool('click', { target: 'text=확인 띄우기' });
 await tool('dialog', { action: 'dismiss' });
 await tool('press', { key: 'Tab' });
 const afterAgent = await tool('press', { key: 'Tab' });
 check('에이전트 입력은 사용자 조작으로 세지 않음', !afterAgent.isError, textOf(afterAgent).slice(0, 80));
 const pageText = textOf(await tool('text', {}));
-check('창 표시는 text에 섞이지 않음', !/Tabhand agent|Stop/.test(pageText));
+check('창 표시는 text에 섞이지 않음', !/Nabitab agent|Stop/.test(pageText));
 
 await tool('click', { target: 'text=지연 표시' });
 const late = await tool('click', { target: 'role=button[name="늦게 나타난 버튼"]' });
@@ -193,7 +193,7 @@ const [pr, , pb] = px.replace(/"/g, '').split(',').map(Number); // 색 프로필
 check('창 밖 부분도 실제 내용으로 찍힘', pr < 60 && pb > 150, px);
 check('스크린샷 뒤 화면 크기 복구', Number(await page('innerWidth')) < 3000);
 await page("document.getElementById('wide').remove(), 1");
-const pdfPath = join(tmpdir(), `tabhand-smoke-${process.pid}.pdf`);
+const pdfPath = join(tmpdir(), `nabitab-smoke-${process.pid}.pdf`);
 const pdf = await tool('pdf', { path: pdfPath });
 check('pdf 저장', !pdf.isError && readFileSync(pdfPath).subarray(0, 5).toString() === '%PDF-');
 rmSync(pdfPath, { force: true });
@@ -204,10 +204,10 @@ check('select 이름으로 선택', (await page("document.getElementById('s2').t
 await tool('select', { target: 'css=#many', values: ['y', '#2'] });
 check('multiple select 값·순번', (await page("document.getElementById('s2').textContent")) === '여러: y,z');
 
-const tmp = mkdtempSync(join(tmpdir(), 'tabhand-smoke-'));
+const tmp = mkdtempSync(join(tmpdir(), 'nabitab-smoke-'));
 const f1 = join(tmp, 'a.txt'), f2 = join(tmp, 'b.txt');
 writeFileSync(f1, 'abc');
-writeFileSync(f2, 'tabhand');
+writeFileSync(f2, 'nabitab');
 await tool('upload', { target: 'css=#file', files: [f1, f2] });
 check('파일 입력에 업로드', (await page("document.getElementById('files').textContent")) === 'a.txt:3,b.txt:7');
 await tool('upload', { target: 'text=파일 고르기', files: [f1] });
@@ -219,12 +219,12 @@ rmSync(tmp, { recursive: true });
 await tool('hover', { target: 'css=#hov' });
 await tool('click', { target: 'css=#dbl', double: true });
 await tool('drag', { from: 'css=#drag', to: 'css=#drop' });
-check('호버·더블클릭·끌어놓기', (await page('[hov.textContent, dbl.textContent, drop.textContent].join("|")')) === '호버됨|더블클릭됨|놓임: tabhand');
+check('호버·더블클릭·끌어놓기', (await page('[hov.textContent, dbl.textContent, drop.textContent].join("|")')) === '호버됨|더블클릭됨|놓임: nabitab');
 
 await tool('click', { target: 'text=다운로드 받기' });
 const dl = textOf(await tool('downloads', { wait: true, timeout: 10000 }));
-const saved = /완료: tabhand-test\.txt -> (.+) \(35바이트\)/.exec(dl)?.[1];
-check('다운로드는 tabhand 하위 폴더에 저장', !!saved && /[\\/]tabhand[\\/]/.test(saved), saved || dl);
+const saved = /완료: nabitab-test\.txt -> (.+) \(35바이트\)/.exec(dl)?.[1];
+check('다운로드는 nabitab 하위 폴더에 저장', !!saved && /[\\/]nabitab[\\/]/.test(saved), saved || dl);
 if (saved && existsSync(saved)) {
   rmSync(saved); // 시험으로 받은 파일을 지웁니다.
   try { fs.rmdirSync(dirname(saved)); } catch {} // 비어 있을 때만 지워집니다.

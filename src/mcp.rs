@@ -1,4 +1,4 @@
-//! `tabhand mcp`: stdio MCP 서버입니다. 도구 호출을 CLI와 같은 경로로 호스트에 전달합니다.
+//! `nabitab mcp`: stdio MCP 서버입니다. 도구 호출을 CLI와 같은 경로로 호스트에 전달합니다.
 
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
@@ -24,15 +24,15 @@ fn reap_stale_spaces() {
     for line in text.lines() {
         let name = line.trim_start_matches(['*', ' ']).split(':').next().unwrap_or_default();
         let Some(pid) = name.strip_prefix("mcp-").and_then(|p| p.parse::<u32>().ok()) else { continue };
-        if pid != std::process::id() && !tabhand_alive(pid) {
+        if pid != std::process::id() && !nabitab_alive(pid) {
             let _ = crate::request("release", json!({ "argv": [], "space": name }));
         }
     }
 }
 
-/// pid가 살아 있는 tabhand 프로세스인지 확인합니다. pid가 다른 프로그램에 다시 쓰인 경우도 죽은 것으로 봅니다.
+/// pid가 살아 있는 nabitab 프로세스인지 확인합니다. pid가 다른 프로그램에 다시 쓰인 경우도 죽은 것으로 봅니다.
 #[cfg(windows)]
-fn tabhand_alive(pid: u32) -> bool {
+fn nabitab_alive(pid: u32) -> bool {
     type Handle = *mut core::ffi::c_void;
     #[link(name = "kernel32")]
     extern "system" {
@@ -46,7 +46,7 @@ fn tabhand_alive(pid: u32) -> bool {
     unsafe {
         let h = OpenProcess(QUERY_LIMITED, 0, pid);
         if h.is_null() {
-            // 권한이 없어 열 수 없는 프로세스는 tabhand가 아닙니다(tabhand는 같은 사용자로 실행됩니다).
+            // 권한이 없어 열 수 없는 프로세스는 nabitab가 아닙니다(nabitab는 같은 사용자로 실행됩니다).
             return false;
         }
         let mut code = 0u32;
@@ -56,18 +56,18 @@ fn tabhand_alive(pid: u32) -> bool {
         let named = QueryFullProcessImageNameW(h, 0, buf.as_mut_ptr(), &mut len) != 0;
         CloseHandle(h);
         let exe = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
-        running && named && exe.rsplit(['\\', '/']).next().is_some_and(|f| f.starts_with("tabhand"))
+        running && named && exe.rsplit(['\\', '/']).next().is_some_and(|f| f.starts_with("nabitab"))
     }
 }
 
 #[cfg(not(windows))]
-fn tabhand_alive(pid: u32) -> bool {
+fn nabitab_alive(pid: u32) -> bool {
     std::path::Path::new(&format!("/proc/{pid}")).exists()
 }
 
 pub fn run(space: Option<String>) {
     let space = space
-        .or_else(|| std::env::var("TABHAND_SPACE").ok())
+        .or_else(|| std::env::var("NABITAB_SPACE").ok())
         .unwrap_or_else(|| format!("mcp-{}", std::process::id()));
     SPACE.set(space.clone()).ok();
     // 강제로 종료된 이전 MCP 서버가 남긴 작업 공간 창을 정리합니다. 시작을 늦추지 않도록 따로 돌립니다.
@@ -88,7 +88,7 @@ fn serve() {
             "initialize" => json!({ "jsonrpc": "2.0", "id": id, "result": {
                 "protocolVersion": p["protocolVersion"].as_str().unwrap_or("2025-06-18"),
                 "capabilities": { "tools": {} },
-                "serverInfo": { "name": "tabhand", "version": env!("CARGO_PKG_VERSION") },
+                "serverInfo": { "name": "nabitab", "version": env!("CARGO_PKG_VERSION") },
                 "instructions": INSTRUCTIONS,
             }}),
             "ping" => json!({ "jsonrpc": "2.0", "id": id, "result": {} }),
@@ -170,7 +170,7 @@ fn tools() -> Value {
             "action": { "type": "string", "enum": ["start", "list", "clear", "stop"] },
             "console": { "type": "boolean" }, "level": { "type": "string", "enum": ["error", "warning"] }, "limit": { "type": "integer" } }), &["action"]),
         tool("pdf", "현재 탭을 PDF로 저장하고 파일 경로를 반환합니다.", json!({
-            "path": { "type": "string", "description": "저장할 경로. 생략하면 ~/.tabhand/pdf/에 저장" } }), &[]),
+            "path": { "type": "string", "description": "저장할 경로. 생략하면 ~/.nabitab/pdf/에 저장" } }), &[]),
         tool("reclaim", "사용자에게 넘어간 작업 공간을 되찾습니다. 사용자가 끝났다고 확인해 준 뒤에만 쓰십시오.", json!({}), &[]),
         tool("handoff", "에이전트 창을 앞으로 가져와 사용자에게 넘깁니다(로그인·확인이 필요할 때).", json!({}), &[]),
         tool("cdp", "원시 CDP 명령을 현재 탭에 보내고 결과를 반환합니다. 브라우저 수준 명령(Browser.*, Target.createTarget 등)은 크롬이 허용하지 않습니다. Runtime.enable은 자동화 감지에 걸릴 수 있으니 피하십시오.", json!({

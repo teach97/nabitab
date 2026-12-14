@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><meta charset="utf-8"><title>Tabhand 시험 페이지</title></head>
+<head><meta charset="utf-8"><title>Nabitab 시험 페이지</title></head>
 <body>
-  <h1>Tabhand 시험 페이지</h1>
+  <h1>Nabitab 시험 페이지</h1>
   <form id="f" onsubmit="event.preventDefault(); document.getElementById('out').textContent = '제출됨: ' + document.getElementById('name').value;">
     <label for="name">이름</label>
     <input id="name" value="기존값">
@@ -49,7 +49,7 @@
   <div>
     <span id="hov" onmouseenter="this.textContent = '호버됨'" style="padding: 4px; border: 1px solid #888">호버 대상</span>
     <span id="dbl" ondblclick="this.textContent = '더블클릭됨'" style="padding: 4px; border: 1px solid #888">더블클릭 대상</span>
-    <span id="drag" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', 'tabhand')" style="padding: 4px; border: 1px solid #888">끌 대상</span>
+    <span id="drag" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', 'nabitab')" style="padding: 4px; border: 1px solid #888">끌 대상</span>
     <span id="drop" ondragover="event.preventDefault()" ondrop="event.preventDefault(); this.textContent = '놓임: ' + event.dataTransfer.getData('text/plain')" style="padding: 4px 30px; border: 1px dashed #888">놓을 곳</span>
   </div>
   <div>

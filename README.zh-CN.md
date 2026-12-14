@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/icon/icon-128.png" width="96" height="96" alt="Tabhand">
+<img src="assets/icon/icon-128.png" width="96" height="96" alt="Nabitab">
 
-# Tabhand
+# Nabitab
 
 **让 AI 智能体直接使用你已经登录的 Chrome。**
 
@@ -15,19 +15,19 @@
 
 </div>
 
-Tabhand 是一款运行在你真实 Chrome 配置文件上的 AI 智能体浏览器。智能体在专属的 Chrome 窗口中工作,使用的就是你已登录的账号:无需新浏览器,无需复制配置文件,也无需重新登录。
+Nabitab 是一款运行在你真实 Chrome 配置文件上的 AI 智能体浏览器。智能体在专属的 Chrome 窗口中工作,使用的就是你已登录的账号:无需新浏览器,无需复制配置文件,也无需重新登录。
 
-大多数智能体工具会另外启动一个浏览器。它没有登录你的账号,而无头浏览器还会被 Reddit、G2 这类网站当作机器人拦截。Tabhand 反其道而行:通过一个 Chrome 扩展和一个小巧的 Rust 宿主程序,Claude Code、Codex 等任何智能体都能经由 CLI 或 MCP 服务器操作你正在使用的 Chrome,而且不会抢走你的鼠标和焦点。
+大多数智能体工具会另外启动一个浏览器。它没有登录你的账号,而无头浏览器还会被 Reddit、G2 这类网站当作机器人拦截。Nabitab 反其道而行:通过一个 Chrome 扩展和一个小巧的 Rust 宿主程序,Claude Code、Codex 等任何智能体都能经由 CLI 或 MCP 服务器操作你正在使用的 Chrome,而且不会抢走你的鼠标和焦点。
 
-![智能体任务基准测试:Tabhand 成功率 100%,每个任务 9.8 秒、$0.0018](bench/agent/benchmark-hero.png)
+![智能体任务基准测试:Nabitab 成功率 100%,每个任务 9.8 秒、$0.0018](bench/agent/benchmark-hero.png)
 
 ## 基准测试
 
-Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页任务,每个任务运行 3 次。Tabhand 速度最快、成功次数最多、成本也最低。
+Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页任务,每个任务运行 3 次。Nabitab 速度最快、成功次数最多、成本也最低。
 
 | 工具 | 完全成功率 | 每个任务平均时间 | 每个任务平均成本 |
 |---|---|---|---|
-| **Tabhand** | **100% (60/60)** | **9.8 秒** | **$0.0018** |
+| **Nabitab** | **100% (60/60)** | **9.8 秒** | **$0.0018** |
 | ego lite | 95.0% | 20.7 秒 | $0.0035 |
 | Aside | 93.3% | 13.3 秒 | $0.0020 |
 | playwright-cli | 75.0% | 17.2 秒 | $0.0020 |
@@ -45,9 +45,9 @@ Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页�
    ```powershell
    cargo build --release
    ```
-2. 注册原生消息宿主。该命令会把可执行文件复制到 `%USERPROFILE%\.tabhand\`,并注册到 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.tabhand.host`。
+2. 注册原生消息宿主。该命令会把可执行文件复制到 `%USERPROFILE%\.nabitab\`,并注册到 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.nabitab.host`。
    ```powershell
-   .\target\release\tabhand.exe install
+   .\target\release\nabitab.exe install
    ```
    请在普通 PowerShell 窗口中运行。在注册表被虚拟化的应用(例如 Claude 桌面应用)中运行时,Chrome 看不到注册信息。
 3. 在 Chrome 中打开 `chrome://extensions`,开启开发者模式,点击 **加载已解压的扩展程序**,选择 `extension` 文件夹。扩展 ID 固定为 `jebaojjmbohjmdpcikjiigmlkdbggjdf`。
@@ -58,13 +58,13 @@ Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页�
 将同一个可执行文件作为 stdio MCP 服务器运行。在 Claude Code 中这样注册:
 
 ```powershell
-claude mcp add --scope user tabhand -- C:\Users\<用户名>\.tabhand\tabhand.exe mcp
+claude mcp add --scope user nabitab -- C:\Users\<用户名>\.nabitab\nabitab.exe mcp
 ```
 
-然后添加智能体技能。[skills/tabhand/SKILL.md](skills/tabhand/SKILL.md) 告诉智能体何时使用 Tabhand(需要你的 Chrome 登录状态的任务),以及把控制权交还给你、在社交网站上执行写入操作的规则。
+然后添加智能体技能。[skills/nabitab/SKILL.md](skills/nabitab/SKILL.md) 告诉智能体何时使用 Nabitab(需要你的 Chrome 登录状态的任务),以及把控制权交还给你、在社交网站上执行写入操作的规则。
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; Copy-Item skills\tabhand\SKILL.md "$env:USERPROFILE\.claude\skills\tabhand\SKILL.md"
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"
 ```
 
 ### 3. 试试第一个任务
@@ -72,23 +72,23 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; C
 让智能体做一件需要你登录的事:
 
 ```
-用 Tabhand 打开我的 GitHub 通知,只列出未读的。
+用 Nabitab 打开我的 GitHub 通知,只列出未读的。
 ```
 
 也可以自己用 CLI 操作:
 
 ```powershell
-tabhand open instagram.com          # 在智能体窗口中打开标签页
-tabhand snap                        # 列出可操作元素及其引用
-tabhand click e5                    # 点击引用
-tabhand type e11 "搜索词" --clear    # 替换输入框内容
-tabhand click 'role=button[name="保存"]'   # 选择器会等待元素出现
-tabhand text                        # 以接近 Markdown 的文本读取页面
-tabhand shot css=main               # 只截取一个元素
-tabhand handoff                     # 把窗口带到前台交给你
+nabitab open instagram.com          # 在智能体窗口中打开标签页
+nabitab snap                        # 列出可操作元素及其引用
+nabitab click e5                    # 点击引用
+nabitab type e11 "搜索词" --clear    # 替换输入框内容
+nabitab click 'role=button[name="保存"]'   # 选择器会等待元素出现
+nabitab text                        # 以接近 Markdown 的文本读取页面
+nabitab shot css=main               # 只截取一个元素
+nabitab handoff                     # 把窗口带到前台交给你
 ```
 
-运行 `tabhand help` 查看全部命令。
+运行 `nabitab help` 查看全部命令。
 
 ## 主要功能
 
@@ -107,11 +107,11 @@ tabhand handoff                     # 把窗口带到前台交给你
 
 此外还支持表单与文件(`select`、`upload`、`drag`、`hover`、`dblclick`、下载以及 JavaScript 对话框)、控制台与错误日志、PDF 导出、元素截图、命令历史以及原始 CDP。完整说明(英语)见 [docs/reference.md](docs/reference.md)。
 
-## Tabhand 与其他智能体浏览器
+## Nabitab 与其他智能体浏览器
 
 ![功能对比](bench/benchmark-features.png)
 
-| | Tabhand | ego lite | Aside | Playwright CLI | agent-browser |
+| | Nabitab | ego lite | Aside | Playwright CLI | agent-browser |
 |---|:---:|:---:|:---:|:---:|:---:|
 | 直接使用你实时的 Chrome 登录状态 | ✓ | — | — | △ | — |
 | 无需新浏览器,沿用你的 Chrome 和扩展 | ✓ | — | — | △ | — |
@@ -125,10 +125,10 @@ tabhand handoff                     # 把窗口带到前台交给你
 ## 工作原理
 
 ```
-智能体 ──CLI 或 MCP──▶ tabhand.exe (Rust, 127.0.0.1 随机端口 + 令牌)
+智能体 ──CLI 或 MCP──▶ nabitab.exe (Rust, 127.0.0.1 随机端口 + 令牌)
                          │ 原生消息 (stdin/stdout)
                          ▼
-                   Tabhand 扩展 (MV3, chrome.debugger)
+                   Nabitab 扩展 (MV3, chrome.debugger)
                          │ CDP
                          ▼
              智能体专属 Chrome 窗口中的标签页 (你的配置文件)
@@ -148,22 +148,22 @@ tabhand handoff                     # 把窗口带到前台交给你
 复现方法:
 
 ```powershell
-node bench/run.mjs tabhand playwright agent-browser ego aside   # 命令级基准测试
+node bench/run.mjs nabitab playwright agent-browser ego aside   # 命令级基准测试
 node bench/agent/run.mjs --reps 3                               # 智能体任务基准测试
 ```
 
 ## 限制
 
-- **调试提示栏**:Tabhand 操作标签页时,Chrome 顶部会显示调试提示栏。扩展无法隐藏它,最后一条命令 30 秒后会消失。
-- **被遮挡的窗口**:如果没有使用推荐的 Chrome 参数,Chrome 不会处理完全被遮挡窗口的输入。此时 Tabhand 会改用 DOM 事件(`isTrusted: false`),并在结果中注明。
+- **调试提示栏**:Nabitab 操作标签页时,Chrome 顶部会显示调试提示栏。扩展无法隐藏它,最后一条命令 30 秒后会消失。
+- **被遮挡的窗口**:如果没有使用推荐的 Chrome 参数,Chrome 不会处理完全被遮挡窗口的输入。此时 Nabitab 会改用 DOM 事件(`isTrusted: false`),并在结果中注明。
 - **账号共享**:智能体的操作会直接记录在你的真实账号中(浏览记录、已读状态、推荐等)。
 - **无法操作的页面**:`chrome://` 页面、Chrome 应用商店、其他扩展的页面以及封闭的 Shadow DOM。
-- **本地访问**:以同一 Windows 用户身份运行的程序,可以用 `%USERPROFILE%\.tabhand\sessions\` 中的令牌操作你已登录的 Chrome。
-- **网站条款**:Instagram、X 等网站禁止未经授权的自动化。请把 Tabhand 用于人类速度的辅助操作,而不是批量操作。
+- **本地访问**:以同一 Windows 用户身份运行的程序,可以用 `%USERPROFILE%\.nabitab\sessions\` 中的令牌操作你已登录的 Chrome。
+- **网站条款**:Instagram、X 等网站禁止未经授权的自动化。请把 Nabitab 用于人类速度的辅助操作,而不是批量操作。
 
 ## 文档(英语)
 
 - [docs/reference.md](docs/reference.md):全部命令、选择器和 MCP 工具
-- [skills/tabhand/SKILL.md](skills/tabhand/SKILL.md):智能体技能
+- [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md):智能体技能
 - [bench/agent/README.md](bench/agent/README.md):智能体任务基准测试
 - [bench/REPORT.md](bench/REPORT.md):命令级基准测试

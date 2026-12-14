@@ -1,5 +1,5 @@
-// Tabhand 확장: 네이티브 호스트가 보낸 명령을 에이전트 전용 창의 탭에 실행합니다.
-const HOST = 'com.tabhand.host';
+// Nabitab 확장: 네이티브 호스트가 보낸 명령을 에이전트 전용 창의 탭에 실행합니다.
+const HOST = 'com.nabitab.host';
 const attached = new Set();
 const worlds = new Map(); // `${tabId}|${frameKey}` -> 격리 실행 컨텍스트 id
 const tabState = new Map(); // tabId -> { sessions, dialog, refFrames, focusFrameKey }
@@ -207,7 +207,7 @@ function uiState(name) {
 const UI_WAIT_MS = 300;
 async function pushUi(tabId, patch) {
   if (st(tabId).dialog) return false;
-  const sent = chrome.tabs.sendMessage(tabId, { tabhandUi: patch }, { frameId: 0 }).catch(() => false);
+  const sent = chrome.tabs.sendMessage(tabId, { nabitabUi: patch }, { frameId: 0 }).catch(() => false);
   return Promise.race([sent, sleep(UI_WAIT_MS).then(() => 'late')]);
 }
 // 탭에 표시가 없으면 넣고 현재 상태를 보냅니다.
@@ -228,14 +228,14 @@ async function refreshSpaceUi(name) {
   await Promise.all(tabs.map((t) => ensureUi(t.id, name)));
 }
 chrome.runtime.onMessage.addListener((m, sender) => {
-  if (!m?.tabhandUi || !sender.tab) return;
+  if (!m?.nabitabUi || !sender.tab) return;
   (async () => {
     await ready;
     const name = spaceOfWindow(sender.tab.windowId);
     const s = name && spaces.get(name);
     if (!s) return;
-    if (m.tabhandUi === 'resume') s.userOwned = false;
-    else if (m.tabhandUi === 'stop') s.userOwned = 'stopped';
+    if (m.nabitabUi === 'resume') s.userOwned = false;
+    else if (m.nabitabUi === 'stop') s.userOwned = 'stopped';
     else return;
     await saveSpaces();
     await refreshSpaceUi(name);
@@ -271,7 +271,7 @@ for (const ev of [chrome.tabGroups.onCreated, chrome.tabGroups.onUpdated]) {
 
 // 브라우저를 다시 시작하면 작업 공간 정보(session 저장소)가 사라지고 창 번호도 바뀝니다. 그래서 작업 공간 창마다
 // 탭 주소 목록과 창 위치·크기를 local 저장소(spaceSig)에 남겨 두고, 세션 복원으로 되살아난 창 중 둘 다 같은 창이
-// 하나뿐이면 그 공간으로 이어받습니다. 서명은 Tabhand가 공간을 닫을 때만 지웁니다(크롬 종료 중의 창 닫힘으로 지워지지 않게).
+// 하나뿐이면 그 공간으로 이어받습니다. 서명은 Nabitab이 공간을 닫을 때만 지웁니다(크롬 종료 중의 창 닫힘으로 지워지지 않게).
 function sigOf(w) {
   return { urls: w.tabs.map((t) => t.url || t.pendingUrl || ''), left: w.left, top: w.top, width: w.width, height: w.height };
 }
@@ -647,14 +647,14 @@ chrome.debugger.onEvent.addListener((src, method, params) => {
   }
 });
 
-// 에이전트 탭의 다운로드는 사용자 파일과 섞이지 않게 기본 다운로드 폴더 안의 tabhand 폴더에 저장합니다.
+// 에이전트 탭의 다운로드는 사용자 파일과 섞이지 않게 기본 다운로드 폴더 안의 nabitab 폴더에 저장합니다.
 // 확장 API는 기본 다운로드 폴더 밖의 경로를 지정할 수 없습니다.
 chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
   const match = () => downloads.find((d) => d.id == null && (d.url === item.url || d.url === item.finalUrl) && Date.now() - d.t < 15000);
   const decide = (d) => {
     if (!d) return suggest();
     d.id = item.id;
-    suggest({ filename: `tabhand/${item.filename.split(/[\\/]/).pop()}`, conflictAction: 'uniquify' });
+    suggest({ filename: `nabitab/${item.filename.split(/[\\/]/).pop()}`, conflictAction: 'uniquify' });
   };
   if (match()) return decide(match());
   // 시작 이벤트가 조금 늦게 올 수 있으므로, 에이전트가 방금 명령을 실행했을 때만 잠깐(최대 0.5초) 기다립니다.
@@ -765,7 +765,7 @@ async function evalIn(tabId, frame, fn, arg, handle = false) {
   for (let attempt = 0; attempt < 2; attempt++) {
     let ctx = worlds.get(key);
     if (ctx == null) {
-      ({ executionContextId: ctx } = await send(tabId, frame.sid, 'Page.createIsolatedWorld', { frameId: frame.frameId, worldName: 'tabhand' }));
+      ({ executionContextId: ctx } = await send(tabId, frame.sid, 'Page.createIsolatedWorld', { frameId: frame.frameId, worldName: 'nabitab' }));
       worlds.set(key, ctx);
     }
     try {
@@ -886,7 +886,7 @@ function pageLib() {
     if (nth !== null) list = [list.at(nth)].filter(Boolean);
     return list;
   };
-  const refs = () => globalThis.__tabhandRefs || (globalThis.__tabhandRefs = new Map());
+  const refs = () => globalThis.__nabitabRefs || (globalThis.__nabitabRefs = new Map());
   // 대상 { ref } · { selector } · { x, y } 에 해당하는 요소입니다.
   const pick = (t) => {
     const el = t.ref ? refs().get(t.ref) : t.selector ? query(t.selector, t.any)[0] : document.elementFromPoint(t.x, t.y);
@@ -897,7 +897,7 @@ function pageLib() {
 
 function pageSnapshot(L, o) {
   const refs = new Map();
-  globalThis.__tabhandRefs = refs;
+  globalThis.__nabitabRefs = refs;
   const vw = innerWidth, vh = innerHeight;
   const lines = [];
   const limit = o.all ? 2000 : 300;
@@ -1734,7 +1734,7 @@ const COMMANDS = {
     }
   },
 
-  // 에이전트 탭에서 받은 최근 파일입니다(기본 다운로드 폴더\tabhand). --wait면 진행 중인 다운로드가 끝날 때까지 기다립니다(기본 30초).
+  // 에이전트 탭에서 받은 최근 파일입니다(기본 다운로드 폴더\nabitab). --wait면 진행 중인 다운로드가 끝날 때까지 기다립니다(기본 30초).
   async downloads(a) {
     const mine = () => downloads.filter((d) => d.space === a.space);
     if (a.wait) {

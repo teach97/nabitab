@@ -1,4 +1,4 @@
-# Tabhand 상세 사용 설명서
+# Nabitab 상세 사용 설명서
 
 [English](reference.md) | **한국어**
 
@@ -7,10 +7,10 @@
 ## 구조
 
 ```
-에이전트 ──CLI──▶ tabhand.exe (Rust, 127.0.0.1 임의 포트 + 토큰)
+에이전트 ──CLI──▶ nabitab.exe (Rust, 127.0.0.1 임의 포트 + 토큰)
                      │ 네이티브 메시징(stdin/stdout)
                      ▼
-               Tabhand 확장 (MV3, chrome.debugger)
+               Nabitab 확장 (MV3, chrome.debugger)
                      │ CDP
                      ▼
            에이전트 전용 크롬 창의 탭 (사용자 프로필 그대로)
@@ -21,7 +21,7 @@
 
 ## 다른 방식과의 차이
 
-| 항목 | Playwright | ego lite | Tabhand |
+| 항목 | Playwright | ego lite | Nabitab |
 |---|---|---|---|
 | 사용 프로필 | 새 빈 프로필 | ego 자체 프로필 | 사용자 크롬 프로필 그대로 |
 | 크롬 로그인 계정 사용 | 불가 | ego에서 다시 로그인 | 그대로 사용, 실시간 일치 |
@@ -35,9 +35,9 @@
    ```powershell
    cargo build --release
    ```
-2. 호스트를 등록합니다. 실행 파일을 `%USERPROFILE%\.tabhand\`에 복사하고 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.tabhand.host`에 등록합니다.
+2. 호스트를 등록합니다. 실행 파일을 `%USERPROFILE%\.nabitab\`에 복사하고 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.nabitab.host`에 등록합니다.
    ```powershell
-   .\target\release\tabhand.exe install
+   .\target\release\nabitab.exe install
    ```
    Claude 데스크톱 앱처럼 레지스트리가 가상화된 환경에서는 크롬이 등록 내용을 보지 못합니다. 일반 PowerShell 창에서 실행하십시오.
 3. 크롬에서 `chrome://extensions` → 개발자 모드 → **압축해제된 확장 프로그램 로드** → `extension` 폴더를 선택합니다. 확장 ID는 `jebaojjmbohjmdpcikjiigmlkdbggjdf`로 고정되어 있습니다.
@@ -45,22 +45,22 @@
 ## 사용법
 
 ```
-tabhand open instagram.com     # 에이전트 창에 새 탭으로 열기
-tabhand snap                   # 조작 가능한 요소와 참조 출력
-tabhand click e5               # 참조 클릭
-tabhand type e11 "검색어" --clear   # 기존 내용을 모두 지우고 입력(리치 편집기 포함)
-tabhand press Enter
-tabhand click 'role=button[name="저장"]'      # 선택자로 클릭(나타날 때까지 대기)
-tabhand wait 'text=완료' --timeout 8000
-tabhand dialog accept                        # alert·confirm·prompt 처리
-tabhand shot                   # 스크린샷 경로 출력
-tabhand shot css=main          # 요소 하나만 찍기
-tabhand pdf                    # 현재 탭을 PDF로 저장
-tabhand history                # Tabhand가 받은 명령 기록
-tabhand handoff                # 에이전트 창을 앞으로 가져와 사용자에게 넘김
+nabitab open instagram.com     # 에이전트 창에 새 탭으로 열기
+nabitab snap                   # 조작 가능한 요소와 참조 출력
+nabitab click e5               # 참조 클릭
+nabitab type e11 "검색어" --clear   # 기존 내용을 모두 지우고 입력(리치 편집기 포함)
+nabitab press Enter
+nabitab click 'role=button[name="저장"]'      # 선택자로 클릭(나타날 때까지 대기)
+nabitab wait 'text=완료' --timeout 8000
+nabitab dialog accept                        # alert·confirm·prompt 처리
+nabitab shot                   # 스크린샷 경로 출력
+nabitab shot css=main          # 요소 하나만 찍기
+nabitab pdf                    # 현재 탭을 PDF로 저장
+nabitab history                # Nabitab이 받은 명령 기록
+nabitab handoff                # 에이전트 창을 앞으로 가져와 사용자에게 넘김
 ```
 
-전체 명령은 `tabhand help`로 확인합니다. 확장 코드를 고친 뒤에는 `tabhand reload`로 다시 불러옵니다. 에이전트 창은 다시 불러온 뒤에도 유지됩니다.
+전체 명령은 `nabitab help`로 확인합니다. 확장 코드를 고친 뒤에는 `nabitab reload`로 다시 불러옵니다. 에이전트 창은 다시 불러온 뒤에도 유지됩니다.
 
 ### 대상 지정과 자동 대기
 
@@ -108,7 +108,7 @@ alert·confirm·prompt가 열리면 그 순간 실행 중이던 명령이 `대�
 | `key down\|up <키>` | 키를 누른 채로 두거나 뗍니다. 수정 키(Shift, Control, Alt, Meta)를 누르고 있는 동안의 `click`·`press`·`mouse`에는 그 키가 함께 실립니다(예: Shift+클릭으로 범위 선택). |
 | `downloads [--wait]` | 에이전트 탭에서 받은 파일과 저장 경로를 보여 줍니다. `--wait`는 시작을 최대 3초, 완료를 최대 30초 기다립니다. |
 
-에이전트 탭의 다운로드는 사용자 파일과 섞이지 않게 **크롬 기본 다운로드 폴더 안의 `tabhand` 폴더**에 저장합니다. 크롬이 확장에 기본 다운로드 폴더 밖의 경로 지정을 허용하지 않기 때문입니다(`Page.setDownloadBehavior`는 브라우저 수준 명령이라 확장에서 거부됩니다). 다운로드 표시줄에는 크롬이 평소처럼 표시합니다.
+에이전트 탭의 다운로드는 사용자 파일과 섞이지 않게 **크롬 기본 다운로드 폴더 안의 `nabitab` 폴더**에 저장합니다. 크롬이 확장에 기본 다운로드 폴더 밖의 경로 지정을 허용하지 않기 때문입니다(`Page.setDownloadBehavior`는 브라우저 수준 명령이라 확장에서 거부됩니다). 다운로드 표시줄에는 크롬이 평소처럼 표시합니다.
 
 ### 크롤링
 
@@ -121,8 +121,8 @@ alert·confirm·prompt가 열리면 그 순간 실행 중이던 명령이 `대�
 예:
 
 ```powershell
-tabhand extract "css=article[data-testid=tweet]" 본문="[data-testid=tweetText]" 주소="a[href*='/status/']@href"
-tabhand collect "css=main a[href*='/p/']" 주소=@href 설명=img@alt --limit 30
+nabitab extract "css=article[data-testid=tweet]" 본문="[data-testid=tweetText]" 주소="a[href*='/status/']@href"
+nabitab collect "css=main a[href*='/p/']" 주소=@href 설명=img@alt --limit 30
 ```
 
 **가려진 창의 제약**: 에이전트 창이 다른 창에 완전히 가려지면 크롬이 그 창의 화면 갱신을 멈춥니다. 이때 `scroll` 이벤트, `requestAnimationFrame`, `IntersectionObserver`가 모두 멈춰 무한 스크롤이 새 항목을 불러오지 못합니다. `collect`는 스크롤한 뒤 `scroll` 이벤트를 직접 보내므로 스크롤 이벤트로 불러오는 목록은 끝까지 모으지만, X처럼 화면 갱신에 기대는 피드는 몇 개만 모읍니다(결과에 안내합니다). CDP 화면 전송(`Page.startScreencast`)으로도 갱신이 재개되지 않음을 확인했습니다.
@@ -134,10 +134,10 @@ tabhand collect "css=main a[href*='/p/']" 주소=@href 설명=img@alt --limit 30
 ### 콘솔·오류 로그
 
 ```
-tabhand log start                # 브라우저 메시지(네트워크 실패, CSP, 사용 중단 경고 등) 기록 시작
-tabhand log start --console      # console.* 출력과 잡히지 않은 예외까지(Runtime.enable 사용)
-tabhand log list error           # error만(warning은 error·warning), --limit N(기본 50)
-tabhand log clear | log stop
+nabitab log start                # 브라우저 메시지(네트워크 실패, CSP, 사용 중단 경고 등) 기록 시작
+nabitab log start --console      # console.* 출력과 잡히지 않은 예외까지(Runtime.enable 사용)
+nabitab log list error           # error만(warning은 error·warning), --limit N(기본 50)
+nabitab log clear | log stop
 ```
 
 - `--console`은 `Runtime.enable`을 쓰므로 사이트가 자동화를 알아챌 수 있습니다. 사용자의 웹앱을 디버깅할 때만 쓰십시오. 기본 모드는 잡히지 않은 자바스크립트 예외를 받지 않습니다.
@@ -148,20 +148,20 @@ tabhand log clear | log stop
 | 명령 | 동작 |
 |---|---|
 | `shot [대상] [파일.png]` | 대상(참조·선택자)을 주면 그 요소를 화면 가운데로 스크롤한 뒤 그 요소만 찍습니다(다른 사이트 iframe 안의 요소 포함). 화면 배율(예: Windows 125%)이 반영된 해상도로 저장합니다. |
-| `pdf [파일.pdf]` | 현재 탭을 배경 포함 PDF로 저장합니다(기본 `~/.tabhand/pdf/`). |
-| `history [--limit N] [--space 이름]` | 호스트가 받은 모든 명령(작업 공간, 명령, 인자, 성공·오류, 걸린 시간)을 `~/.tabhand/history.jsonl`에 남기고 보여 줍니다. `type`·`paste`의 글자는 길이만 남기고, 긴 인자는 앞 200자만 남깁니다. 5MB가 넘으면 `history.old.jsonl`로 넘깁니다. `eval`의 식과 방문한 주소는 그대로 남습니다. |
+| `pdf [파일.pdf]` | 현재 탭을 배경 포함 PDF로 저장합니다(기본 `~/.nabitab/pdf/`). |
+| `history [--limit N] [--space 이름]` | 호스트가 받은 모든 명령(작업 공간, 명령, 인자, 성공·오류, 걸린 시간)을 `~/.nabitab/history.jsonl`에 남기고 보여 줍니다. `type`·`paste`의 글자는 길이만 남기고, 긴 인자는 앞 200자만 남깁니다. 5MB가 넘으면 `history.old.jsonl`로 넘깁니다. `eval`의 식과 방문한 주소는 그대로 남습니다. |
 
 ### 네트워크 응답 엿보기
 
 화면에 그리기 전에 페이지가 받는 데이터(JSON 등)를 그대로 읽습니다. 무한 스크롤 피드처럼 화면에서 뽑기 어려운 데이터에 씁니다.
 
 ```
-tabhand net start /api/          # 주소에 /api/가 들어간 XHR·fetch 응답 기록 시작(--all: 문서·이미지 등 모두)
-tabhand click e5                 # 데이터를 부르는 동작
-tabhand net wait /api/items      # 직전 wait 뒤에 들어온 응답 중 주소가 맞는 첫 응답을 기다림
-tabhand net list                 # 기록된 응답 목록(최근 50개)
-tabhand net body 3 --max 50000   # #3 응답 본문(기본 20000자)
-tabhand net stop
+nabitab net start /api/          # 주소에 /api/가 들어간 XHR·fetch 응답 기록 시작(--all: 문서·이미지 등 모두)
+nabitab click e5                 # 데이터를 부르는 동작
+nabitab net wait /api/items      # 직전 wait 뒤에 들어온 응답 중 주소가 맞는 첫 응답을 기다림
+nabitab net list                 # 기록된 응답 목록(최근 50개)
+nabitab net body 3 --max 50000   # #3 응답 본문(기본 20000자)
+nabitab net stop
 ```
 
 - 탭마다 최근 500개까지 기록합니다. 기록하는 동안에는 디버거를 떼지 않으므로 디버깅 안내 바가 계속 보입니다. 끝나면 `net stop`하십시오.
@@ -174,18 +174,18 @@ tabhand net stop
 
 ### 크롬 프로필 여러 개
 
-크롬 프로필마다 확장과 호스트가 따로 실행됩니다. 확장은 처음 실행될 때 프로필 ID(`p`와 16진수 8자리)를 만들고, 호스트는 프로필별 연결 정보(`%USERPROFILE%\.tabhand\sessions\<ID>.json`)를 씁니다.
+크롬 프로필마다 확장과 호스트가 따로 실행됩니다. 확장은 처음 실행될 때 프로필 ID(`p`와 16진수 8자리)를 만들고, 호스트는 프로필별 연결 정보(`%USERPROFILE%\.nabitab\sessions\<ID>.json`)를 씁니다.
 
 - `profiles`: 연결된 프로필과, 알아보기 쉽도록 사용자가 마지막으로 쓴 창의 탭 제목을 보여 줍니다.
 - `profiles name <이름> --profile <ID>`: 프로필에 이름을 붙입니다(`-`는 이름 지우기).
-- 프로필이 하나만 연결되어 있으면 그것을 씁니다. **여러 개면 `--profile`이나 `TABHAND_PROFILE`(ID나 이름)로 정해야 하며, 정하지 않으면 다른 계정을 잘못 조작하지 않도록 거부합니다.** MCP는 `tabhand mcp --profile <ID나 이름>`으로 고정합니다.
+- 프로필이 하나만 연결되어 있으면 그것을 씁니다. **여러 개면 `--profile`이나 `NABITAB_PROFILE`(ID나 이름)로 정해야 하며, 정하지 않으면 다른 계정을 잘못 조작하지 않도록 거부합니다.** MCP는 `nabitab mcp --profile <ID나 이름>`으로 고정합니다.
 - 호스트가 비정상 종료해 남은 연결 정보 파일은 다음 조회 때 지웁니다.
 
 ### 작업 공간과 원시 CDP
 
 | 명령 | 동작 |
 |---|---|
-| `--space <이름>` | 작업 공간을 고릅니다. 공간마다 전용 창이 하나씩 있어 에이전트 여러 개가 서로의 탭을 건드리지 않고 동시에 일합니다. 생략하면 환경 변수 `TABHAND_SPACE`, 그것도 없으면 `default`를 씁니다. 이름은 영문·숫자·`_.-` 40자까지입니다. |
+| `--space <이름>` | 작업 공간을 고릅니다. 공간마다 전용 창이 하나씩 있어 에이전트 여러 개가 서로의 탭을 건드리지 않고 동시에 일합니다. 생략하면 환경 변수 `NABITAB_SPACE`, 그것도 없으면 `default`를 씁니다. 이름은 영문·숫자·`_.-` 40자까지입니다. |
 | `spaces [close <이름>]` | 작업 공간 목록(`*`는 현재 공간), 또는 공간의 창(팝업 포함)을 닫습니다. |
 | `release` | 현재 공간의 창을 닫습니다. 사용자에게 넘어간 공간은 닫지 않습니다. |
 | `reclaim` | 사용자에게 넘어간 공간을 되찾습니다. 사용자가 끝났다고 확인해 준 뒤에만 쓰십시오. |
@@ -194,7 +194,7 @@ tabhand net stop
 - 탭, 팝업, 새 탭 안내, 다운로드 목록은 모두 공간별로 나뉩니다. 다른 공간의 탭 번호를 주면 오류가 납니다.
 - 공간 창은 다른 공간 창과 정확히 겹치지 않도록 40px씩 비켜 엽니다. 겹쳐 가려진 창은 DOM 대체 경로로 동작합니다.
 - 확장을 다시 불러와도(`reload`) 모든 공간의 창을 이어받습니다. 크롬을 다시 시작해 세션 복원으로 창이 되살아나면, 탭 주소 목록과 창 위치·크기가 모두 같은 창이 하나뿐일 때 그 공간으로 이어받습니다(`reload --fresh`로 같은 상태를 만들어 확인할 수 있습니다). 사용자가 공간 창을 닫으면 다음 명령에서 새 창을 엽니다.
-- **에이전트 창 표시**: 에이전트 창의 페이지에는 가장자리에서 은은하게 번지는 빛과 아래쪽 상태 표시("Tabhand agent", 명령이 도는 동안 "Tabhand agent is working")가 보입니다. 상태 표시의 **Stop** 버튼으로 에이전트를 멈추고, 넘겨받은 뒤에는 **Resume agent**로 돌려줍니다. 표시는 확장의 격리 월드에서 닫힌 Shadow DOM으로 그리며, `shot`·`pdf`·`text`에는 들어가지 않습니다. `chrome://` 페이지와 크롬 웹스토어에는 넣을 수 없습니다.
+- **에이전트 창 표시**: 에이전트 창의 페이지에는 가장자리에서 은은하게 번지는 빛과 아래쪽 상태 표시("Nabitab agent", 명령이 도는 동안 "Nabitab agent is working")가 보입니다. 상태 표시의 **Stop** 버튼으로 에이전트를 멈추고, 넘겨받은 뒤에는 **Resume agent**로 돌려줍니다. 표시는 확장의 격리 월드에서 닫힌 Shadow DOM으로 그리며, `shot`·`pdf`·`text`에는 들어가지 않습니다. `chrome://` 페이지와 크롬 웹스토어에는 넣을 수 없습니다.
 - **넘겨받기**: **Stop**을 눌렀을 때만 그 공간이 사용자에게 넘어갑니다. 에이전트 창을 클릭하거나 입력해도, 포커스가 옮겨 가도(사용자가 쓰던 창이 닫히거나 최소화되면 Windows가 에이전트 창에 포커스를 넘길 수 있음) 에이전트는 멈추지 않습니다. Stop 뒤에는 조작 명령이 이유와 함께 거부되고, 읽기 명령(`snap`, `text`, `extract`, `shot`, `tabs`, `net` 등)은 그대로 쓸 수 있습니다. `handoff`로 넘긴 공간도 같습니다. **Resume agent**를 누르거나, 사용자가 끝났다고 한 뒤 에이전트가 `reclaim`하면 돌아옵니다. 명령이 도는 동안에는 에이전트의 클릭이 버튼에 걸리지 않도록 Stop 버튼이 잠깐 눌리지 않습니다.
 - `cdp`의 브라우저 수준 명령(`Browser.*` 등)은 크롬이 확장에 허용하지 않습니다. `Runtime.enable`은 자동화 감지에 걸릴 수 있으니 피하십시오.
 
@@ -208,27 +208,27 @@ Playwright CLI, agent-browser, ego lite, Aside와 같은 시나리오로 비교�
 
 ![기능 비교](../bench/benchmark-features.png)
 
-명령 단위 측정을 다시 실행하려면 `node bench/run.mjs [tabhand] [playwright] [agent-browser] [ego] [aside]`를 씁니다(`BENCH_DEBUG=1`이면 명령마다 걸린 시간을 출력).
+명령 단위 측정을 다시 실행하려면 `node bench/run.mjs [nabitab] [playwright] [agent-browser] [ego] [aside]`를 씁니다(`BENCH_DEBUG=1`이면 명령마다 걸린 시간을 출력).
 
 ## 에이전트용 스킬
 
-[skills/tabhand/SKILL.md](../skills/tabhand/SKILL.md)는 Claude Code 에이전트에게 언제 Tabhand를 쓰는지(사용자 크롬의 로그인이 필요한 작업)와 사용자 제어·SNS 쓰기 동작·디버깅 기능의 규칙을 알려 줍니다. 설치된 ego-browser 스킬이 "브라우저는 ego를 우선"이라고 안내하므로, 이 스킬이 있어야 로그인이 필요한 작업에서 Tabhand를 고릅니다. 설치:
+[skills/nabitab/SKILL.md](../skills/nabitab/SKILL.md)는 Claude Code 에이전트에게 언제 Nabitab을 쓰는지(사용자 크롬의 로그인이 필요한 작업)와 사용자 제어·SNS 쓰기 동작·디버깅 기능의 규칙을 알려 줍니다. 설치된 ego-browser 스킬이 "브라우저는 ego를 우선"이라고 안내하므로, 이 스킬이 있어야 로그인이 필요한 작업에서 Nabitab을 고릅니다. 설치:
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; Copy-Item skills\tabhand\SKILL.md "$env:USERPROFILE\.claude\skills\tabhand\SKILL.md"
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"
 ```
 
 ## MCP
 
-같은 실행 파일을 `tabhand mcp`로 실행하면 stdio MCP 서버로 동작합니다. Claude Code에는 다음과 같이 등록합니다.
+같은 실행 파일을 `nabitab mcp`로 실행하면 stdio MCP 서버로 동작합니다. Claude Code에는 다음과 같이 등록합니다.
 
 ```powershell
-claude mcp add --scope user tabhand -- C:\Users\<사용자>\.tabhand\tabhand.exe mcp
+claude mcp add --scope user nabitab -- C:\Users\<사용자>\.nabitab\nabitab.exe mcp
 ```
 
 도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `text`, `extract`, `collect`, `tabs`(back·forward·refresh 포함), `network`, `logs`, `pdf`, `mouse`, `key`, `handoff`, `reclaim`, `batch` 29개입니다. `screenshot`은 `target`으로 요소 하나만 찍을 수 있습니다.
 
-MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스 번호>` 작업 공간**을 씁니다. Claude 세션마다 MCP 서버가 따로 실행되므로, 세션 여러 개가 동시에 Tabhand를 써도 창이 나뉩니다. 클라이언트가 연결을 끊으면 그 공간의 창을 닫습니다(사용자에게 넘어간 경우는 제외). MCP 서버가 강제로 종료되어 창이 남으면, 다음에 MCP 서버가 시작될 때 프로세스가 없는 `mcp-<번호>` 공간을 찾아 닫습니다(번호가 다른 프로그램에 다시 쓰인 경우도 포함). 공간을 고정하려면 `tabhand mcp --space <이름>` 또는 `TABHAND_SPACE`를 쓰십시오.
+MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스 번호>` 작업 공간**을 씁니다. Claude 세션마다 MCP 서버가 따로 실행되므로, 세션 여러 개가 동시에 Nabitab을 써도 창이 나뉩니다. 클라이언트가 연결을 끊으면 그 공간의 창을 닫습니다(사용자에게 넘어간 경우는 제외). MCP 서버가 강제로 종료되어 창이 남으면, 다음에 MCP 서버가 시작될 때 프로세스가 없는 `mcp-<번호>` 공간을 찾아 닫습니다(번호가 다른 프로그램에 다시 쓰인 경우도 포함). 공간을 고정하려면 `nabitab mcp --space <이름>` 또는 `NABITAB_SPACE`를 쓰십시오.
 
 | 항목 | CLI | MCP |
 |---|---|---|
@@ -236,7 +236,7 @@ MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스
 | 여러 동작 묶기 | 셸 한 줄에 명령 여러 개 | `batch` 도구(실패한 단계에서 멈춤) |
 | 스크린샷 | 파일 경로 출력 | 이미지를 바로 반환 |
 
-검증: `node tests/mcp-smoke.mjs <tabhand.exe 경로>` (크롬과 확장이 실행 중이어야 합니다. 시험 페이지 서버는 스크립트가 띄우고 닫습니다.) 프로필 고르기는 `node tests/profiles-smoke.mjs <tabhand.exe 경로>`로 확인합니다.
+검증: `node tests/mcp-smoke.mjs <nabitab.exe 경로>` (크롬과 확장이 실행 중이어야 합니다. 시험 페이지 서버는 스크립트가 띄우고 닫습니다.) 프로필 고르기는 `node tests/profiles-smoke.mjs <nabitab.exe 경로>`로 확인합니다.
 
 `snap` 출력 예:
 
@@ -262,7 +262,8 @@ scroll: 0/0
 
 ## 알려진 제약
 
-- **0.8.1~0.10.0이 남긴 탭 그룹**: 이 버전들은 에이전트 창의 탭을 `Tabhand · <공간 이름>` 탭 그룹으로 묶었고, 크롬이 탭 그룹을 자동으로 저장해 창을 닫은 뒤에도 저장된 탭 그룹 목록에 남습니다. 확장에는 저장된 탭 그룹을 지우는 API가 없습니다. 목록에서 그룹을 누르면 Tabhand가 그룹을 풀고 탭을 닫으며, 오른쪽 클릭의 "그룹 삭제"로도 지울 수 있습니다.
+- **Tabhand에서 이름 변경(0.16.0)**: 설치 폴더가 `%USERPROFILE%\.nabitab\`, 네이티브 호스트가 `com.nabitab.host`로 바뀌었습니다. 새 버전을 먼저 설치한 뒤 확장을 다시 불러오십시오(확장 ID는 그대로입니다). 그 뒤에 옛 `%USERPROFILE%\.tabhand\` 폴더와 `com.tabhand.host` 레지스트리 키를 지우고, MCP 서버를 `nabitab`으로 다시 등록하십시오(도구 이름은 `mcp__nabitab__*`).
+- **0.8.1~0.10.0이 남긴 탭 그룹**: 이 버전들은 에이전트 창의 탭을 `Tabhand · <공간 이름>` 탭 그룹으로 묶었고, 크롬이 탭 그룹을 자동으로 저장해 창을 닫은 뒤에도 저장된 탭 그룹 목록에 남습니다. 확장에는 저장된 탭 그룹을 지우는 API가 없습니다. 목록에서 그룹을 누르면 Nabitab이 그룹을 풀고 탭을 닫으며, 오른쪽 클릭의 "그룹 삭제"로도 지울 수 있습니다.
 
 - **가려진 창**: 크롬은 다른 창에 가려지거나 최소화된 창의 입력을 처리하지 않습니다. 에이전트 창은 사용자가 쓰던 창과 다른 모니터에 열리며, 그래도 가려지면 DOM 이벤트로 대체합니다. 이때 `isTrusted`가 `false`이므로 이를 검사하는 사이트에서는 동작하지 않을 수 있습니다.
 - **디버깅 안내 바**: 조작하는 동안에는 크롬 상단에 디버깅 안내 바가 표시됩니다. 확장에서 끌 수 없으며, 사용자가 안내 바에서 취소하면 연결이 끊깁니다.
@@ -271,5 +272,5 @@ scroll: 0/0
 - **여러 파일 자동 다운로드**: 같은 사이트에서 파일을 연달아 받으면 크롬이 두 번째부터 허용을 묻거나 막습니다(사이트 설정 "자동 다운로드"). 이때는 다운로드 이벤트가 생기지 않으므로 `handoff`로 사용자에게 넘기십시오. 크롬의 보호 장치이므로 우회하지 않습니다.
 - **접근 불가 페이지**: `chrome://` 페이지, 크롬 웹스토어, 다른 확장 페이지는 조작할 수 없습니다.
 - **닫힌 Shadow DOM**: `mode: 'closed'`인 Shadow DOM 안은 읽을 수 없습니다. `text=` 대기·`eval`은 최상위 문서만 봅니다.
-- **로컬 접근 권한**: 같은 Windows 사용자 권한으로 실행되는 프로그램은 `%USERPROFILE%\.tabhand\sessions\` 안의 토큰으로 로그인된 크롬을 조작할 수 있습니다.
+- **로컬 접근 권한**: 같은 Windows 사용자 권한으로 실행되는 프로그램은 `%USERPROFILE%\.nabitab\sessions\` 안의 토큰으로 로그인된 크롬을 조작할 수 있습니다.
 - **사이트 약관**: 인스타그램 등은 허가 없는 자동화를 약관으로 금지합니다. 대량 반복 동작은 계정 제한으로 이어질 수 있으므로 사람 속도의 보조 작업에 사용하십시오.

@@ -10,7 +10,7 @@ const file = process.argv[2] || join(HERE, 'results', readdirSync(join(HERE, 're
 const { model, date, rows } = JSON.parse(readFileSync(file, 'utf8'));
 // 도구 이름·버전·로고입니다. 버전은 bench/agent/README.md의 결과 표와 같습니다.
 const META = {
-  tabhand: { name: 'Tabhand', ver: '0.14.1', logo: '../logos/tabhand.png' },
+  nabitab: { name: 'Nabitab', ver: '0.14.1', logo: '../logos/nabitab.png' },
   ego: { name: 'ego lite', ver: '0.6.4', logo: '../logos/ego-lite.svg' },
   aside: { name: 'Aside', ver: '2.0', logo: '../logos/aside.png' },
   playwright: { name: 'playwright-cli', ver: '0.1.22', logo: '../logos/playwright.svg' },
@@ -42,7 +42,7 @@ function panel(title, key, fmt, lowerBetter) {
   const lead = lowerBetter ? `${(runnerUp[1] / best[1]).toFixed(1)}× ${key === 'sec' ? 'faster' : 'cheaper'} than the next best` : `${best[1] - runnerUp[1] > 0 ? '+' + (best[1] - runnerUp[1]).toFixed(1) + ' pts over the next best' : 'tied for first'}`;
   return `<section class="panel"><div class="ptitle">${title}<span>${lowerBetter ? 'lower is better' : 'higher is better'}</span></div>
 <div class="big">${fmt(best[1])}<small>${name(best[0])} · ${lead}</small></div>` +
-    vals.map(([t, v]) => `<div class="row ${t === 'tabhand' ? 'me' : ''}">${logo(t)}<span class="nm">${name(t)}</span><div class="track"><div class="fill" style="width:${Math.max(4, v / max * 100)}%"></div></div><b>${fmt(v)}</b></div>`).join('') + '</section>';
+    vals.map(([t, v]) => `<div class="row ${t === 'nabitab' ? 'me' : ''}">${logo(t)}<span class="nm">${name(t)}</span><div class="track"><div class="fill" style="width:${Math.max(4, v / max * 100)}%"></div></div><b>${fmt(v)}</b></div>`).join('') + '</section>';
 }
 const panels = panel('Full success rate', 'rate', (v) => (v === 100 ? '100' : v.toFixed(1)) + '%', false) +
   panel('Time per task', 'sec', (v) => v.toFixed(1) + ' s', true) +
@@ -94,15 +94,15 @@ tr.sum td{font-size:18px} tr.turns td{color:var(--sub);font-size:14px}
 .foot{color:var(--sub);font-size:13px;margin-top:16px}
 </style></head><body>
 <div id="hero">
-  <div class="head"><img src="${META.tabhand.logo}" alt=""><div><div class="eyebrow">Agent task benchmark</div><h1>Tabhand: fastest, most reliable, and cheapest</h1><div class="sub">${sub}</div></div></div>
+  <div class="head"><img src="${META.nabitab.logo}" alt=""><div><div class="eyebrow">Agent task benchmark</div><h1>Nabitab: fastest, most reliable, and cheapest</h1><div class="sub">${sub}</div></div></div>
   <div class="panels">${panels}</div>
   <div class="foot">Compared with ego lite ${META.ego.ver}, Aside ${META.aside.ver}, playwright-cli ${META.playwright.ver}, and agent-browser ${META['agent-browser'].ver}. Method and raw data: bench/agent/README.md</div>
 </div>
 <div id="wrap">
-  <div class="head"><img src="${META.tabhand.logo}" alt=""><div><div class="eyebrow">Agent task benchmark</div><h1>Faster, more successful, cheaper</h1><div class="sub">${sub}</div></div></div>
+  <div class="head"><img src="${META.nabitab.logo}" alt=""><div><div class="eyebrow">Agent task benchmark</div><h1>Faster, more successful, cheaper</h1><div class="sub">${sub}</div></div></div>
   <div class="panels">${panels}</div>
   <div class="card">${table}</div>
-  <p class="note">Time is wall-clock time from agent start to finish. Cost is the API list-price amount reported by Claude Code (total_cost_usd). Each run loaded no user settings, skills, or other MCP servers, only the tool's official usage guide. Test-site answer codes are randomized on every run, so they cannot be guessed. Login tasks use your own Chrome (Tabhand), each tool's own profile (ego lite, Aside), or a fresh browser (playwright-cli, agent-browser).</p>
+  <p class="note">Time is wall-clock time from agent start to finish. Cost is the API list-price amount reported by Claude Code (total_cost_usd). Each run loaded no user settings, skills, or other MCP servers, only the tool's official usage guide. Test-site answer codes are randomized on every run, so they cannot be guessed. Login tasks use your own Chrome (Nabitab), each tool's own profile (ego lite, Aside), or a fresh browser (playwright-cli, agent-browser).</p>
 </div>
 </body></html>`;
 writeFileSync(join(HERE, 'report.html'), html);

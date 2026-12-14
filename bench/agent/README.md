@@ -10,13 +10,13 @@ Compares time per task, full success rate, and cost per task when a Claude agent
 
 | Tool | Full success rate | Avg. time per task | Avg. cost per task | Avg. turns |
 |---|---|---|---|---|
-| **Tabhand 0.14.1** | **100% (60/60)** | **9.8 s** | **$0.0018** | 7.7 |
+| **Nabitab 0.14.1** | **100% (60/60)** | **9.8 s** | **$0.0018** | 7.7 |
 | ego lite 0.6.4 | 95.0% (57/60) | 20.7 s | $0.0035 | 7.2 |
 | Aside 2.0 | 93.3% (56/60) | 13.3 s | $0.0020 | 4.8 |
 | playwright-cli 0.1.22 | 75.0% (45/60) | 17.2 s | $0.0020 | 6.0 |
 | agent-browser 0.38.2 | 75.0% (45/60) | 20.9 s | $0.0037 | 8.8 |
 
-| Task type | Tabhand | playwright-cli | agent-browser | ego | Aside |
+| Task type | Nabitab | playwright-cli | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | Test site (12) | 36/36 | 36/36 | 36/36 | 36/36 | 36/36 |
 | Public site (2) | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 |
@@ -32,11 +32,11 @@ Failures:
 ## Method
 
 - Run: `node bench/agent/run.mjs [--tools …] [--tasks …] [--reps 3] [--model haiku]`. Report: `node bench/agent/report.mjs`.
-- Agent: `claude -p` (Claude Code 2.1.337, model haiku) with `--setting-sources project --strict-mcp-config --disable-slash-commands`, so no user settings, skills, or other MCP servers were loaded. Only the tool's official usage guide was appended to the system prompt (for Tabhand, `skills/tabhand/SKILL.md`).
+- Agent: `claude -p` (Claude Code 2.1.337, model haiku) with `--setting-sources project --strict-mcp-config --disable-slash-commands`, so no user settings, skills, or other MCP servers were loaded. Only the tool's official usage guide was appended to the system prompt (for Nabitab, `skills/nabitab/SKILL.md`).
 - Tool permissions: MCP tools allowed only that server's tools plus Read; CLI tools allowed only Bash calls to that CLI plus Read.
 - Grading: the agent's last line, `ANSWER:`, is compared with the expected answer. `BLOCKED` counts as a failure.
   - The test site ([site.mjs](site.mjs)) picks new answer codes on every run, so an answer can only be right if the agent actually operated the page.
-  - Expected answers for login tasks (account names) live outside the repository in `~/.tabhand/agentbench-expected.json`, and the raw data records those answers as `(가림)` (redacted).
+  - Expected answers for login tasks (account names) live outside the repository in `~/.nabitab/agentbench-expected.json`, and the raw data records those answers as `(가림)` (redacted).
 - Time: wall-clock time from agent start to finish.
 - Cost: the API list-price amount reported by Claude Code (`total_cost_usd`). It is not what a subscription plan actually charges.
 
@@ -56,5 +56,5 @@ Task prompts and the grading rules appended to each tool's guide are written in 
 - Only one model (haiku) was used. Time and cost differ with larger models.
 - The ego homepage numbers (ego 398 s, 93.5%, and so on) were measured with different tasks and models, so they cannot be compared directly with this table.
 - The nowsecure task first asked for "the large heading text", which was ambiguous; it was changed to "the word right after BY" and the whole benchmark was rerun.
-- Login results depend on the state of the profile each tool uses: the user's Chrome for Tabhand, each tool's own profile for ego and Aside, and a fresh browser for playwright-cli and agent-browser.
+- Login results depend on the state of the profile each tool uses: the user's Chrome for Nabitab, each tool's own profile for ego and Aside, and a fresh browser for playwright-cli and agent-browser.
 - Raw data: [results/2026-12-14T10-56-56-072Z.json](results/2026-12-14T10-56-56-072Z.json)

@@ -14,8 +14,8 @@ export function startServer(port = 0) {
   const server = createServer((req, res) => {
     if (req.url === '/download.txt') {
       res.setHeader('content-type', 'text/plain; charset=utf-8');
-      res.setHeader('content-disposition', 'attachment; filename="tabhand-test.txt"');
-      res.end('Tabhand 다운로드 시험 파일\n');
+      res.setHeader('content-disposition', 'attachment; filename="nabitab-test.txt"');
+      res.end('Nabitab 다운로드 시험 파일\n');
       return;
     }
     if (req.url.startsWith('/api/data')) {

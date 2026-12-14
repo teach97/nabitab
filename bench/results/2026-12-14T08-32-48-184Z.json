@@ -1,6 +1,6 @@
 [
   {
-    "tool": "tabhand",
+    "tool": "nabitab",
     "startup_ms": 94,
     "snap_avg_ms": 33,
     "snap_max_ms": 115,

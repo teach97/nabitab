@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/icon/icon-128.png" width="96" height="96" alt="Tabhand">
+<img src="assets/icon/icon-128.png" width="96" height="96" alt="Nabitab">
 
-# Tabhand
+# Nabitab
 
 **AI 에이전트가 이미 로그인된 내 크롬을 그대로 씁니다.**
 
@@ -15,19 +15,19 @@
 
 </div>
 
-Tabhand는 사용자의 실제 크롬 프로필로 동작하는 AI 에이전트용 브라우저입니다. 에이전트는 전용 크롬 창에서, 사용자가 로그인한 계정 그대로 일합니다. 새 브라우저도, 복사한 프로필도, 다시 로그인할 일도 없습니다.
+Nabitab은 사용자의 실제 크롬 프로필로 동작하는 AI 에이전트용 브라우저입니다. 에이전트는 전용 크롬 창에서, 사용자가 로그인한 계정 그대로 일합니다. 새 브라우저도, 복사한 프로필도, 다시 로그인할 일도 없습니다.
 
-대부분의 에이전트 도구는 별도의 브라우저를 띄웁니다. 그 브라우저는 내 계정에 로그인되어 있지 않고, 헤드리스 브라우저는 Reddit이나 G2 같은 사이트에서 봇으로 차단됩니다. Tabhand는 반대로 갑니다. 크롬 확장과 작은 Rust 호스트를 통해 Claude Code, Codex 등 어떤 에이전트든 CLI나 MCP 서버로, 지금 쓰는 크롬을 조작합니다. 마우스와 포커스는 가져가지 않습니다.
+대부분의 에이전트 도구는 별도의 브라우저를 띄웁니다. 그 브라우저는 내 계정에 로그인되어 있지 않고, 헤드리스 브라우저는 Reddit이나 G2 같은 사이트에서 봇으로 차단됩니다. Nabitab은 반대로 갑니다. 크롬 확장과 작은 Rust 호스트를 통해 Claude Code, Codex 등 어떤 에이전트든 CLI나 MCP 서버로, 지금 쓰는 크롬을 조작합니다. 마우스와 포커스는 가져가지 않습니다.
 
-![에이전트 작업 벤치마크: Tabhand 성공률 100%, 작업당 9.8초, $0.0018](bench/agent/benchmark-hero.png)
+![에이전트 작업 벤치마크: Nabitab 성공률 100%, 작업당 9.8초, $0.0018](bench/agent/benchmark-hero.png)
 
 ## 벤치마크
 
-Claude 에이전트가 브라우저 도구 하나만으로 실제 웹 작업 20개를 3번씩 수행했습니다. Tabhand가 가장 빠르고, 가장 많이 성공했으며, 비용도 가장 적었습니다.
+Claude 에이전트가 브라우저 도구 하나만으로 실제 웹 작업 20개를 3번씩 수행했습니다. Nabitab이 가장 빠르고, 가장 많이 성공했으며, 비용도 가장 적었습니다.
 
 | 도구 | 완전 성공률 | 작업당 평균 시간 | 작업당 평균 비용 |
 |---|---|---|---|
-| **Tabhand** | **100% (60/60)** | **9.8초** | **$0.0018** |
+| **Nabitab** | **100% (60/60)** | **9.8초** | **$0.0018** |
 | ego lite | 95.0% | 20.7초 | $0.0035 |
 | Aside | 93.3% | 13.3초 | $0.0020 |
 | playwright-cli | 75.0% | 17.2초 | $0.0020 |
@@ -45,9 +45,9 @@ Windows 10 또는 11, Google Chrome, Rust(소스에서 빌드할 때)가 필요�
    ```powershell
    cargo build --release
    ```
-2. 네이티브 메시징 호스트를 등록합니다. 실행 파일을 `%USERPROFILE%\.tabhand\`에 복사하고 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.tabhand.host`에 등록합니다.
+2. 네이티브 메시징 호스트를 등록합니다. 실행 파일을 `%USERPROFILE%\.nabitab\`에 복사하고 `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.nabitab.host`에 등록합니다.
    ```powershell
-   .\target\release\tabhand.exe install
+   .\target\release\nabitab.exe install
    ```
    일반 PowerShell 창에서 실행하십시오. Claude 데스크톱 앱처럼 레지스트리가 가상화된 앱에서는 크롬이 등록 내용을 보지 못합니다.
 3. 크롬에서 `chrome://extensions`를 열고 개발자 모드를 켠 뒤, **압축해제된 확장 프로그램 로드**를 눌러 `extension` 폴더를 선택합니다. 확장 ID는 `jebaojjmbohjmdpcikjiigmlkdbggjdf`로 고정되어 있습니다.
@@ -58,13 +58,13 @@ Windows 10 또는 11, Google Chrome, Rust(소스에서 빌드할 때)가 필요�
 같은 실행 파일을 stdio MCP 서버로 실행합니다. Claude Code에는 이렇게 등록합니다.
 
 ```powershell
-claude mcp add --scope user tabhand -- C:\Users\<사용자>\.tabhand\tabhand.exe mcp
+claude mcp add --scope user nabitab -- C:\Users\<사용자>\.nabitab\nabitab.exe mcp
 ```
 
-이어서 에이전트용 스킬을 넣습니다. [skills/tabhand/SKILL.md](skills/tabhand/SKILL.md)는 에이전트에게 언제 Tabhand를 쓸지(크롬 로그인이 필요한 작업)와, 사용자에게 제어를 넘기는 규칙, SNS 쓰기 동작 규칙을 알려 줍니다.
+이어서 에이전트용 스킬을 넣습니다. [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md)는 에이전트에게 언제 Nabitab을 쓸지(크롬 로그인이 필요한 작업)와, 사용자에게 제어를 넘기는 규칙, SNS 쓰기 동작 규칙을 알려 줍니다.
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; Copy-Item skills\tabhand\SKILL.md "$env:USERPROFILE\.claude\skills\tabhand\SKILL.md"
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"
 ```
 
 ### 3. 첫 작업 해 보기
@@ -72,23 +72,23 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; C
 로그인이 필요한 일을 에이전트에게 맡겨 보십시오.
 
 ```
-Tabhand로 내 GitHub 알림을 열고 읽지 않은 것만 정리해 줘.
+Nabitab으로 내 GitHub 알림을 열고 읽지 않은 것만 정리해 줘.
 ```
 
 CLI로 직접 조작할 수도 있습니다.
 
 ```powershell
-tabhand open instagram.com          # 에이전트 창에 탭 열기
-tabhand snap                        # 조작할 수 있는 요소와 참조 출력
-tabhand click e5                    # 참조 클릭
-tabhand type e11 "검색어" --clear    # 입력란 내용을 바꾸기
-tabhand click 'role=button[name="저장"]'   # 선택자는 요소가 나타날 때까지 기다림
-tabhand text                        # 페이지를 마크다운에 가까운 텍스트로 읽기
-tabhand shot css=main               # 요소 하나만 스크린샷
-tabhand handoff                     # 창을 앞으로 가져와 사용자에게 넘기기
+nabitab open instagram.com          # 에이전트 창에 탭 열기
+nabitab snap                        # 조작할 수 있는 요소와 참조 출력
+nabitab click e5                    # 참조 클릭
+nabitab type e11 "검색어" --clear    # 입력란 내용을 바꾸기
+nabitab click 'role=button[name="저장"]'   # 선택자는 요소가 나타날 때까지 기다림
+nabitab text                        # 페이지를 마크다운에 가까운 텍스트로 읽기
+nabitab shot css=main               # 요소 하나만 스크린샷
+nabitab handoff                     # 창을 앞으로 가져와 사용자에게 넘기기
 ```
 
-전체 명령은 `tabhand help`로 확인합니다.
+전체 명령은 `nabitab help`로 확인합니다.
 
 ## 주요 기능
 
@@ -107,11 +107,11 @@ tabhand handoff                     # 창을 앞으로 가져와 사용자에게
 
 그 밖에 폼과 파일(`select`, `upload`, `drag`, `hover`, `dblclick`, 다운로드, 자바스크립트 대화상자), 콘솔·오류 로그, PDF 저장, 요소 스크린샷, 명령 기록, 원시 CDP를 지원합니다. 자세한 설명은 [docs/reference.ko.md](docs/reference.ko.md)에 있습니다.
 
-## Tabhand와 다른 에이전트 브라우저
+## Nabitab과 다른 에이전트 브라우저
 
 ![기능 비교](bench/benchmark-features.png)
 
-| | Tabhand | ego lite | Aside | Playwright CLI | agent-browser |
+| | Nabitab | ego lite | Aside | Playwright CLI | agent-browser |
 |---|:---:|:---:|:---:|:---:|:---:|
 | 실시간 크롬 로그인을 그대로 사용 | ✓ | — | — | △ | — |
 | 새 브라우저 없이 내 크롬과 확장 그대로 | ✓ | — | — | △ | — |
@@ -125,10 +125,10 @@ tabhand handoff                     # 창을 앞으로 가져와 사용자에게
 ## 동작 방식
 
 ```
-에이전트 ──CLI 또는 MCP──▶ tabhand.exe (Rust, 127.0.0.1 임의 포트 + 토큰)
+에이전트 ──CLI 또는 MCP──▶ nabitab.exe (Rust, 127.0.0.1 임의 포트 + 토큰)
                               │ 네이티브 메시징(stdin/stdout)
                               ▼
-                        Tabhand 확장 (MV3, chrome.debugger)
+                        Nabitab 확장 (MV3, chrome.debugger)
                               │ CDP
                               ▼
                   에이전트 전용 크롬 창의 탭 (사용자 프로필)
@@ -148,22 +148,22 @@ Playwright CLI, agent-browser, ego lite, Aside와 명령 단위로 비교한 결
 다시 실행하려면:
 
 ```powershell
-node bench/run.mjs tabhand playwright agent-browser ego aside   # 명령 단위 벤치마크
+node bench/run.mjs nabitab playwright agent-browser ego aside   # 명령 단위 벤치마크
 node bench/agent/run.mjs --reps 3                               # 에이전트 작업 벤치마크
 ```
 
 ## 제약
 
-- **디버깅 안내 바**: Tabhand가 탭을 조작하는 동안 크롬 상단에 디버깅 안내 바가 보입니다. 확장에서는 숨길 수 없으며, 마지막 명령 30초 뒤에 사라집니다.
-- **가려진 창**: 권장 크롬 옵션이 없으면 크롬은 완전히 가려진 창의 입력을 처리하지 않습니다. 이때 Tabhand는 DOM 이벤트(`isTrusted: false`)로 대체하고 결과에 표시합니다.
+- **디버깅 안내 바**: Nabitab이 탭을 조작하는 동안 크롬 상단에 디버깅 안내 바가 보입니다. 확장에서는 숨길 수 없으며, 마지막 명령 30초 뒤에 사라집니다.
+- **가려진 창**: 권장 크롬 옵션이 없으면 크롬은 완전히 가려진 창의 입력을 처리하지 않습니다. 이때 Nabitab은 DOM 이벤트(`isTrusted: false`)로 대체하고 결과에 표시합니다.
 - **계정 공유**: 에이전트의 동작은 실제 계정에 그대로 남습니다(방문 기록, 읽음 표시, 추천 등).
 - **조작할 수 없는 페이지**: `chrome://` 페이지, 크롬 웹스토어, 다른 확장의 페이지, 닫힌 Shadow DOM.
-- **로컬 접근**: 같은 Windows 사용자 권한으로 실행되는 프로그램은 `%USERPROFILE%\.tabhand\sessions\`의 토큰으로 로그인된 크롬을 조작할 수 있습니다.
+- **로컬 접근**: 같은 Windows 사용자 권한으로 실행되는 프로그램은 `%USERPROFILE%\.nabitab\sessions\`의 토큰으로 로그인된 크롬을 조작할 수 있습니다.
 - **사이트 약관**: 인스타그램, X 등은 허가 없는 자동화를 금지합니다. 대량 반복이 아닌, 사람 속도의 보조 작업에 쓰십시오.
 
 ## 문서
 
 - [docs/reference.ko.md](docs/reference.ko.md): 모든 명령, 선택자, MCP 도구
-- [skills/tabhand/SKILL.md](skills/tabhand/SKILL.md): 에이전트용 스킬
+- [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md): 에이전트용 스킬
 - [bench/agent/README.ko.md](bench/agent/README.ko.md): 에이전트 작업 벤치마크
 - [bench/REPORT.ko.md](bench/REPORT.ko.md): 명령 단위 벤치마크

@@ -2,15 +2,15 @@
 
 **English** | [한국어](REPORT.ko.md)
 
-> Results of an agent completing 20 real web tasks end to end (time per task, full success rate, and cost) are in [agent/README.md](agent/README.md). Tabhand ranks first on all three: 100%, 9.8 s, $0.0018.
+> Results of an agent completing 20 real web tasks end to end (time per task, full success rate, and cost) are in [agent/README.md](agent/README.md). Nabitab ranks first on all three: 100%, 9.8 s, $0.0018.
 
-Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, and Aside 2.0 (CLI 2.26) ran the same scenarios in one session. The script is [run.mjs](run.mjs) and the raw data is in [results/](results/).
+Nabitab 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, and Aside 2.0 (CLI 2.26) ran the same scenarios in one session. The script is [run.mjs](run.mjs) and the raw data is in [results/](results/).
 
 ![Benchmark summary](benchmark-infographic.webp)
 
 The summary image (Korean text) was made with Nano Banana 3 in Google Flow. The mark in the lower right is the generated-image watermark.
 
-The same results as a table and charts. The source is [report.html](report.html), and the images were captured with Tabhand's element screenshot.
+The same results as a table and charts. The source is [report.html](report.html), and the images were captured with Nabitab's element screenshot.
 
 ![Benchmark table](benchmark-table.png)
 
@@ -25,8 +25,8 @@ The overall pass rate counts 16 checks: 3 logins, 5 bot-protected sites, 1 Reddi
 | Raw data | Contents |
 |---|---|
 | `09-12-23` | **Final comparison**: five tools, including Reddit and the bot-protected sites |
-| `08-32-48` · `08-34-38` | Four-tool comparison (DCinside post read), Tabhand 0.13.0 |
-| `08-17-22` · `07-40-03` · `07-12-43` and others | Tabhand 0.12.0, 0.11.0, 0.10.1 and the first comparison |
+| `08-32-48` · `08-34-38` | Four-tool comparison (DCinside post read), Nabitab 0.13.0 |
+| `08-17-22` · `07-40-03` · `07-12-43` and others | Nabitab 0.12.0, 0.11.0, 0.10.1 and the first comparison |
 
 ## What it measures: problems users actually hit
 
@@ -45,9 +45,9 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 
 ## Setup
 
-- Windows 11. Tabhand used the user's Chrome 159, Playwright and agent-browser used headless Chromium, and ego and Aside used their own Chromium-based browsers.
+- Windows 11. Nabitab used the user's Chrome 159, Playwright and agent-browser used headless Chromium, and ego and Aside used their own Chromium-based browsers.
 - Each tool was driven the way its documentation describes.
-  - Tabhand and agent-browser: one CLI call per command.
+  - Nabitab and agent-browser: one CLI call per command.
   - Playwright CLI: `run-code`, running the global install directly rather than through the npx wrapper.
   - ego: several actions in one script.
   - Aside: the `repl` tool of its MCP server (`aside mcp`), which is how agents attach to it. Dialogs used Aside's own method (`acceptDialog`), and cross-origin iframes used Aside's default snapshot refs (`f1e2`), because clicks through `frameLocator` did not register. File upload used a file inside Aside's session folder.
@@ -60,7 +60,7 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 
 ### 1. Logged-in accounts
 
-| | Tabhand | Playwright | agent-browser | ego | Aside |
+| | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | Instagram / X / Gmail | ✅ ✅ ✅ | ❌ ❌ ❌ | ❌ ❌ ❌ | ✅ ✅ ✅ | ✅ ✅ ✅ |
 | Where the login comes from | **The user's Chrome profile (shared live)** | None | None | ego's own profile | A profile copied once from Chrome |
@@ -68,7 +68,7 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 
 ### 2. Bot protection
 
-| Site (protection) | Tabhand | Playwright | agent-browser | ego | Aside |
+| Site (protection) | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | nowsecure.nl (Cloudflare) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | G2 (DataDome) | ✅ | ❌ | ❌ | ❌ | ❌ |
@@ -79,21 +79,21 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 | Reddit thread read | ✅ 94 comments | ❌ blocked | ❌ blocked | ✅ 94 comments | ✅ 94 comments |
 | sannysoft failed checks | **0** | 3 | 4 (`webdriver: true`) | **0** | **0** |
 
-- On the same day, G2 once showed an "access temporarily restricted" page when Tabhand opened several sites in quick succession; the next 6 attempts in a row all passed. G2 appears to react to the pace of actions.
+- On the same day, G2 once showed an "access temporarily restricted" page when Nabitab opened several sites in quick succession; the next 6 attempts in a row all passed. G2 appears to react to the pace of actions.
 
 ### 3. Agent cost (tokens)
 
-| | Tabhand | Playwright | agent-browser | ego | Aside |
+| | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | Default snapshot, Reddit thread | **1,147 chars** | (block page) | (block page) | 5,573 chars | 14,038 chars |
 | Default snapshot, DCinside post (earlier run) | **1,325 chars** | 107,408 chars | 27,302 chars | 3,036 chars | — |
 | Calls for infinite-scroll scraping | **1** | **1** | 27 | **1** | **1** |
 
-- The default snapshot is what an agent receives when it first looks at a page. Tabhand returns only the visible part (`snap --all` returns everything). agent-browser was measured with `-i`, and Aside with the interactive snapshot (`interactive: true`) that its guide recommends first.
+- The default snapshot is what an agent receives when it first looks at a page. Nabitab returns only the visible part (`snap --all` returns everything). agent-browser was measured with `-i`, and Aside with the interactive snapshot (`interactive: true`) that its guide recommends first.
 
 ### 4. Accuracy and compatibility
 
-| | Tabhand | Playwright | agent-browser | ego | Aside |
+| | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | Cross-origin iframe | ✅ | ✅ | ✅ (refs) | ✅ | ✅ (refs) |
 | Shadow DOM | ✅ | ✅ | ✅ (refs) | ✅ | ✅ |
@@ -105,12 +105,12 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 
 ### 5. Disruption
 
-- Foreground window changes: 0 for Tabhand, Playwright, and ego. Changes recorded during the agent-browser and Aside runs came from the user's other work (a Google search, a capture tool, Chrome tabs) and were not counted against the tools.
-- Tabhand opens its dedicated window on another monitor and never takes focus. ego and Aside use their own browser windows.
+- Foreground window changes: 0 for Nabitab, Playwright, and ego. Changes recorded during the agent-browser and Aside runs came from the user's other work (a Google search, a capture tool, Chrome tabs) and were not counted against the tools.
+- Nabitab opens its dedicated window on another monitor and never takes focus. ego and Aside use their own browser windows.
 
 ### 6. Speed
 
-| | Tabhand | Playwright | agent-browser | ego | Aside |
+| | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | First launch | **95 ms** | 794 ms | 474 ms | 492 ms | 5,634 ms |
 | Single snapshot (average) | 30 ms | 279 ms | 37 ms | 159 ms | **16 ms** |
@@ -120,11 +120,11 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 | X feed scraping | **971 ms** (9 posts) | N/A | N/A | 3,378 ms (11 posts) | 9,158 ms (10 posts) |
 
 - Aside's first launch includes starting its MCP server and opening the first tab. Aside has the fastest snapshot.
-- Form fill is a tie between agent-browser and Tabhand, 2 ms apart (the order flips between runs).
-- The X feed target was 10 posts; in this run Tabhand skipped posts without text and collected 9 (10 in the previous run, 0.8 to 0.9 s).
+- Form fill is a tie between agent-browser and Nabitab, 2 ms apart (the order flips between runs).
+- The X feed target was 10 posts; in this run Nabitab skipped posts without text and collected 9 (10 in the previous run, 0.8 to 0.9 s).
 - Checks that involve the network vary by hundreds of milliseconds between runs.
 
-## Tabhand improvements
+## Nabitab improvements
 
 | | 0.10.1 | 0.11.0 | 0.12.0 | 0.13.0 |
 |---|---|---|---|---|
@@ -145,15 +145,15 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 
 ## Takeaways
 
-- **Logins**: Tabhand is the only tool that uses the user's Chrome logins live. ego and Aside also work while logged in, but through a separate login in their own browser or a one-time copy, which drifts from Chrome.
-- **Bot protection**: only Tabhand passed all 5 bot-protected sites. The headless tools (Playwright and agent-browser) were blocked on Reddit, G2, and Zillow, and failed the automation checks.
-- **Tokens**: Tabhand has the smallest default snapshot (on the same Reddit thread, about 1/12 of Aside's and 1/5 of ego's).
-- **Accuracy**: Tabhand, Playwright, and Aside passed all 7 checks.
-- **Speed**: Tabhand is fastest at first launch, infinite-scroll scraping, the Reddit read, and the X feed. Aside leads on snapshot and agent-browser on form fill, by small margins.
+- **Logins**: Nabitab is the only tool that uses the user's Chrome logins live. ego and Aside also work while logged in, but through a separate login in their own browser or a one-time copy, which drifts from Chrome.
+- **Bot protection**: only Nabitab passed all 5 bot-protected sites. The headless tools (Playwright and agent-browser) were blocked on Reddit, G2, and Zillow, and failed the automation checks.
+- **Tokens**: Nabitab has the smallest default snapshot (on the same Reddit thread, about 1/12 of Aside's and 1/5 of ego's).
+- **Accuracy**: Nabitab, Playwright, and Aside passed all 7 checks.
+- **Speed**: Nabitab is fastest at first launch, infinite-scroll scraping, the Reddit read, and the X feed. Aside leads on snapshot and agent-browser on form fill, by small margins.
 
 ## Limitations
 
 - Each tool ran once (except snapshot, averaged over 10, and form fill, the median of 5).
-- The user was using the same Chrome during the run, which may have affected Tabhand's numbers, since Tabhand shares that Chrome.
+- The user was using the same Chrome during the run, which may have affected Nabitab's numbers, since Nabitab shares that Chrome.
 - Aside also has its own agent (`aside exec`), but only the REPL was measured, so that every tool was driven by an external agent under the same conditions.
 - Not measured: how quickly a Chrome login change is reflected (it requires logging out, so it is described instead). Agent task success rates were measured separately in [agent/README.md](agent/README.md).

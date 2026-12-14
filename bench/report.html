@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="only light">
-<title>Tabhand benchmark</title>
+<title>Nabitab benchmark</title>
 <style>
   :root { color-scheme: only light; --ink: #0f172a; --sub: #64748b; --line: #e5e7eb; --card: #fff; --bg: #f3f5f9; --accent: #3b5bfd; --accent2: #7b3ff2; --mebg: #f1f4ff; }
   * { box-sizing: border-box; }
@@ -59,7 +59,7 @@
   <h2>Same scenarios, five browser tools</h2>
   <p class="lead">Single run on 2026-12-14, Windows 11. Ordered by what users complain about most: logins, bot blocks, tokens, flaky actions, then speed.</p>
   <div class="card"><table><thead><tr><th>Check</th></tr></thead><tbody></tbody></table></div>
-  <div class="caption">Blue underline: Tabhand is best. Gray underline: another tool is best. Flags = failed checks on bot.sannysoft.com. Playwright and agent-browser run headless and were blocked by Reddit.</div>
+  <div class="caption">Blue underline: Nabitab is best. Gray underline: another tool is best. Flags = failed checks on bot.sannysoft.com. Playwright and agent-browser run headless and were blocked by Reddit.</div>
 </div>
 
 <div class="shot" id="chart">
@@ -79,10 +79,10 @@
 </div>
 
 <script>
-const LOGO = { 'Tabhand': 'logos/tabhand.png', 'Playwright': 'logos/playwright.svg', 'Playwright CLI': 'logos/playwright.svg', 'agent-browser': 'logos/agent-browser.png', 'ego lite': 'logos/ego-lite.svg', 'Aside': 'logos/aside.png' };
+const LOGO = { 'Nabitab': 'logos/nabitab.png', 'Playwright': 'logos/playwright.svg', 'Playwright CLI': 'logos/playwright.svg', 'agent-browser': 'logos/agent-browser.png', 'ego lite': 'logos/ego-lite.svg', 'Aside': 'logos/aside.png' };
 const head = (name, sub) => `<img class="logo" src="${LOGO[name]}" alt="">${name}${sub ? `<small>${sub}</small>` : ''}`;
 
-// 기능 비교: 1 지원, 2 별도 모드로 가능, 0 미지원, null 확인 못 함. 순서: Tabhand, ego lite, Aside, Playwright CLI, agent-browser
+// 기능 비교: 1 지원, 2 별도 모드로 가능, 0 미지원, null 확인 못 함. 순서: Nabitab, ego lite, Aside, Playwright CLI, agent-browser
 const FEATURES = [
   ['Works with any agent (Claude Code, Codex, …)', [1, 1, 1, 1, 1]],
   ['Uses your live Chrome logins as-is', [1, 0, 0, 2, 0]],
@@ -96,7 +96,7 @@ const FEATURES = [
   ['Smallest default snapshot (fewer tokens)', [1, 0, 0, 0, 0]],
   ['Built-in scraping (text, lists, infinite scroll)', [1, null, null, 0, 0]],
 ];
-const FTOOLS = [['Tabhand', 'Chrome extension + local host'], ['ego lite', 'AI browser'], ['Aside', 'AI browser'], ['Playwright CLI', 'Browser CLI'], ['agent-browser', 'Browser CLI']];
+const FTOOLS = [['Nabitab', 'Chrome extension + local host'], ['ego lite', 'AI browser'], ['Aside', 'AI browser'], ['Playwright CLI', 'Browser CLI'], ['agent-browser', 'Browser CLI']];
 document.querySelector('#features thead tr').insertAdjacentHTML('beforeend', FTOOLS.map(([n, s], i) => `<th class="${i === 0 ? 'me' : ''}">${head(n, s)}</th>`).join(''));
 const ftbody = document.querySelector('#features tbody');
 for (const [name, vals] of FEATURES) {
@@ -104,7 +104,7 @@ for (const [name, vals] of FEATURES) {
     `<td class="${i === 0 ? 'me' : ''}">${v === 1 ? '<span class="ck">✓</span>' : v === 2 ? '<span class="part">△</span>' : v === 0 ? '<span class="no">–</span>' : '<span class="unk">?</span>'}</td>`).join('') + '</tr>');
 }
 
-const TOOLS = ['Tabhand', 'Playwright', 'agent-browser', 'ego lite', 'Aside'];
+const TOOLS = ['Nabitab', 'Playwright', 'agent-browser', 'ego lite', 'Aside'];
 document.querySelector('#table thead tr').insertAdjacentHTML('beforeend', TOOLS.map((t, i) => `<th class="${i === 0 ? 'me' : ''}">${head(t)}</th>`).join(''));
 // 각 행: [이름, 설명, 칸 5개([주 값, 보조 값]), 가장 좋은 칸 번호]
 const ROWS = [
@@ -129,7 +129,7 @@ for (const [name, desc, cells, best] of ROWS) {
 
 // 산점도: 종합 통과율(로그인 3 + 봇 차단 5 + Reddit 1 + 정확도 7 = 16개) 대 작업 시간(첫 실행 + 폼 + 수집 + Reddit 읽기, 로그 눈금). 점 대신 로고를 놓습니다.
 const PTS = [
-  { t: 'Tabhand', pass: 16, sec: 3.57 },
+  { t: 'Nabitab', pass: 16, sec: 3.57 },
   { t: 'Aside', pass: 15, sec: 20.25 },
   { t: 'ego lite', pass: 14, sec: 10.21 },
   { t: 'Playwright', pass: 10, sec: 9.32 },
@@ -150,7 +150,7 @@ el('line', { x1: L, y1: T, x2: L, y2: H - B, stroke: '#cbd5e1' });
 el('text', { x: (L + W - R) / 2, y: H - 16, fill: '#334155', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600 }, 'Task time (log scale)');
 el('text', { x: 20, y: (T + H - B) / 2, fill: '#334155', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600, transform: `rotate(-90 20 ${(T + H - B) / 2})` }, 'Overall pass rate (16 checks)');
 for (const p of PTS) {
-  const x = xs(p.sec), y = ys(p.pass / 16 * 100), me = p.t === 'Tabhand', r = me ? 26 : 20;
+  const x = xs(p.sec), y = ys(p.pass / 16 * 100), me = p.t === 'Nabitab', r = me ? 26 : 20;
   el('circle', { cx: x, cy: y, r: r + 4, fill: '#fff', stroke: me ? 'url(#acc)' : '#cbd5e1', 'stroke-width': me ? 4 : 2 });
   el('image', { href: LOGO[p.t], x: x - r * 0.72, y: y - r * 0.72, width: r * 1.44, height: r * 1.44 });
   const right = x > W - 260; // 오른쪽 끝 점은 라벨을 왼쪽에 둡니다.

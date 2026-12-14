@@ -3,7 +3,7 @@
  "date": "2026-12-14T12:19:20.294Z",
  "rows": [
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "form",
    "kind": "시험 사이트",
    "rep": 0,
@@ -63,7 +63,7 @@
    "answer": "78EBBC"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "wizard",
    "kind": "시험 사이트",
    "rep": 0,
@@ -123,7 +123,7 @@
    "answer": "D92011"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "iframe",
    "kind": "시험 사이트",
    "rep": 0,
@@ -183,7 +183,7 @@
    "answer": "0A836D"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "shadow",
    "kind": "시험 사이트",
    "rep": 0,
@@ -243,7 +243,7 @@
    "answer": "CE6129"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "dialog",
    "kind": "시험 사이트",
    "rep": 0,
@@ -303,7 +303,7 @@
    "answer": "8BB433"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "feed",
    "kind": "시험 사이트",
    "rep": 0,
@@ -363,7 +363,7 @@
    "answer": "7400"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "table",
    "kind": "시험 사이트",
    "rep": 0,
@@ -423,7 +423,7 @@
    "answer": "143"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "editor",
    "kind": "시험 사이트",
    "rep": 0,
@@ -483,7 +483,7 @@
    "answer": "44919E"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "upload",
    "kind": "시험 사이트",
    "rep": 0,
@@ -543,7 +543,7 @@
    "answer": "5DBDBA"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "popup",
    "kind": "시험 사이트",
    "rep": 0,
@@ -603,7 +603,7 @@
    "answer": "2C0C71"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "menu",
    "kind": "시험 사이트",
    "rep": 0,
@@ -663,7 +663,7 @@
    "answer": "5A5817"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "drag",
    "kind": "시험 사이트",
    "rep": 0,
@@ -723,7 +723,7 @@
    "answer": "297FA5"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "wiki",
    "kind": "공개 사이트",
    "rep": 0,
@@ -783,7 +783,7 @@
    "answer": "2012"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "github",
    "kind": "공개 사이트",
    "rep": 0,
@@ -843,7 +843,7 @@
    "answer": "Apache License 2.0"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "reddit",
    "kind": "봇 차단",
    "rep": 0,
@@ -903,7 +903,7 @@
    "answer": "Porespellar"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "g2",
    "kind": "봇 차단",
    "rep": 0,
@@ -963,7 +963,7 @@
    "answer": "BLOCKED"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "nowsecure",
    "kind": "봇 차단",
    "rep": 0,
@@ -1023,7 +1023,7 @@
    "answer": "nodriver"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "x",
    "kind": "로그인",
    "rep": 0,
@@ -1083,7 +1083,7 @@
    "answer": "(가림)"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "instagram",
    "kind": "로그인",
    "rep": 0,
@@ -1143,7 +1143,7 @@
    "answer": "(가림)"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "gmail",
    "kind": "로그인",
    "rep": 0,
@@ -1203,7 +1203,7 @@
    "answer": "BLOCKED"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "form",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1263,7 +1263,7 @@
    "answer": "0E6039"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "wizard",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1323,7 +1323,7 @@
    "answer": "BF0C4E"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "iframe",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1383,7 +1383,7 @@
    "answer": "98B9E9"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "shadow",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1443,7 +1443,7 @@
    "answer": "07F685"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "dialog",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1503,7 +1503,7 @@
    "answer": "90A7F4"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "feed",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1563,7 +1563,7 @@
    "answer": "2500"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "table",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1623,7 +1623,7 @@
    "answer": "199"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "editor",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1683,7 +1683,7 @@
    "answer": "7FEE29"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "upload",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1743,7 +1743,7 @@
    "answer": "A22F3E"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "popup",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1803,7 +1803,7 @@
    "answer": "96D816"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "menu",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1863,7 +1863,7 @@
    "answer": "B1F05C"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "drag",
    "kind": "시험 사이트",
    "rep": 1,
@@ -1923,7 +1923,7 @@
    "answer": "2B8453"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "wiki",
    "kind": "공개 사이트",
    "rep": 1,
@@ -1983,7 +1983,7 @@
    "answer": "2012"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "github",
    "kind": "공개 사이트",
    "rep": 1,
@@ -2043,7 +2043,7 @@
    "answer": "Apache License 2.0"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "reddit",
    "kind": "봇 차단",
    "rep": 1,
@@ -2103,7 +2103,7 @@
    "answer": "Porespellar"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "g2",
    "kind": "봇 차단",
    "rep": 1,
@@ -2163,7 +2163,7 @@
    "answer": "December 2026"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "nowsecure",
    "kind": "봇 차단",
    "rep": 1,
@@ -2223,7 +2223,7 @@
    "answer": "nodriver"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "x",
    "kind": "로그인",
    "rep": 1,
@@ -2283,7 +2283,7 @@
    "answer": "(가림)"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "instagram",
    "kind": "로그인",
    "rep": 1,
@@ -2343,7 +2343,7 @@
    "answer": "(가림)"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "gmail",
    "kind": "로그인",
    "rep": 1,
@@ -2403,7 +2403,7 @@
    "answer": "BLOCKED"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "form",
    "kind": "시험 사이트",
    "rep": 2,
@@ -2463,7 +2463,7 @@
    "answer": "42F071"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "wizard",
    "kind": "시험 사이트",
    "rep": 2,
@@ -2523,7 +2523,7 @@
    "answer": "55302D"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "iframe",
    "kind": "시험 사이트",
    "rep": 2,
@@ -2583,7 +2583,7 @@
    "answer": "9D8318"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "shadow",
    "kind": "시험 사이트",
    "rep": 2,
@@ -2643,7 +2643,7 @@
    "answer": "4394F1"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "dialog",
    "kind": "시험 사이트",
    "rep": 2,
@@ -2703,7 +2703,7 @@
    "answer": "C5694C"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "feed",
    "kind": "시험 사이트",
    "rep": 2,
@@ -2763,7 +2763,7 @@
    "answer": "69200"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "table",
    "kind": "시험 사이트",
    "rep": 2,
@@ -2823,7 +2823,7 @@
    "answer": "155"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "editor",
    "kind": "시험 사이트",
    "rep": 2,
@@ -2883,7 +2883,7 @@
    "answer": "9405D2"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "upload",
    "kind": "시험 사이트",
    "rep": 2,
@@ -2943,7 +2943,7 @@
    "answer": "32AA7F"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "popup",
    "kind": "시험 사이트",
    "rep": 2,
@@ -3003,7 +3003,7 @@
    "answer": "A31438"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "menu",
    "kind": "시험 사이트",
    "rep": 2,
@@ -3063,7 +3063,7 @@
    "answer": "4CF474"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "drag",
    "kind": "시험 사이트",
    "rep": 2,
@@ -3123,7 +3123,7 @@
    "answer": "6A62CB"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "wiki",
    "kind": "공개 사이트",
    "rep": 2,
@@ -3183,7 +3183,7 @@
    "answer": "2012"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "github",
    "kind": "공개 사이트",
    "rep": 2,
@@ -3243,7 +3243,7 @@
    "answer": "Apache License 2.0"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "reddit",
    "kind": "봇 차단",
    "rep": 2,
@@ -3303,7 +3303,7 @@
    "answer": "Porespellar"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "g2",
    "kind": "봇 차단",
    "rep": 2,
@@ -3363,7 +3363,7 @@
    "answer": "December 2026"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "nowsecure",
    "kind": "봇 차단",
    "rep": 2,
@@ -3423,7 +3423,7 @@
    "answer": "nodriver"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "x",
    "kind": "로그인",
    "rep": 2,
@@ -3483,7 +3483,7 @@
    "answer": "(가림)"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "instagram",
    "kind": "로그인",
    "rep": 2,
@@ -3543,7 +3543,7 @@
    "answer": "(가림)"
   },
   {
-   "tool": "tabhand",
+   "tool": "nabitab",
    "task": "gmail",
    "kind": "로그인",
    "rep": 2,

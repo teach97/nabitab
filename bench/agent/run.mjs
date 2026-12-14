@@ -1,11 +1,11 @@
 // 에이전트 작업 벤치마크: Claude 에이전트(claude -p)가 도구 하나만 써서 실제 웹 작업을 끝까지 하게 하고,
 // 작업당 시간·성공 여부·비용(API 정가 기준 total_cost_usd)을 잽니다.
 //
-//   node bench/agent/run.mjs [--tools tabhand,playwright,agent-browser,ego,aside] [--tasks form,iframe,...]
+//   node bench/agent/run.mjs [--tools nabitab,playwright,agent-browser,ego,aside] [--tasks form,iframe,...]
 //                            [--model haiku] [--reps 1] [--timeout 600]
 //
 // 각 실행은 사용자 설정·스킬·MCP를 읽지 않는 깨끗한 세션에서, 해당 도구의 공식 사용 안내만 시스템 프롬프트에 붙여 돌립니다.
-// 로그인 작업의 정답은 저장소 밖 ~/.tabhand/agentbench-expected.json({x, instagram, gmail})에서 읽고, 결과에는 답을 남기지 않습니다.
+// 로그인 작업의 정답은 저장소 밖 ~/.nabitab/agentbench-expected.json({x, instagram, gmail})에서 읽고, 결과에는 답을 남기지 않습니다.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -16,17 +16,17 @@ import { TASKS } from './tasks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HOME = homedir();
-const WORK = join(tmpdir(), 'tabhand-agentbench');
+const WORK = join(tmpdir(), 'nabitab-agentbench');
 mkdirSync(WORK, { recursive: true });
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const MODEL = arg('model', 'haiku');
 const REPS = Number(arg('reps', 1));
 const TIMEOUT = Number(arg('timeout', 600)) * 1000;
 const ASIDE_PROFILE = process.env.ASIDE_PROFILE || '9fc3d9cf-ef35-4c92-a136-bbc1fd3c7946';
-const EXPECTED = existsSync(join(HOME, '.tabhand', 'agentbench-expected.json')) ? JSON.parse(readFileSync(join(HOME, '.tabhand', 'agentbench-expected.json'), 'utf8')) : {};
+const EXPECTED = existsSync(join(HOME, '.nabitab', 'agentbench-expected.json')) ? JSON.parse(readFileSync(join(HOME, '.nabitab', 'agentbench-expected.json'), 'utf8')) : {};
 
 const BIN = {
-  tabhand: join(HOME, '.tabhand', 'tabhand.exe'),
+  nabitab: join(HOME, '.nabitab', 'nabitab.exe'),
   aside: join(process.env.LOCALAPPDATA, 'Aside', 'CLI', 'current', 'aside.exe'),
 };
 const sh = (cmd) => spawnSync(cmd, { shell: true, encoding: 'utf8', timeout: 60000 }).stdout || '';
@@ -41,9 +41,9 @@ const RULES = (tool) => `
 
 // 도구마다 공식 사용 안내, 허용할 도구, 정리 명령을 정합니다.
 const TOOLS = {
-  tabhand: {
-    doc: () => readFileSync(join(HERE, '..', '..', 'skills', 'tabhand', 'SKILL.md'), 'utf8') + RULES('Tabhand MCP 도구(mcp__tabhand__*)'),
-    args: () => ['--mcp-config', JSON.stringify({ mcpServers: { tabhand: { command: BIN.tabhand, args: ['mcp'] } } }), '--tools', 'Read', '--allowedTools', 'mcp__tabhand__*', 'Read'],
+  nabitab: {
+    doc: () => readFileSync(join(HERE, '..', '..', 'skills', 'nabitab', 'SKILL.md'), 'utf8') + RULES('Nabitab MCP 도구(mcp__nabitab__*)'),
+    args: () => ['--mcp-config', JSON.stringify({ mcpServers: { nabitab: { command: BIN.nabitab, args: ['mcp'] } } }), '--tools', 'Read', '--allowedTools', 'mcp__nabitab__*', 'Read'],
     cleanup: () => {},
   },
   playwright: {

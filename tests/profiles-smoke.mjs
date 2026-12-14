@@ -1,4 +1,4 @@
-// 크롬 프로필 여러 개 스모크 테스트: node tests/profiles-smoke.mjs <tabhand.exe 경로>
+// 크롬 프로필 여러 개 스모크 테스트: node tests/profiles-smoke.mjs <nabitab.exe 경로>
 // 실제 크롬 프로필 하나가 연결된 상태에서, 확장 역할을 하는 가짜 프로필 호스트를 하나 더 띄워
 // 프로필 고르기가 맞게 동작하는지 확인합니다. 크롬 프로필을 새로 만들 필요가 없습니다.
 import { spawn } from 'node:child_process';
@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 const exe = process.argv[2];
 // 가짜 확장이 이 프로세스 안에서 응답하므로, CLI는 이벤트 루프를 막지 않는 비동기 실행으로 부릅니다.
 const run = (args, env = {}) => new Promise((resolve) => {
-  const p = spawn(exe, args, { env: { ...process.env, TABHAND_PROFILE: '', ...env } });
+  const p = spawn(exe, args, { env: { ...process.env, NABITAB_PROFILE: '', ...env } });
   let out = '';
   p.stdout.on('data', (d) => (out += d));
   p.stderr.on('data', (d) => (out += d));
@@ -50,7 +50,7 @@ const ambiguous = await run(['status']);
 check('지정하지 않으면 거부', !ambiguous.ok && /--profile/.test(ambiguous.out));
 check('이름으로 고르기', (await run(['status', '--profile', '가짜'])).out === '가짜 응답: status');
 check('ID로 고르기', (await run(['status', '--profile', 'pfake0001'])).out === '가짜 응답: status');
-check('환경 변수로 고르기', (await run(['status'], { TABHAND_PROFILE: real })).out.startsWith('연결되었습니다'));
+check('환경 변수로 고르기', (await run(['status'], { NABITAB_PROFILE: real })).out.startsWith('연결되었습니다'));
 const missing = await run(['status', '--profile', 'nope']);
 check('없는 프로필은 거부', !missing.ok && missing.out.includes('pfake0001'));
 

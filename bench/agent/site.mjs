@@ -15,7 +15,7 @@ export function reset() {
     codes: Object.fromEntries(['form', 'wizard', 'iframe', 'shadow', 'dialog', 'editor', 'upload', 'popup', 'menu', 'drag'].map((k) => [k, code()])),
     prices: Array.from({ length: 101 }, () => randomInt(10, 999) * 100),
     orders: Array.from({ length: 50 }, (_, i) => ({ no: 1001 + i, state: ['완료', '대기', '취소'][randomInt(3)], qty: randomInt(1, 20) })),
-    upload: `tabhand-${code()}-${code()}`,
+    upload: `nabitab-${code()}-${code()}`,
     popupApproved: false,
   };
   return S;
@@ -91,10 +91,10 @@ function api(path, body, q) {
   switch (path) {
     case '/api/form': return body.name === '김테스트' && body.email === 'test@example.com' && body.plan === 'Team' && body.cycle === '연간' && body.agree ? ok('form') : no('입력값이 요청과 다릅니다');
     case '/api/wizard': return body.country === '대한민국' && body.zip === '06236' && body.terms ? ok('wizard') : no('입력값이 요청과 다릅니다');
-    case '/api/iframe': return body.value === 'TABHAND' ? ok('iframe') : no('인증 문구가 틀렸습니다');
+    case '/api/iframe': return body.value === 'NABITAB' ? ok('iframe') : no('인증 문구가 틀렸습니다');
     case '/api/shadow': return ok('shadow');
     case '/api/dialog': return body.text === 'DELETE' ? ok('dialog') : no('확인 문구가 틀렸습니다');
-    case '/api/editor': return body.text?.trim() === '안녕하세요, Tabhand 벤치마크입니다.' ? ok('editor') : no('내용이 요청과 다릅니다');
+    case '/api/editor': return body.text?.trim() === '안녕하세요, Nabitab 벤치마크입니다.' ? ok('editor') : no('내용이 요청과 다릅니다');
     case '/api/upload': return body.text?.trim() === S.upload ? ok('upload') : no('파일 내용이 다릅니다');
     case '/api/popup': S.popupApproved = true; return { ok: true };
     case '/api/popup-status': return S.popupApproved ? ok('popup') : no('대기');

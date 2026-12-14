@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/icon/icon-128.png" width="96" height="96" alt="Tabhand">
+<img src="assets/icon/icon-128.png" width="96" height="96" alt="Nabitab">
 
-# Tabhand
+# Nabitab
 
 **Let your AI agents use the Chrome you're already signed in to.**
 
@@ -15,19 +15,19 @@
 
 </div>
 
-Tabhand is a browser for AI agents that runs on your real Chrome profile. Your agent works in its own Chrome window, signed in to the same accounts you are: no new browser, no copied profile, no re-login.
+Nabitab is a browser for AI agents that runs on your real Chrome profile. Your agent works in its own Chrome window, signed in to the same accounts you are: no new browser, no copied profile, no re-login.
 
-Most agent tools launch a separate browser. It is not signed in to your accounts, and sites like Reddit and G2 block the headless ones as bots. Tabhand takes the other route: a Chrome extension and a small Rust host let Claude Code, Codex, or any agent drive the Chrome you already use, from a CLI or an MCP server, without taking your mouse or focus.
+Most agent tools launch a separate browser. It is not signed in to your accounts, and sites like Reddit and G2 block the headless ones as bots. Nabitab takes the other route: a Chrome extension and a small Rust host let Claude Code, Codex, or any agent drive the Chrome you already use, from a CLI or an MCP server, without taking your mouse or focus.
 
-![Agent task benchmark: Tabhand 100% success, 9.8 s and $0.0018 per task](bench/agent/benchmark-hero.png)
+![Agent task benchmark: Nabitab 100% success, 9.8 s and $0.0018 per task](bench/agent/benchmark-hero.png)
 
 ## Benchmarks
 
-A Claude agent completed 20 real web tasks, 3 times each, with one browser tool at a time. Tabhand was the fastest, the most successful, and the cheapest.
+A Claude agent completed 20 real web tasks, 3 times each, with one browser tool at a time. Nabitab was the fastest, the most successful, and the cheapest.
 
 | Tool | Full success rate | Avg. time per task | Avg. cost per task |
 |---|---|---|---|
-| **Tabhand** | **100% (60/60)** | **9.8 s** | **$0.0018** |
+| **Nabitab** | **100% (60/60)** | **9.8 s** | **$0.0018** |
 | ego lite | 95.0% | 20.7 s | $0.0035 |
 | Aside | 93.3% | 13.3 s | $0.0020 |
 | playwright-cli | 75.0% | 17.2 s | $0.0020 |
@@ -45,9 +45,9 @@ You need Windows 10 or 11, Google Chrome, and Rust (to build from source).
    ```powershell
    cargo build --release
    ```
-2. Register the native messaging host. This copies the executable to `%USERPROFILE%\.tabhand\` and registers it under `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.tabhand.host`.
+2. Register the native messaging host. This copies the executable to `%USERPROFILE%\.nabitab\` and registers it under `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.nabitab.host`.
    ```powershell
-   .\target\release\tabhand.exe install
+   .\target\release\nabitab.exe install
    ```
    Run this in a regular PowerShell window. In apps that virtualize the registry (such as the Claude desktop app), Chrome cannot see the registration.
 3. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and select the `extension` folder. The extension ID is fixed to `jebaojjmbohjmdpcikjiigmlkdbggjdf`.
@@ -58,13 +58,13 @@ You need Windows 10 or 11, Google Chrome, and Rust (to build from source).
 Run the same executable as an MCP server over stdio. For Claude Code:
 
 ```powershell
-claude mcp add --scope user tabhand -- C:\Users\<you>\.tabhand\tabhand.exe mcp
+claude mcp add --scope user nabitab -- C:\Users\<you>\.nabitab\nabitab.exe mcp
 ```
 
-Then add the agent skill. [skills/tabhand/SKILL.md](skills/tabhand/SKILL.md) tells the agent when to use Tabhand (tasks that need your Chrome logins), and the rules for handing control back to you and for writing on social sites.
+Then add the agent skill. [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md) tells the agent when to use Nabitab (tasks that need your Chrome logins), and the rules for handing control back to you and for writing on social sites.
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; Copy-Item skills\tabhand\SKILL.md "$env:USERPROFILE\.claude\skills\tabhand\SKILL.md"
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"
 ```
 
 ### 3. Try your first task
@@ -72,23 +72,23 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; C
 Ask your agent something that needs your login:
 
 ```
-Use Tabhand to open my GitHub notifications and list the unread ones.
+Use Nabitab to open my GitHub notifications and list the unread ones.
 ```
 
 Or drive it yourself from the CLI:
 
 ```powershell
-tabhand open instagram.com          # open a tab in the agent window
-tabhand snap                        # list interactive elements with refs
-tabhand click e5                    # click a ref
-tabhand type e11 "search" --clear   # replace the field's contents
-tabhand click 'role=button[name="Save"]'   # selectors wait for the element
-tabhand text                        # read the page as Markdown-like text
-tabhand shot css=main               # screenshot one element
-tabhand handoff                     # bring the window forward for you
+nabitab open instagram.com          # open a tab in the agent window
+nabitab snap                        # list interactive elements with refs
+nabitab click e5                    # click a ref
+nabitab type e11 "search" --clear   # replace the field's contents
+nabitab click 'role=button[name="Save"]'   # selectors wait for the element
+nabitab text                        # read the page as Markdown-like text
+nabitab shot css=main               # screenshot one element
+nabitab handoff                     # bring the window forward for you
 ```
 
-Run `tabhand help` for every command.
+Run `nabitab help` for every command.
 
 ## Highlights
 
@@ -103,15 +103,15 @@ Run `tabhand help` for every command.
 | **Built-in scraping** | `text` reads a page as text, `extract` pulls repeated items into JSON, `collect` scrolls infinite feeds without duplicates, and `net` reads XHR and fetch responses. |
 | **CAPTCHA detection** | After navigation, reports reCAPTCHA, hCaptcha, Cloudflare, DataDome, PerimeterX, and Arkose screens and tells the agent to hand off to you. It never solves or bypasses them. |
 | **Account protection** | On Instagram, X, Facebook, and Threads, write actions are spaced 1 to 3 seconds apart automatically. |
-| **Many agents at once** | Each MCP server process, or each `--space`, gets its own window, so agent sessions never touch each other's tabs. Multiple Chrome profiles are supported, and Tabhand refuses to guess when more than one is connected. |
+| **Many agents at once** | Each MCP server process, or each `--space`, gets its own window, so agent sessions never touch each other's tabs. Multiple Chrome profiles are supported, and Nabitab refuses to guess when more than one is connected. |
 
 Also: forms and files (`select`, `upload`, `drag`, `hover`, `dblclick`, downloads, JavaScript dialogs), console and error logs, PDF export, element screenshots, a command history, and raw CDP. The full reference is [docs/reference.md](docs/reference.md).
 
-## Tabhand vs other agent browsers
+## Nabitab vs other agent browsers
 
 ![Feature comparison](bench/benchmark-features.png)
 
-| | Tabhand | ego lite | Aside | Playwright CLI | agent-browser |
+| | Nabitab | ego lite | Aside | Playwright CLI | agent-browser |
 |---|:---:|:---:|:---:|:---:|:---:|
 | Uses your live Chrome logins as-is | ✓ | — | — | △ | — |
 | No new browser: your Chrome and extensions | ✓ | — | — | △ | — |
@@ -125,10 +125,10 @@ Also: forms and files (`select`, `upload`, `drag`, `hover`, `dblclick`, download
 ## How it works
 
 ```
-Agent ──CLI or MCP──▶ tabhand.exe (Rust, 127.0.0.1 random port + token)
+Agent ──CLI or MCP──▶ nabitab.exe (Rust, 127.0.0.1 random port + token)
                          │ Native messaging (stdin/stdout)
                          ▼
-                   Tabhand extension (MV3, chrome.debugger)
+                   Nabitab extension (MV3, chrome.debugger)
                          │ CDP
                          ▼
              Tabs in the agent's own Chrome window (your profile)
@@ -148,22 +148,22 @@ Command-level comparison with Playwright CLI, agent-browser, ego lite, and Aside
 To reproduce:
 
 ```powershell
-node bench/run.mjs tabhand playwright agent-browser ego aside   # command-level benchmark
+node bench/run.mjs nabitab playwright agent-browser ego aside   # command-level benchmark
 node bench/agent/run.mjs --reps 3                               # agent task benchmark
 ```
 
 ## Limitations
 
-- **Debugging banner**: Chrome shows a "started debugging this browser" banner while Tabhand controls a tab. Extensions cannot hide it. It disappears 30 seconds after the last command.
-- **Covered windows**: without the recommended Chrome flag, Chrome stops processing input in a fully covered window. Tabhand then falls back to DOM events (`isTrusted: false`) and says so in the result.
+- **Debugging banner**: Chrome shows a "started debugging this browser" banner while Nabitab controls a tab. Extensions cannot hide it. It disappears 30 seconds after the last command.
+- **Covered windows**: without the recommended Chrome flag, Chrome stops processing input in a fully covered window. Nabitab then falls back to DOM events (`isTrusted: false`) and says so in the result.
 - **Shared account**: what the agent does is recorded on your real account (history, read receipts, recommendations).
 - **Pages it cannot control**: `chrome://` pages, the Chrome Web Store, other extensions' pages, and closed Shadow DOM.
-- **Local access**: any program running as your Windows user can use the token in `%USERPROFILE%\.tabhand\sessions\` to control your signed-in Chrome.
-- **Site terms**: Instagram, X, and other sites prohibit unauthorized automation. Use Tabhand for human-paced assistance, not bulk actions.
+- **Local access**: any program running as your Windows user can use the token in `%USERPROFILE%\.nabitab\sessions\` to control your signed-in Chrome.
+- **Site terms**: Instagram, X, and other sites prohibit unauthorized automation. Use Nabitab for human-paced assistance, not bulk actions.
 
 ## Docs
 
 - [docs/reference.md](docs/reference.md): every command, selector, and MCP tool
-- [skills/tabhand/SKILL.md](skills/tabhand/SKILL.md): the agent skill
+- [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md): the agent skill
 - [bench/agent/README.md](bench/agent/README.md): agent task benchmark
 - [bench/REPORT.md](bench/REPORT.md): command-level benchmark
