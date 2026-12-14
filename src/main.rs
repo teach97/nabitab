@@ -23,10 +23,10 @@ const EXTENSION_ID: &str = "jebaojjmbohjmdpcikjiigmlkdbggjdf";
 const USAGE: &str = "\
 Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합니다.
 
-사용법: tabhand <명령> [인자] [--tab <탭 번호>]
+사용법: tabhand <명령> [인자] [--tab <탭 번호>] [--space <작업 공간>]
 
   status                  연결 상태
-  tabs                    에이전트 창의 탭 목록 (*는 활성 탭)
+  tabs                    작업 공간의 탭 목록 (*는 활성 탭)
   open <url>              새 탭에서 열기
   go <url>                현재 탭에서 이동
   back                    뒤로 가기
@@ -47,7 +47,10 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   downloads [--wait]      에이전트 탭이 받은 파일 (기본 다운로드 폴더\\tabhand, --wait: 끝날 때까지 대기)
   shot [파일.png] [--restore]   스크린샷 저장 후 경로 출력 (--restore: 최소화된 창을 잠시 복원)
   eval <자바스크립트>     페이지에서 실행하고 결과 출력
-  handoff                 에이전트 창을 앞으로 가져와 사용자에게 넘김
+  handoff                 작업 공간의 창을 앞으로 가져와 사용자에게 넘김
+  spaces [close <이름>]   작업 공간 목록 (*는 현재 공간) 또는 공간 닫기
+  release                 현재 작업 공간의 창 닫기 (handoff로 넘긴 공간은 닫지 않음)
+  cdp <도메인.명령> [JSON] 원시 CDP 명령을 현재 탭에 보내고 결과 출력 (예: cdp Page.getLayoutMetrics)
   reload                  확장 프로그램 다시 불러오기 (확장 코드 수정 후)
   mcp                     stdio MCP 서버로 실행
   install                 네이티브 호스트 등록 (최초 1회)
@@ -56,6 +59,10 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
       · role=button[name=\"이름\"] · role=button[name*=\"이름 일부\"] · css=선택자
       선택자 끝에 >> nth=N을 붙이면 N번째(0부터, -1은 마지막)를 고릅니다.
       최상위 문서를 먼저 찾고, 없으면 iframe에서 찾습니다.
+
+작업 공간: 공간마다 전용 창이 하나씩 있어 에이전트 여러 개가 동시에 일할 수 있습니다.
+      --space를 주지 않으면 환경 변수 TABHAND_SPACE, 그것도 없으면 default를 씁니다.
+      MCP 서버는 따로 정하지 않으면 프로세스마다 mcp-<번호> 공간을 쓰고, 끝날 때 release합니다.
 ";
 
 fn state_dir() -> PathBuf {
@@ -170,6 +177,10 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
+            "--space" => {
+                let v = it.next().ok_or("--space 뒤에 작업 공간 이름이 필요합니다.")?;
+                opts.insert("space".into(), json!(v));
+            }
             "--tab" | "--timeout" => {
                 let n: u64 = it.next().and_then(|v| v.parse().ok()).ok_or(format!("{a} 뒤에 숫자가 필요합니다."))?;
                 opts.insert(a[2..].to_string(), json!(n));
@@ -191,10 +202,15 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
         }
         "install" => return install(),
         "mcp" => {
-            mcp::run();
+            mcp::run(opts.get("space").and_then(|v| v.as_str()).map(str::to_string));
             return Ok(());
         }
         _ => {}
+    }
+    if !opts.contains_key("space") {
+        if let Ok(v) = std::env::var("TABHAND_SPACE") {
+            opts.insert("space".into(), json!(v));
+        }
     }
     let shot_path = (cmd == "shot").then(|| pos.get(1).cloned());
     if cmd == "upload" && pos.len() > 2 {

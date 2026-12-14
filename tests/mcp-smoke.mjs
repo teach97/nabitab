@@ -1,10 +1,10 @@
 // MCP 스모크 테스트: node tests/mcp-smoke.mjs <tabhand.exe 경로>
 // 크롬과 Tabhand 확장이 실행 중이어야 합니다. 시험 페이지 서버는 이 스크립트가 띄우고 닫습니다.
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import fs, { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { startServer } from './server.mjs';
 
 const exe = process.argv[2];
@@ -41,10 +41,14 @@ check('initialize', init.result?.serverInfo?.name === 'tabhand');
 child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
 const list = await rpc('tools/list', {});
-check('tools/list', list.result.tools.length === 18, `${list.result.tools.length}개`);
+check('tools/list', list.result.tools.length === 19, `${list.result.tools.length}개`);
 
 const nav = await tool('navigate', { url, new_tab: true });
 check('navigate', !nav.isError, `${nav.ms}ms`);
+// MCP 서버는 따로 정하지 않으면 프로세스마다 자기 작업 공간(mcp-<pid>)을 씁니다.
+const space = `mcp-${child.pid}`;
+const spacesNow = () => execFileSync(exe, ['spaces'], { encoding: 'utf8' });
+check('MCP 전용 작업 공간', spacesNow().includes(space), space);
 
 const b = await tool('batch', { steps: [
   { tool: 'snapshot' },
@@ -140,16 +144,31 @@ await tool('click', { target: 'text=다운로드 받기' });
 const dl = textOf(await tool('downloads', { wait: true, timeout: 10000 }));
 const saved = /완료: tabhand-test\.txt -> (.+) \(35바이트\)/.exec(dl)?.[1];
 check('다운로드는 tabhand 하위 폴더에 저장', !!saved && /[\\/]tabhand[\\/]/.test(saved), saved || dl);
-if (saved && existsSync(saved)) rmSync(saved); // 시험으로 받은 파일을 지웁니다.
+if (saved && existsSync(saved)) {
+  rmSync(saved); // 시험으로 받은 파일을 지웁니다.
+  try { fs.rmdirSync(dirname(saved)); } catch {} // 비어 있을 때만 지워집니다.
+}
+
+// ---- 3단계: 원시 CDP ----
+const metrics = await tool('cdp', { method: 'Page.getLayoutMetrics' });
+check('cdp 결과 반환', !metrics.isError && /contentSize/.test(textOf(metrics)));
+const doc = await tool('cdp', { method: 'DOM.getDocument', params: { depth: 0 } });
+check('cdp 인자 전달', /"nodeName": "#document"/.test(textOf(doc)));
+const denied = await tool('cdp', { method: 'Browser.getVersion' });
+check('cdp 브라우저 수준 명령은 오류', denied.isError, textOf(denied));
 
 const snapTimes = [];
 for (let i = 0; i < 10; i++) snapTimes.push((await tool('snapshot', {})).ms);
 console.log(`snapshot 10회 평균: ${(snapTimes.reduce((a, b) => a + b) / 10).toFixed(1)}ms`);
 
+await tool('navigate', { url: 'about:blank', new_tab: true });
 const close = await tool('tabs', { action: 'close' });
 check('tabs close', !close.isError);
 
+// 연결을 끊으면 MCP 서버가 자기 작업 공간의 창을 닫습니다.
 child.stdin.end();
+await new Promise((r) => child.on('exit', r));
+check('종료 시 작업 공간 정리', !spacesNow().includes(space));
 server.close();
 console.log(failures ? `실패 ${failures}건` : '모두 통과');
 process.exit(failures ? 1 : 0);

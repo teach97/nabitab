@@ -17,17 +17,16 @@ function connect() {
 connect();
 
 // 창 번호는 브라우저를 다시 시작하면 다른 창을 가리킬 수 있으므로 넘겨 둔 값을 버립니다.
-chrome.runtime.onStartup.addListener(() => chrome.storage.local.remove('reloadWinId'));
+chrome.runtime.onStartup.addListener(() => chrome.storage.local.remove(['reloadSpaces', 'reloadWinId']));
 
 // 명령이 없는 동안에는 디버거를 떼어 크롬 상단의 디버깅 안내 바가 사라지게 합니다.
 const IDLE_DETACH_MS = 30000;
 // 선택자·참조 대상이 나타나고 조작 가능해질 때까지 기다리는 기본 시간입니다.
 const DEFAULT_TIMEOUT = 5000;
 // 대화상자가 열려 있는 동안 실행할 수 있는 명령입니다. 나머지는 페이지가 멈춰 있으므로 먼저 대화상자를 처리해야 합니다.
-const DIALOG_OK = new Set(['status', 'tabs', 'use', 'close', 'dialog', 'shot', 'handoff', 'reload', 'downloads']);
+const DIALOG_OK = new Set(['status', 'tabs', 'use', 'close', 'dialog', 'shot', 'handoff', 'reload', 'downloads', 'spaces', 'release']);
 let inflight = 0;
 let idleTimer = null;
-const openedNotes = []; // 명령 사이에 새로 열린 탭 안내
 const dialogWaiters = new Set();
 const eventWaiters = new Set(); // { tabId, method, resolve }
 const downloads = []; // 에이전트 탭에서 시작된 다운로드
@@ -41,8 +40,12 @@ async function onMessage(msg) {
   try {
     const fn = COMMANDS[msg.cmd];
     if (!fn) throw new Error(`알 수 없는 명령입니다: ${msg.cmd}`);
-    let result = await raceDialog(fn({ ...(msg.args || {}), __cmd: msg.cmd }), msg.cmd);
-    if (openedNotes.length && typeof result === 'string') result += `\n${openedNotes.splice(0).join('\n')}`;
+    const space = msg.args?.space || DEFAULT_SPACE;
+    if (!/^[\w.-]{1,40}$/.test(space)) throw new Error(`작업 공간 이름은 영문·숫자·_.-로 40자까지 쓸 수 있습니다: ${space}`);
+    await ready;
+    let result = await raceDialog(fn({ ...(msg.args || {}), space, __cmd: msg.cmd }), msg.cmd);
+    const notes = spaces.get(space)?.notes.splice(0) || [];
+    if (notes.length && typeof result === 'string') result += `\n${notes.join('\n')}`;
     reply = { id: msg.id, ok: true, result };
   } catch (e) {
     reply = { id: msg.id, ok: false, error: String(e?.message || e) };
@@ -105,33 +108,82 @@ chrome.windows.onFocusChanged.addListener((id) => {
   if (focusHistory.length > 5) focusHistory.shift();
 });
 
+// ---- 작업 공간 ----
+// 작업 공간마다 에이전트 전용 창이 하나씩 있습니다. 에이전트 여러 개가 서로의 탭을 건드리지 않고 동시에 일할 수 있습니다.
+// 이름 -> { winId, currentTab, popupWins, notes(명령 사이에 생긴 안내), userOwned(handoff로 사용자에게 넘김) }
+const DEFAULT_SPACE = 'default';
+const spaces = new Map();
+const creating = new Map(); // 이름 -> 창을 만드는 중인 Promise(같은 공간의 창이 두 번 생기지 않게 합니다)
+
+// 서비스 워커가 다시 시작되면 session 저장소에서, 확장을 다시 불러왔으면 reload 직전에 넘겨 둔 값에서 복원합니다.
+const ready = (async () => {
+  const { spaces: saved = {} } = await chrome.storage.session.get('spaces');
+  const local = await chrome.storage.local.get(['reloadSpaces', 'reloadWinId']);
+  await chrome.storage.local.remove(['reloadSpaces', 'reloadWinId']);
+  // reloadWinId는 작업 공간이 없던 0.5.0 이전 형식입니다.
+  const carried = local.reloadSpaces || (local.reloadWinId != null ? { [DEFAULT_SPACE]: { winId: local.reloadWinId } } : {});
+  for (const [name, v] of Object.entries({ ...carried, ...saved })) {
+    if (!(await chrome.windows.get(v.winId).catch(() => null))) continue;
+    spaces.set(name, { winId: v.winId, currentTab: v.currentTab ?? null, popupWins: v.popupWins || [], notes: [], userOwned: !!v.userOwned });
+    // 확장을 다시 불러오면 확장이 건 음소거가 풀리므로 다시 겁니다.
+    if (carried[name]) {
+      for (const t of await chrome.tabs.query({ windowId: v.winId })) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
+    }
+  }
+  await saveSpaces();
+})();
+
+async function saveSpaces() {
+  const out = {};
+  for (const [name, s] of spaces) out[name] = { winId: s.winId, currentTab: s.currentTab, popupWins: s.popupWins, userOwned: s.userOwned };
+  await chrome.storage.session.set({ spaces: out });
+}
+
+// 창이 속한 작업 공간의 이름입니다(전용 창 또는 그 공간의 탭이 띄운 팝업 창).
+function spaceOfWindow(winId) {
+  for (const [name, s] of spaces) if (s.winId === winId || s.popupWins.includes(winId)) return name;
+  return null;
+}
+
+function note(name, text) {
+  spaces.get(name)?.notes.push(text);
+}
+
 chrome.tabs.onCreated.addListener(async (tab) => {
-  const { winId, popupWins = [] } = await chrome.storage.session.get(['winId', 'popupWins']);
-  if (winId == null) return;
-  if (tab.windowId === winId || popupWins.includes(tab.windowId)) {
+  await ready;
+  const own = spaceOfWindow(tab.windowId);
+  if (own) {
     await chrome.tabs.update(tab.id, { muted: true }).catch(() => {});
-    if (tab.openerTabId != null) openedNotes.push(`새 탭이 열렸습니다: [${tab.id}] ${tab.pendingUrl || tab.url || ''}`);
+    if (tab.openerTabId != null) note(own, `새 탭이 열렸습니다: [${tab.id}] ${tab.pendingUrl || tab.url || ''}`);
     return;
   }
   // 에이전트 탭이 띄운 팝업 창입니다. 로그인 팝업의 opener 연결을 유지하기 위해 탭을 옮기지 않고
-  // 창을 에이전트 창 위치로 보낸 뒤, 사용자가 쓰던 크롬 창에 포커스를 돌려줍니다.
+  // 창을 그 공간의 창 위치로 보낸 뒤, 사용자가 쓰던 크롬 창에 포커스를 돌려줍니다.
   const opener = tab.openerTabId != null ? await chrome.tabs.get(tab.openerTabId).catch(() => null) : null;
-  if (!opener || !(opener.windowId === winId || popupWins.includes(opener.windowId))) return;
-  await chrome.storage.session.set({ popupWins: [...popupWins, tab.windowId], currentTab: tab.id });
+  const name = opener && spaceOfWindow(opener.windowId);
+  if (!name) return;
+  const s = spaces.get(name);
+  s.popupWins.push(tab.windowId);
+  s.currentTab = tab.id;
+  await saveSpaces();
   await chrome.tabs.update(tab.id, { muted: true }).catch(() => {});
-  const agent = await chrome.windows.get(winId);
+  const agent = await chrome.windows.get(s.winId);
   await chrome.windows.update(tab.windowId, { left: agent.left + 40, top: agent.top + 40 }).catch(() => {});
-  // 팝업은 생성 뒤에 포커스를 받으므로, 받은 것을 확인한 뒤(최대 1초) 직전에 쓰던 창을 찾아 돌려줍니다.
+  // 팝업은 생성 뒤에 포커스를 받으므로, 받은 것을 확인한 뒤(최대 1초) 직전에 쓰던 사용자 창을 찾아 돌려줍니다.
   // 사용자가 크롬 밖의 앱을 쓰고 있었다면(NONE) 크롬이 그 앱에 포커스를 돌려줄 수 없어 그대로 둡니다.
   for (let i = 0; i < 20 && focusHistory.at(-1)?.id !== tab.windowId; i++) await sleep(50);
-  const back = [...focusHistory].reverse().find((f) => f.id !== tab.windowId && f.id !== winId && !popupWins.includes(f.id))?.id;
+  const back = [...focusHistory].reverse().find((f) => f.id !== tab.windowId && spaceOfWindow(f.id) == null)?.id;
   if (back != null && back !== NONE) await chrome.windows.update(back, { focused: true }).catch(() => {});
-  openedNotes.push(`새 팝업 창이 열려 현재 탭으로 전환했습니다: [${tab.id}]`);
+  note(name, `새 팝업 창이 열려 현재 탭으로 전환했습니다: [${tab.id}]`);
 });
 
 chrome.windows.onRemoved.addListener(async (id) => {
-  const { popupWins = [] } = await chrome.storage.session.get('popupWins');
-  if (popupWins.includes(id)) await chrome.storage.session.set({ popupWins: popupWins.filter((w) => w !== id) });
+  await ready;
+  for (const [name, s] of spaces) {
+    if (s.winId === id) spaces.delete(name);
+    else s.popupWins = s.popupWins.filter((w) => w !== id);
+  }
+  await saveSpaces();
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
@@ -139,26 +191,17 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   onDetached(tabId);
 });
 
-// ---- 에이전트 전용 창과 탭 ----
+// 작업 공간의 전용 창입니다. 없으면 만듭니다.
+async function spaceWindow(name) {
+  await ready;
+  const s = spaces.get(name);
+  if (s && (await chrome.windows.get(s.winId).catch(() => null))) return s.winId;
+  if (s) spaces.delete(name);
+  if (!creating.has(name)) creating.set(name, createSpaceWindow(name).finally(() => creating.delete(name)));
+  return creating.get(name);
+}
 
-async function agentWindowId() {
-  let { winId } = await chrome.storage.session.get('winId');
-  if (winId == null) {
-    // reload 직전에 넘겨 둔 창을 이어받습니다(session 저장소는 확장을 다시 불러오면 비워집니다).
-    ({ reloadWinId: winId } = await chrome.storage.local.get('reloadWinId'));
-    await chrome.storage.local.remove('reloadWinId');
-    // 확장을 다시 불러오면 확장이 건 음소거가 풀리므로 다시 겁니다.
-    if (winId != null) {
-      for (const t of await chrome.tabs.query({ windowId: winId }).catch(() => [])) await chrome.tabs.update(t.id, { muted: true });
-    }
-  }
-  if (winId != null) {
-    try {
-      await chrome.windows.get(winId);
-      await chrome.storage.session.set({ winId });
-      return winId;
-    } catch {}
-  }
+async function createSpaceWindow(name) {
   // 크롬은 다른 창에 가려진 창을 숨김 처리하고 그 창의 입력을 버립니다.
   // 그래서 사용자가 마지막으로 쓰던 창과 다른 모니터가 있으면 그쪽에 엽니다.
   const displays = await chrome.system.display.getInfo();
@@ -169,39 +212,51 @@ async function agentWindowId() {
   };
   const display = (last && displays.find((d) => !contains(d, last))) || displays.find((d) => d.isPrimary) || displays[0];
   const wa = display.workArea;
+  // 작업 공간이 여러 개면 창이 정확히 겹치지 않도록 조금씩 비켜 엽니다.
+  const shift = 40 * (spaces.size % 6);
   const w = await chrome.windows.create({
-    url: 'about:blank', focused: false, left: wa.left, top: wa.top,
-    width: Math.min(1280, wa.width), height: Math.min(900, wa.height),
+    url: 'about:blank', focused: false, left: wa.left + shift, top: wa.top + shift,
+    width: Math.min(1280, wa.width - shift), height: Math.min(900, wa.height - shift),
   });
-  await chrome.storage.session.set({ winId: w.id });
+  spaces.set(name, { winId: w.id, currentTab: null, popupWins: [], notes: [], userOwned: false });
+  await saveSpaces();
   await chrome.tabs.update(w.tabs[0].id, { muted: true });
   return w.id;
 }
 
-// 에이전트 창과, 에이전트 탭이 띄운 팝업 창의 탭입니다.
-async function agentTabs() {
-  const winId = await agentWindowId();
-  const { popupWins = [] } = await chrome.storage.session.get('popupWins');
-  const lists = await Promise.all([winId, ...popupWins].map((id) => chrome.tabs.query({ windowId: id }).catch(() => [])));
+// 작업 공간의 전용 창과, 그 공간의 탭이 띄운 팝업 창의 탭입니다.
+async function spaceTabs(name) {
+  const winId = await spaceWindow(name);
+  const lists = await Promise.all([winId, ...spaces.get(name).popupWins].map((id) => chrome.tabs.query({ windowId: id }).catch(() => [])));
   return lists.flat();
 }
 
-// 에이전트의 탭만 조작합니다. 사용자가 쓰는 다른 창의 탭은 건드리지 않습니다.
-// 탭을 지정하지 않으면 마지막으로 연 탭(팝업 포함), 없으면 에이전트 창의 활성 탭을 씁니다.
+async function closeSpace(name) {
+  const s = spaces.get(name);
+  spaces.delete(name);
+  await saveSpaces();
+  for (const id of [s.winId, ...s.popupWins]) await chrome.windows.remove(id).catch(() => {});
+}
+
+// 작업 공간의 탭만 조작합니다. 사용자가 쓰는 창과 다른 작업 공간의 탭은 건드리지 않습니다.
+// 탭을 지정하지 않으면 마지막으로 연 탭(팝업 포함), 없으면 전용 창의 활성 탭을 씁니다.
 async function resolveTab(a) {
-  const tabs = await agentTabs();
+  const tabs = await spaceTabs(a.space);
+  const s = spaces.get(a.space);
   let t;
   if (a.tab != null) {
     t = tabs.find((t) => t.id === a.tab);
   } else {
-    const { winId, currentTab } = await chrome.storage.session.get(['winId', 'currentTab']);
-    t = tabs.find((t) => t.id === currentTab) || tabs.find((t) => t.windowId === winId && t.active);
+    t = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.windowId === s.winId && t.active);
   }
-  if (!t) throw new Error(a.tab != null ? `에이전트 창에 ${a.tab}번 탭이 없습니다.` : '에이전트 창에 활성 탭이 없습니다.');
+  if (!t) throw new Error(a.tab != null ? `${a.space} 작업 공간에 ${a.tab}번 탭이 없습니다.` : `${a.space} 작업 공간에 활성 탭이 없습니다.`);
   const dialog = tabState.get(t.id)?.dialog;
   if (dialog && !DIALOG_OK.has(a.__cmd)) throw new Error(`대화상자가 열려 있어 페이지가 멈춰 있습니다. ${dialogText(dialog)}`);
   if (!t.active) await chrome.tabs.update(t.id, { active: true });
-  await chrome.storage.session.set({ currentTab: t.id });
+  if (s.currentTab !== t.id) {
+    s.currentTab = t.id;
+    await saveSpaces();
+  }
   return t.id;
 }
 
@@ -269,9 +324,13 @@ chrome.debugger.onEvent.addListener((src, method, params) => {
     s.dialog = null;
   } else if (method === 'Page.downloadWillBegin') {
     // 에이전트 탭에서 시작된 다운로드라는 표시입니다. 상태와 저장 경로는 chrome.downloads로 추적합니다.
-    downloads.push({ tabId: src.tabId, url: params.url, name: params.suggestedFilename, state: 'inProgress', t: Date.now(), id: null, path: null, bytes: 0 });
+    const d = { tabId: src.tabId, space: null, url: params.url, name: params.suggestedFilename, state: 'inProgress', t: Date.now(), id: null, path: null, bytes: 0 };
+    downloads.push(d);
     if (downloads.length > 20) downloads.shift();
-    openedNotes.push(`다운로드가 시작되었습니다: ${params.suggestedFilename} (downloads --wait로 완료를 기다릴 수 있습니다)`);
+    chrome.tabs.get(src.tabId).then((t) => {
+      d.space = spaceOfWindow(t.windowId);
+      note(d.space, `다운로드가 시작되었습니다: ${d.name} (downloads --wait로 완료를 기다릴 수 있습니다)`);
+    }).catch(() => {});
   }
   for (const w of eventWaiters) {
     if (w.tabId === src.tabId && w.method === method) { eventWaiters.delete(w); w.resolve({ params, sid: src.sessionId }); }
@@ -891,26 +950,27 @@ async function pressKey(tabId, combo) {
 // ---- 명령 ----
 
 const COMMANDS = {
-  async status() {
-    const tabs = await agentTabs();
+  async status(a) {
+    const tabs = await spaceTabs(a.space);
     const muted = tabs.filter((t) => t.mutedInfo?.muted).length;
-    return `연결되었습니다. 에이전트 탭 ${tabs.length}개(음소거 ${muted}개), 디버거 연결 ${attached.size}개.`;
+    return `연결되었습니다. 작업 공간 ${a.space}(전체 ${spaces.size}개), 탭 ${tabs.length}개(음소거 ${muted}개), 디버거 연결 ${attached.size}개.`;
   },
 
-  async tabs() {
-    const tabs = await agentTabs();
+  async tabs(a) {
+    const tabs = await spaceTabs(a.space);
     return tabs.map((t) => `${t.active ? '*' : ' '} [${t.id}] ${t.title || '(제목 없음)'} — ${t.url}`).join('\n');
   },
 
   async open(a) {
     const url = normalizeUrl(a.argv?.[0]);
-    const windowId = await agentWindowId();
+    const windowId = await spaceWindow(a.space);
     const tabs = await chrome.tabs.query({ windowId });
     const blank = tabs.length === 1 && tabs[0].url === 'about:blank' ? tabs[0] : null;
     // tabs.create에 active: true를 주면 크롬이 창을 앞으로 가져오므로, 비활성으로 만든 뒤 활성화합니다.
     let tab = blank ? await chrome.tabs.update(blank.id, { url }) : await chrome.tabs.create({ windowId, url, active: false });
     tab = await chrome.tabs.update(tab.id, { active: true });
-    await chrome.storage.session.set({ currentTab: tab.id });
+    spaces.get(a.space).currentTab = tab.id;
+    await saveSpaces();
     const t = await waitLoaded(tab.id);
     return `[${t.id}] ${t.title} — ${t.url}`;
   },
@@ -1045,17 +1105,18 @@ const COMMANDS = {
 
   // 에이전트 탭에서 받은 최근 파일입니다(기본 다운로드 폴더\tabhand). --wait면 진행 중인 다운로드가 끝날 때까지 기다립니다(기본 30초).
   async downloads(a) {
+    const mine = () => downloads.filter((d) => d.space === a.space);
     if (a.wait) {
       const end = Date.now() + (a.timeout ?? 30000);
       // 클릭 직후에는 시작 이벤트가 아직 안 왔을 수 있으므로, 진행 중인 것이 없으면 새 다운로드를 최대 3초 기다립니다.
-      const before = downloads.length;
+      const before = mine().at(-1);
       const startBy = Date.now() + 3000;
-      while (!downloads.some((d) => d.state === 'inProgress') && downloads.length === before && Date.now() < startBy) await sleep(100);
-      while (downloads.some((d) => d.state === 'inProgress') && Date.now() < end) await sleep(200);
+      while (!mine().some((d) => d.state === 'inProgress') && mine().at(-1) === before && Date.now() < startBy) await sleep(100);
+      while (mine().some((d) => d.state === 'inProgress') && Date.now() < end) await sleep(200);
     }
-    if (!downloads.length) return '에이전트 탭에서 받은 파일이 없습니다.';
+    if (!mine().length) return '이 작업 공간의 탭에서 받은 파일이 없습니다.';
     const label = { inProgress: '받는 중', completed: '완료', canceled: '취소됨' };
-    return downloads.slice(-10).map((d) => `${label[d.state] || d.state}: ${d.name}${d.path ? ` -> ${d.path} (${d.bytes}바이트)` : ''}`).join('\n');
+    return mine().slice(-10).map((d) => `${label[d.state] || d.state}: ${d.name}${d.path ? ` -> ${d.path} (${d.bytes}바이트)` : ''}`).join('\n');
   },
 
   // 첫 인자가 참조나 선택자이면 먼저 클릭해 포커스를 옮긴 뒤 입력합니다.
@@ -1175,15 +1236,58 @@ const COMMANDS = {
   },
 
   async reload() {
-    const { winId } = await chrome.storage.session.get('winId');
-    if (winId != null) await chrome.storage.local.set({ reloadWinId: winId });
+    const out = {};
+    for (const [name, s] of spaces) out[name] = { winId: s.winId, currentTab: s.currentTab, popupWins: s.popupWins, userOwned: s.userOwned };
+    await chrome.storage.local.set({ reloadSpaces: out });
     setTimeout(() => chrome.runtime.reload(), 100);
     return '확장 프로그램을 다시 불러옵니다.';
   },
 
-  async handoff() {
-    const winId = await agentWindowId();
+  async handoff(a) {
+    const winId = await spaceWindow(a.space);
     await chrome.windows.update(winId, { focused: true, drawAttention: true });
-    return '에이전트 창을 앞으로 가져왔습니다. 사용자가 작업을 이어받을 수 있습니다.';
+    spaces.get(a.space).userOwned = true; // release가 사용자가 쓰는 창을 닫지 않게 합니다.
+    await saveSpaces();
+    return `${a.space} 작업 공간의 창을 앞으로 가져왔습니다. 사용자가 작업을 이어받을 수 있습니다.`;
+  },
+
+  // 작업 공간 목록입니다. spaces close <이름>은 그 공간의 창(팝업 포함)을 닫습니다.
+  async spaces(a) {
+    const [action, name] = a.argv || [];
+    if (action === 'close') {
+      if (!spaces.has(name)) throw new Error(`${name} 작업 공간이 없습니다.`);
+      await closeSpace(name);
+      return `${name} 작업 공간을 닫았습니다.`;
+    }
+    if (action) throw new Error('spaces 또는 spaces close <이름>으로 쓰십시오.');
+    if (!spaces.size) return '작업 공간이 없습니다.';
+    const lines = [];
+    for (const [n, s] of spaces) {
+      const tabs = await spaceTabs(n);
+      const cur = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.active);
+      lines.push(`${n === a.space ? '*' : ' '} ${n}: 탭 ${tabs.length}개${s.userOwned ? ', 사용자에게 넘김' : ''} — ${cur?.url || ''}`);
+    }
+    return lines.join('\n');
+  },
+
+  // 작업을 마친 에이전트가 자기 작업 공간을 정리합니다. handoff로 사용자에게 넘긴 공간은 닫지 않습니다.
+  async release(a) {
+    const s = spaces.get(a.space);
+    if (!s) return `${a.space} 작업 공간이 없습니다.`;
+    if (s.userOwned) return `${a.space} 작업 공간은 사용자에게 넘겼으므로 닫지 않았습니다.`;
+    await closeSpace(a.space);
+    return `${a.space} 작업 공간을 닫았습니다.`;
+  },
+
+  // 원시 CDP 명령을 현재 탭에 보냅니다. 브라우저 수준 명령은 크롬이 확장에 허용하지 않습니다.
+  async cdp(a) {
+    const [method, ...rest] = a.argv || [];
+    if (!method || !/^\w+\.\w+$/.test(method)) throw new Error('cdp <도메인.명령> [JSON 인자]로 쓰십시오. 예: cdp Page.getLayoutMetrics');
+    let params = {};
+    if (rest.length) {
+      try { params = JSON.parse(rest.join(' ')); } catch (e) { throw new Error(`JSON 인자를 해석할 수 없습니다: ${e.message}`); }
+    }
+    const tabId = await resolveTab(a);
+    return send(tabId, undefined, method, params);
   },
 };

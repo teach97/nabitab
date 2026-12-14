@@ -24,7 +24,7 @@
 |---|---|---|---|
 | 사용 프로필 | 새 빈 프로필 | ego 자체 프로필 | 사용자 크롬 프로필 그대로 |
 | 크롬 로그인 계정 사용 | 불가 | ego에서 다시 로그인 | 그대로 사용, 실시간 일치 |
-| 에이전트 작업 공간 분리 | 별도 브라우저 | task space | 전용 창(다른 모니터에 자동 배치) |
+| 에이전트 작업 공간 분리 | 별도 브라우저 | task space | 작업 공간마다 전용 창(다른 모니터에 자동 배치), MCP 세션마다 자동 분리 |
 | CDP 탐지 흔적 | `Runtime.enable` 사용 | 확인하지 않음 | `Runtime.enable` 미사용, 스냅샷은 격리 월드에서 실행 |
 | 입력 방식 | 실제 입력 | 실제 입력 | 실제 입력(`isTrusted: true`), 창이 가려지면 DOM 이벤트로 대체하고 결과에 표시 |
 
@@ -100,6 +100,20 @@ alert·confirm·prompt가 열리면 그 순간 실행 중이던 명령이 `대�
 
 에이전트 탭의 다운로드는 사용자 파일과 섞이지 않게 **크롬 기본 다운로드 폴더 안의 `tabhand` 폴더**에 저장합니다. 크롬이 확장에 기본 다운로드 폴더 밖의 경로 지정을 허용하지 않기 때문입니다(`Page.setDownloadBehavior`는 브라우저 수준 명령이라 확장에서 거부됩니다). 다운로드 표시줄에는 크롬이 평소처럼 표시합니다.
 
+### 작업 공간과 원시 CDP
+
+| 명령 | 동작 |
+|---|---|
+| `--space <이름>` | 작업 공간을 고릅니다. 공간마다 전용 창이 하나씩 있어 에이전트 여러 개가 서로의 탭을 건드리지 않고 동시에 일합니다. 생략하면 환경 변수 `TABHAND_SPACE`, 그것도 없으면 `default`를 씁니다. 이름은 영문·숫자·`_.-` 40자까지입니다. |
+| `spaces [close <이름>]` | 작업 공간 목록(`*`는 현재 공간), 또는 공간의 창(팝업 포함)을 닫습니다. |
+| `release` | 현재 공간의 창을 닫습니다. `handoff`로 사용자에게 넘긴 공간은 닫지 않습니다. |
+| `cdp <도메인.명령> [JSON]` | 원시 CDP 명령을 현재 탭에 보내고 결과를 그대로 출력합니다. 예: `cdp DOM.getDocument '{"depth":0}'` |
+
+- 탭, 팝업, 새 탭 안내, 다운로드 목록은 모두 공간별로 나뉩니다. 다른 공간의 탭 번호를 주면 오류가 납니다.
+- 공간 창은 다른 공간 창과 정확히 겹치지 않도록 40px씩 비켜 엽니다. 겹쳐 가려진 창은 DOM 대체 경로로 동작합니다.
+- 확장을 다시 불러와도(`reload`) 모든 공간의 창을 이어받습니다. 사용자가 공간 창을 닫으면 다음 명령에서 새 창을 엽니다.
+- `cdp`의 브라우저 수준 명령(`Browser.*` 등)은 크롬이 확장에 허용하지 않습니다. `Runtime.enable`은 자동화 감지에 걸릴 수 있으니 피하십시오.
+
 ## MCP
 
 같은 실행 파일을 `tabhand mcp`로 실행하면 stdio MCP 서버로 동작합니다. Claude Code에는 다음과 같이 등록합니다.
@@ -108,7 +122,9 @@ alert·confirm·prompt가 열리면 그 순간 실행 중이던 명령이 `대�
 claude mcp add --scope user tabhand -- C:\Users\<사용자>\.tabhand\tabhand.exe mcp
 ```
 
-도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `tabs`, `handoff`, `batch` 18개입니다.
+도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `tabs`, `handoff`, `batch` 19개입니다.
+
+MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스 번호>` 작업 공간**을 씁니다. Claude 세션마다 MCP 서버가 따로 실행되므로, 세션 여러 개가 동시에 Tabhand를 써도 창이 나뉩니다. 클라이언트가 연결을 끊으면 그 공간의 창을 닫습니다(`handoff`로 사용자에게 넘긴 경우는 제외). 공간을 고정하려면 `tabhand mcp --space <이름>` 또는 `TABHAND_SPACE`를 쓰십시오.
 
 | 항목 | CLI | MCP |
 |---|---|---|

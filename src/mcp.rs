@@ -2,14 +2,30 @@
 
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
+use std::sync::OnceLock;
+
+/// 이 MCP 서버가 쓰는 작업 공간입니다. Claude 세션마다 MCP 서버가 따로 실행되므로 공간도 세션마다 나뉩니다.
+static SPACE: OnceLock<String> = OnceLock::new();
 
 const INSTRUCTIONS: &str = "사용자의 실제 크롬 프로필(로그인 세션 포함)로 에이전트 전용 창의 탭을 조작합니다. \
 snapshot으로 요소 참조(e12)를 얻은 뒤 click·type에 사용하십시오. 페이지가 바뀌면 참조가 만료되므로 snapshot을 다시 실행하십시오. \
 대상에는 참조 대신 선택자도 쓸 수 있습니다: text=문구, text=\"정확한 문구\", role=button[name=\"이름\"], role=button[name*=\"일부\"], css=선택자, 끝에 >> nth=N. \
 click·type은 대상이 나타나고 조작 가능해질 때까지 기다립니다. alert·confirm·prompt가 열리면 결과에 표시되며 dialog로 처리해야 다음 동작이 됩니다. \
-여러 동작은 batch로 묶으면 왕복이 줄어듭니다.";
+여러 동작은 batch로 묶으면 왕복이 줄어듭니다. \
+이 서버는 전용 작업 공간(창)을 쓰므로 다른 에이전트의 탭과 섞이지 않습니다. 서버가 끝나면 그 창을 닫습니다(handoff로 사용자에게 넘긴 경우는 제외). \
+다른 도구로 안 되는 일은 cdp로 원시 CDP 명령을 보낼 수 있습니다.";
 
-pub fn run() {
+pub fn run(space: Option<String>) {
+    let space = space
+        .or_else(|| std::env::var("TABHAND_SPACE").ok())
+        .unwrap_or_else(|| format!("mcp-{}", std::process::id()));
+    SPACE.set(space.clone()).ok();
+    serve();
+    // 클라이언트가 연결을 끊으면 이 서버의 작업 공간 창을 닫습니다. 크롬이 꺼져 있으면 할 일이 없습니다.
+    let _ = crate::request("release", json!({ "argv": [], "space": space }));
+}
+
+fn serve() {
     let mut out = io::stdout().lock();
     for line in io::stdin().lock().lines() {
         let Ok(line) = line else { break };
@@ -75,6 +91,8 @@ fn tools() -> Value {
         tool("tabs", "탭을 관리합니다. action: list(기본), use, close, back", json!({
             "action": { "type": "string", "enum": ["list", "use", "close", "back"] } }), &[]),
         tool("handoff", "에이전트 창을 앞으로 가져와 사용자에게 넘깁니다(로그인·확인이 필요할 때).", json!({}), &[]),
+        tool("cdp", "원시 CDP 명령을 현재 탭에 보내고 결과를 반환합니다. 브라우저 수준 명령(Browser.*, Target.createTarget 등)은 크롬이 허용하지 않습니다. Runtime.enable은 자동화 감지에 걸릴 수 있으니 피하십시오.", json!({
+            "method": { "type": "string", "description": "예: Page.getLayoutMetrics" }, "params": { "type": "object" } }), &["method"]),
         tool("batch", "여러 도구를 순서대로 실행합니다. 실패하면 그 단계에서 멈춥니다.", json!({
             "steps": { "type": "array", "items": { "type": "object", "properties": {
                 "tool": { "type": "string" }, "args": { "type": "object" } }, "required": ["tool"] } } }), &["steps"]),
@@ -161,9 +179,10 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
             other => return Err(format!("알 수 없는 action입니다: {other}")),
         },
         "handoff" => ("handoff", vec![]),
+        "cdp" => ("cdp", [req("method")?].into_iter().chain(a["params"].is_object().then(|| a["params"].to_string())).collect()),
         _ => return Err(format!("알 수 없는 도구입니다: {name}")),
     };
-    let mut args = json!({ "argv": argv });
+    let mut args = json!({ "argv": argv, "space": SPACE.get() });
     for k in ["tab", "timeout"] {
         if let Some(n) = a[k].as_u64() {
             args[k] = json!(n);
