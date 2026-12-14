@@ -57,7 +57,7 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   cdp <도메인.명령> [JSON] 원시 CDP 명령을 현재 탭에 보내고 결과 출력 (예: cdp Page.getLayoutMetrics)
   pace [<사이트> <최소>-<최대>|off] | pace reset   쓰기 동작 사이 간격(ms) 규칙 보기·바꾸기
   profiles [name <이름>]  연결된 크롬 프로필 목록, 또는 고른 프로필에 이름 붙이기 (-는 이름 지우기)
-  reload                  확장 프로그램 다시 불러오기 (확장 코드 수정 후)
+  reload [--fresh]        확장 프로그램 다시 불러오기 (--fresh: 작업 공간 정보를 넘기지 않고 탭 그룹 이름으로 다시 찾기)
   mcp                     stdio MCP 서버로 실행
   install                 네이티브 호스트 등록 (최초 1회)
 
@@ -217,7 +217,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
                 let n: u64 = it.next().and_then(|v| v.parse().ok()).ok_or(format!("{a} 뒤에 숫자가 필요합니다."))?;
                 opts.insert(a[2..].to_string(), json!(n));
             }
-            "--all" | "--clear" | "--restore" | "--gone" | "--wait" => {
+            "--all" | "--clear" | "--restore" | "--gone" | "--wait" | "--fresh" => {
                 opts.insert(a[2..].to_string(), json!(true));
             }
             _ => pos.push(a),
