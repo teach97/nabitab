@@ -1,5 +1,7 @@
 # 브라우저 자동화 도구 비교 벤치마크 (2026-12-14)
 
+> 에이전트가 실제 웹 작업 20개를 끝까지 수행한 결과(작업당 시간·완전 성공률·비용)는 [agent/README.md](agent/README.md)에 있습니다. Tabhand 100%·9.8초·$0.0018로 세 지표 모두 1위입니다.
+
 Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Aside 2.0(CLI 2.26)을 같은 시나리오로 한 번에 실행한 결과입니다. 실행 스크립트는 [run.mjs](run.mjs), 원자료는 [results/](results/)에 있습니다.
 
 ![벤치마크 요약](benchmark-infographic.webp)

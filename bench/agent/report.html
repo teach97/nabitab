@@ -1,0 +1,20 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>에이전트 작업 벤치마크</title><style>
+body{margin:0;background:#22262b;color:#e8e8e8;font-family:'Segoe UI','Malgun Gothic',sans-serif;padding:36px}
+#wrap{width:1100px}
+h1{color:#6fa8ef;font-size:44px;margin:0 0 6px} .sub{color:#9aa;margin:0 0 28px}
+section{background:#1c1f23;border-radius:14px;padding:22px 28px;margin-bottom:22px}
+h2{margin:0;font-size:22px} .hint{color:#9aa;font-size:13px;margin:4px 0 14px}
+.bar{background:#2a2e33;border-radius:999px;margin:10px 0;padding:14px 22px;display:flex;justify-content:space-between;box-sizing:border-box}
+.bar span{color:#bbb;font-weight:600} .bar b{color:#8db8f0;font-size:20px}
+.bar.best{background:#0a66c8} .bar.best span{color:#fff} .bar.best b{color:#cfe2ff}
+table{border-collapse:collapse;width:100%;font-size:15px} th,td{padding:10px 12px;border-bottom:1px solid #333;text-align:center} td:first-child,th:first-child{text-align:left}
+tr.sum td{font-weight:700;color:#fff} .note{color:#8a8f96;font-size:13px;line-height:1.7}
+</style></head><body><div id="wrap">
+<h1>더 빠르게, 더 많이 성공, 더 적은 비용</h1>
+<p class="sub">Claude 에이전트(haiku)가 도구 하나만으로 실제 웹 작업 20개를 3번씩 끝까지 수행한 결과입니다.</p>
+<section><h2>작업당 평균 소요 시간</h2><p class="hint">낮을수록 좋음</p><div class="bar best" style="width:46.9590277567286%"><span>Tabhand</span><b>9.8s</b></div><div class="bar " style="width:63.66802320851127%"><span>Aside</span><b>13.3s</b></div><div class="bar " style="width:82.37306549209605%"><span>playwright-cli</span><b>17.2s</b></div><div class="bar " style="width:99.1309570719116%"><span>ego-browser</span><b>20.7s</b></div><div class="bar " style="width:100%"><span>agent-browser</span><b>20.9s</b></div></section>
+<section><h2>완전 성공률</h2><p class="hint">높을수록 좋음</p><div class="bar best" style="width:100%"><span>Tabhand</span><b>100.0%</b></div><div class="bar " style="width:95%"><span>ego-browser</span><b>95.0%</b></div><div class="bar " style="width:93.33333333333333%"><span>Aside</span><b>93.3%</b></div><div class="bar " style="width:75%"><span>playwright-cli</span><b>75.0%</b></div><div class="bar " style="width:75%"><span>agent-browser</span><b>75.0%</b></div></section>
+<section><h2>작업당 평균 비용</h2><p class="hint">낮을수록 좋음</p><div class="bar best" style="width:50.39534128547616%"><span>Tabhand</span><b>$0.0018</b></div><div class="bar " style="width:53.75644749090485%"><span>playwright-cli</span><b>$0.0020</b></div><div class="bar " style="width:55.50056684368903%"><span>Aside</span><b>$0.0020</b></div><div class="bar " style="width:94.48166104000721%"><span>ego-browser</span><b>$0.0035</b></div><div class="bar " style="width:100%"><span>agent-browser</span><b>$0.0037</b></div></section>
+<section><h2>작업 종류별 성공 수</h2><p class="hint">시험 사이트 12개(폼·마법사·iframe·Shadow DOM·대화상자·무한 스크롤·표·편집기·업로드·팝업·호버 메뉴·끌어놓기), 공개 사이트 2개, 봇 차단 3개, 로그인 3개</p><table><thead><tr><th>작업 종류</th><th>Tabhand</th><th>playwright-cli</th><th>agent-browser</th><th>ego-browser</th><th>Aside</th></tr></thead><tbody><tr><td>시험 사이트</td><td>36/36</td><td>36/36</td><td>36/36</td><td>36/36</td><td>36/36</td></tr><tr><td>공개 사이트</td><td>6/6</td><td>6/6</td><td>6/6</td><td>6/6</td><td>6/6</td></tr><tr><td>봇 차단</td><td>9/9</td><td>3/9</td><td>3/9</td><td>9/9</td><td>8/9</td></tr><tr><td>로그인</td><td>9/9</td><td>0/9</td><td>0/9</td><td>6/9</td><td>6/9</td></tr><tr class="sum"><td>전체</td><td>60/60</td><td>45/60</td><td>45/60</td><td>57/60</td><td>56/60</td></tr><tr><td>평균 턴 수</td><td>7.7</td><td>6.0</td><td>8.8</td><td>7.2</td><td>4.8</td></tr></tbody></table></section>
+<p class="note">2026-12-14 측정. 시간은 에이전트 실행 시작부터 끝까지의 실제 시간, 비용은 Claude Code가 보고한 API 정가 기준 금액(total_cost_usd)입니다. 각 실행은 사용자 설정·스킬·다른 MCP 없이, 해당 도구의 공식 사용 안내만 붙여 돌렸습니다. 시험 사이트는 실행마다 정답 코드가 새로 정해져 추측할 수 없습니다. 로그인 작업은 사용자 크롬(Tabhand), 각 도구의 자체 프로필(ego·Aside), 새 브라우저(playwright-cli·agent-browser) 기준입니다.</p>
+</div></body></html>

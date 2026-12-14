@@ -200,6 +200,13 @@
 - Aside 2.0과 CLI 2.26을 설치했습니다(`C:\Program Files\Aside`, CLI는 `%LOCALAPPDATA%\Aside\CLI`).
 - 만들면서 알게 된 점: 시험 서버를 벤치마크와 같은 프로세스에 두면 `spawnSync`가 이벤트 루프를 막아 페이지가 안 열립니다(서버는 별도 프로세스). agent-browser·Playwright CLI는 데몬이 출력 파이프를 물고 있어 출력을 파일로 받아야 끝납니다. tabhand `eval`은 문자열을 따옴표 없이 출력합니다.
 
+### 에이전트 작업 벤치마크 (2026-12-14)
+
+- `bench/agent/`: 실제 웹 작업 20개를 `claude -p`(haiku) 에이전트가 도구 하나로 수행하고 시간·성공률·비용을 잽니다. 설명과 결과는 `bench/agent/README.md`.
+- 결과(20개 × 5도구 × 3회): Tabhand 100%·9.8초·$0.0018, ego 95%·20.7초·$0.0035, Aside 93.3%·13.3초·$0.0020, playwright-cli·agent-browser 75%.
+- 로그인 작업의 정답은 저장소 밖 `~/.tabhand/agentbench-expected.json`에 있습니다. 커밋하지 않습니다.
+- 만들면서 알게 된 점: `--bare`는 API 키가 필요해 쓰지 않고 `--setting-sources project --strict-mcp-config`로 격리했습니다. 시험 사이트 모듈은 `process.argv[1]`이 없을 때도 import되도록 진입점을 확인합니다.
+
 ### 검증하지 않은 항목
 
 - Claude Code 새 세션에서 MCP 도구를 실제로 호출하는 것(이 세션에서는 등록 직후라 불러올 수 없었습니다)
