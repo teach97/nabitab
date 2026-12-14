@@ -4,7 +4,7 @@
 
 에이전트가 사용자의 실제 크롬 프로필(로그인 세션)을 그대로 사용해 웹사이트를 조작하게 합니다. Playwright(빈 프로필)와 ego lite(크롬과 동기화되지 않는 자체 프로필)의 한계를 해결하는 것이 목적입니다.
 
-## 현재 상태 (v0.16.0, 2026-12-15)
+## 현재 상태 (v0.17.0, 2026-12-15)
 
 크롬 확장(MV3)과 Rust 네이티브 호스트·CLI가 동작합니다. 소개는 `README.md`(영어)와 `README.ko.md`·`README.ja.md`·`README.zh-CN.md`, 자세한 사용 방법과 구조는 `docs/reference.ko.md`를 참고하십시오.
 
@@ -206,6 +206,17 @@
 - 결과(20개 × 5도구 × 3회): Nabitab 100%·9.8초·$0.0018, ego 95%·20.7초·$0.0035, Aside 93.3%·13.3초·$0.0020, playwright-cli·agent-browser 75%.
 - 로그인 작업의 정답은 저장소 밖 `~/.nabitab/agentbench-expected.json`에 있습니다. 커밋하지 않습니다.
 - 만들면서 알게 된 점: `--bare`는 API 키가 필요해 쓰지 않고 `--setting-sources project --strict-mcp-config`로 격리했습니다. 시험 사이트 모듈은 `process.argv[1]`이 없을 때도 import되도록 진입점을 확인합니다.
+
+### 툴바 팝업·설정 페이지·원클릭 에이전트 연결 (v0.17.0, 2026-12-15)
+
+- 화면: `ui/`(React 19, Vite 8)를 `npm run build`하면 `extension/ui/`에 팝업(`popup.html`)과 설정 페이지(`options.html`)가 생깁니다. 빌드 결과도 커밋합니다(압축해제 확장이 그 폴더를 읽기 때문). 디자인은 사용자가 고른 시안 A(유리 모노)이고, 글꼴은 Pretendard(본문)와 Bitcount Single(숫자), React Bits의 Counter·DecryptedText·SpotlightCard·GradientASCII를 씁니다. 라이선스(MIT + Commons Clause, 제품 안 사용 허용·컴포넌트 재판매 금지)는 `ui/src/reactbits/LICENSE.md`에 있습니다.
+- 원클릭 연결: `src/agents.rs`. 확장이 `{hostReq, op, agent}`를 보내면 호스트가 `{hostRes, ok, result}`로 답합니다. 설정 파일은 `.nabitab.bak`으로 백업한 뒤 고치고, 파싱하지 못하면(주석 JSON) 건드리지 않습니다. 스토어판 Claude Desktop은 `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude`를 씁니다. 자식 프로세스는 `CREATE_NO_WINDOW`로 실행합니다. 가짜 홈 폴더(USERPROFILE·APPDATA 바꿔치기)로 Codex TOML·Gemini JSON 연결·해제, 주석 JSON 거부를 확인했습니다. 실제 PC에서는 Claude Code만 연결된 상태로 두었습니다.
+- 설정(`chrome.storage.local`의 `settings`): 승인(off·sns·all, 기본 sns), 손대지 못할 사이트, 가장자리 빛, 상태 표시 위치, 새 창 위치(auto·minimized), 쉬는 공간 자동 닫기(`chrome.alarms`), 알림(`chrome.notifications`), 동작 기록(`actionLog`, 1,000개), 언어. 권한 `alarms`·`notifications`를 더했습니다.
+- 승인: `clickTarget`이 요소를 찾은 뒤 이름이 위험 단어(보내기·게시·제출·결제·삭제·팔로우·좋아요, send·post·submit·pay·delete·follow·like 등)에 맞으면 에이전트 창과 팝업에 허용·거부를 띄웁니다. 호스트가 응답을 35초까지만 기다리므로 25초 뒤에는 실패를 돌려주고, 그 뒤 허용하면 같은 탭의 같은 요소 클릭을 2분간 통과시킵니다. 한 공간에 승인은 하나만 기다립니다. 좌표 클릭·키 입력(Enter)은 승인 대상이 아닙니다.
+- 에이전트가 설정을 끄지 못하도록 확장 자신의 페이지(`chrome-extension://<ID>/`)는 모든 명령에서 막고, 화면용 API는 `ui/` 페이지에서 온 메시지만 받습니다.
+- 버그 수정: CLI 인자에 `chrome-extension://` 주소가 있으면 호스트 모드로 들어가던 문제(첫 인자만 보도록 수정).
+- 검증: 실제 크롬에서 설정 페이지·팝업 표시(실제 에이전트 상태), 사이트 차단(open 거부·해제), 승인 거부·허용·시간 초과 뒤 허용(팝업에서)·겹친 승인 거부, 에이전트의 설정 페이지 접근 거부, 오버레이 한국어 표시를 확인했습니다. 스모크 두 종 모두 통과. 시험 창의 화면 배율이 75%여서 스크린샷 좌표를 CSS 좌표로 바꾸려면 devicePixelRatio로 나눠야 했습니다.
+- 확인하지 못한 것: Windows 알림이 실제로 뜨는지, 자동 닫기 알람, 최소화 배치, 사용자의 손 클릭으로 승인 버튼 누르기, 명령 단위·에이전트 벤치마크 재측정.
 
 ### Tabhand에서 Nabitab으로 이름 변경 (v0.16.0, 2026-12-15)
 

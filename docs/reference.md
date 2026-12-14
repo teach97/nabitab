@@ -212,6 +212,21 @@ Results compared with Playwright CLI, agent-browser, ego lite, and Aside in the 
 
 To rerun the command-level benchmark: `node bench/run.mjs [nabitab] [playwright] [agent-browser] [ego] [aside]` (`BENCH_DEBUG=1` prints the time of each command).
 
+## Popup and settings
+
+Click the Nabitab icon in the Chrome toolbar for the popup: how many workspaces are working right now, pending approvals (Allow or Deny), each workspace with Stop, Resume, and Close (click a row to bring its window forward), and **Stop all**. **Settings** opens a full page with these sections:
+
+| Section | What you can set |
+|---|---|
+| Agents | One-click connect and disconnect for Claude Code, Claude Desktop (including the Microsoft Store version), Codex CLI, Cursor, VS Code, Gemini CLI, and Windsurf. The host edits the agent's MCP config (JSON or Codex TOML) after copying it to `<file>.nabitab.bak`, and refuses to touch a file it can't parse (such as JSON with comments). Claude Code uses `claude mcp add/remove` and also gets the skill. CLI: `nabitab agents`, `nabitab connect <id>`, `nabitab disconnect <id>`. |
+| Safety | **Approval** (off, social sites, all sites): before the agent clicks a button whose name looks like Send, Post, Submit, Pay, Buy, Delete, Follow, or Like (in English or Korean), the agent window shows Allow and Deny and the command waits up to 25 seconds. If nobody answers, the command fails and tells the agent to ask you; if you allow later, the same click passes for 2 minutes. Only one approval can wait per workspace. **Blocked sites**: the agent can't open, read, or act on these domains (subdomains included). **Pacing**: the same rules as `pace`. |
+| Window | Glow on or off, status bar at the top or bottom, new agent windows on another monitor or minimized, and closing idle workspaces after 10, 30, or 60 minutes. |
+| Notifications | Windows notifications for CAPTCHA or sign-in screens and for approval requests. Clicking one brings the agent window forward. |
+| Activity | The last 1,000 agent actions (time, workspace, command, site, result), stored only in the extension. Typed text and code are stored as their length. Export as JSON or clear. |
+| General | Language (English, Korean, Japanese, Chinese, or the browser language). |
+
+Agents can't open or operate the popup or the settings page, so they can't change these settings themselves. The pages are built from `ui/` with React and Vite (`cd ui; npm install; npm run build` writes `extension/ui/`), and use Pretendard, Bitcount Single, and a few React Bits components (license in `ui/src/reactbits/LICENSE.md`).
+
 ## Agent skill
 
 [skills/nabitab/SKILL.md](../skills/nabitab/SKILL.md) tells a Claude Code agent when to use Nabitab (tasks that need your Chrome logins) and the rules for user control, writing on social sites, and debugging tools. An installed ego-browser skill says to prefer ego for browsing, so this skill is what makes the agent pick Nabitab for logged-in tasks. Install:

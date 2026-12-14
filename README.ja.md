@@ -55,16 +55,13 @@ Windows 10 または 11、Google Chrome、Rust(ソースからビルドする場
 
 ### 2. エージェントをつなぐ
 
-同じ実行ファイルを stdio の MCP サーバーとして実行します。Claude Code では次のように登録します。
+Chrome ツールバーの Nabitab アイコンを押し、**設定 → エージェント** で使っているエージェントの **接続** を押します。そのエージェントの設定に MCP サーバーが登録され(元の設定は `.nabitab.bak` にバックアップ)、Claude Code には [エージェント用スキル](skills/nabitab/SKILL.md) も入ります。対応: Claude Code、Claude Desktop、Codex CLI、Cursor、VS Code、Gemini CLI、Windsurf。接続後はエージェントを再起動してください。
+
+コマンドラインからも接続できます。
 
 ```powershell
-claude mcp add --scope user nabitab -- C:\Users\<ユーザー>\.nabitab\nabitab.exe mcp
-```
-
-続けてエージェント用スキルを入れます。[skills/nabitab/SKILL.md](skills/nabitab/SKILL.md) は、エージェントに Nabitab を使う場面(Chrome のログインが必要な作業)と、あなたに制御を渡すルール、SNS への書き込み操作のルールを伝えます。
-
-```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"
+nabitab agents                 # エージェント一覧と接続状態
+nabitab connect claude-code    # または claude-desktop, codex, cursor, vscode, gemini, windsurf
 ```
 
 ### 3. 最初のタスクを試す
@@ -97,12 +94,14 @@ nabitab handoff                     # ウィンドウを前面に出してあな
 | **Chrome のログインをそのまま** | Chrome プロファイルをそのままリアルタイムで使います。Chrome で Instagram、X、Gmail にログインしていれば、エージェントもログイン済みで、状態は常に一致します。 |
 | **ボット対策を通過** | `Runtime.enable` を使わずに実際の Chrome で動きます。テストしたボット対策サイト 5 件をすべて通過し、bot.sannysoft.com での検出は 0 件でした。 |
 | **小さなスナップショット、少ないトークン** | Reddit のスレッドで 1,147 文字です(ego lite は 5,573 文字、Aside は 14,038 文字)。 |
-| **フォーカスを奪わない** | 別ウィンドウでフォーカスを奪わずに作業し、エージェントのタブはミュートされます。エージェントのウィンドウをクリックすると操作を止め、制御をあなたに渡します。 |
+| **フォーカスを奪わない** | 別ウィンドウでフォーカスを奪わずに作業し、エージェントのタブはミュートされます。エージェントのウィンドウは縁の光で示され、**停止** ボタンを押すと制御があなたに移ります。 |
 | **対象指定と自動待機** | 参照(`e12`)、`text=`、`role=button[name="…"]`、`css=`、`>> nth=N` を使えます。クリックと入力は、要素が表示され、有効になり、止まるまで待ちます。開いた Shadow DOM と別オリジンの iframe も扱えます。 |
 | **実際の入力** | クリックとキー入力を CDP から信頼された入力(`isTrusted: true`)として送ります。Lexical、ProseMirror、Draft.js などのリッチエディターにも対応します。 |
 | **組み込みのスクレイピング** | `text` はページをテキストで読み、`extract` は繰り返し項目を JSON で取り出し、`collect` は無限スクロールのフィードを重複なく集め、`net` は XHR と fetch のレスポンスを読みます。 |
 | **CAPTCHA 検出** | ページ移動の後に reCAPTCHA、hCaptcha、Cloudflare、DataDome、PerimeterX、Arkose の画面を知らせ、あなたに渡すよう案内します。解いたり回避したりはしません。 |
 | **アカウント保護** | Instagram、X、Facebook、Threads では、書き込み操作の間に 1〜3 秒の間隔を自動で入れます。 |
+| **承認とアクセス禁止** | SNS で(選べばすべてのサイトで)送信、投稿、決済、削除、フォロー、いいね などのボタンを押す前に、エージェントウィンドウで許可・拒否を確認します。禁止したサイトは開く・読む・操作のすべてができません。 |
+| **ツールバーのポップアップと設定** | 各ワークスペースの状態の確認、一括停止、エージェント接続、操作履歴の確認ができます。英語、韓国語、日本語、中国語に対応します。 |
 | **複数のエージェントを同時に** | MCP サーバーのプロセスごと、または `--space` ごとに専用ウィンドウができるため、エージェントのセッション同士が互いのタブに触れません。複数の Chrome プロファイルに対応し、複数が接続されているときは推測せず指定を求めます。 |
 
 ほかに、フォームとファイル(`select`、`upload`、`drag`、`hover`、`dblclick`、ダウンロード、JavaScript ダイアログ)、コンソールとエラーのログ、PDF 保存、要素のスクリーンショット、コマンド履歴、生の CDP にも対応します。詳しい説明(英語)は [docs/reference.md](docs/reference.md) にあります。

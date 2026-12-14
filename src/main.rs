@@ -5,6 +5,7 @@
 //! - `nabitab mcp`로 실행하면 stdio MCP 서버로 동작합니다(src/mcp.rs).
 //! - 그 밖의 경우에는 CLI로 동작하여 호스트에 명령을 보내고 결과를 출력합니다.
 
+mod agents;
 mod mcp;
 
 use base64::Engine;
@@ -70,6 +71,9 @@ Nabitab: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   reload [--fresh]        확장 프로그램 다시 불러오기 (--fresh: 작업 공간 정보를 넘기지 않고 탭 그룹 이름으로 다시 찾기)
   mcp                     stdio MCP 서버로 실행
   install                 네이티브 호스트 등록 (최초 1회)
+  agents                  에이전트 목록과 연결 상태 (Claude Code, Claude Desktop, Codex, Cursor, VS Code, Gemini CLI, Windsurf)
+  connect <에이전트>      에이전트에 Nabitab MCP 서버 등록 (설정 파일은 .nabitab.bak으로 백업, Claude Code는 스킬도 설치)
+  disconnect <에이전트>   등록 해제
 
 대상: 참조(e12) · 좌표(x,y) · text=문구(부분 일치) · text=\"문구\"(정확히 일치)
       · role=button[name=\"이름\"] · role=button[name*=\"이름 일부\"] · css=선택자
@@ -102,7 +106,8 @@ static PROFILE: OnceLock<String> = OnceLock::new();
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a.starts_with("chrome-extension://")) {
+    // 크롬은 확장 출처를 첫 인자로 넘깁니다. CLI 인자 중간의 확장 주소(open chrome-extension://...)는 호스트 실행이 아닙니다.
+    if args.first().is_some_and(|a| a.starts_with("chrome-extension://")) {
         run_host();
         return;
     }
@@ -142,6 +147,7 @@ fn run_host() {
 
     // 확장 → 호스트: 응답을 기다리는 CLI 요청에 전달합니다. 크롬이 연결을 끊으면 종료합니다.
     let reader_pending = pending.clone();
+    let host_out = out.clone();
     std::thread::spawn(move || {
         let mut stdin = io::stdin().lock();
         loop {
@@ -162,6 +168,25 @@ fn run_host() {
                 if std::fs::write(&path, s.to_string()).is_ok() {
                     *reader_file.lock().unwrap() = Some(path);
                 }
+                continue;
+            }
+            // 확장이 호스트에게 직접 묻는 요청(에이전트 연결 등)입니다. 파일 작업과 외부 명령이 있으므로 따로 처리합니다.
+            if let Some(req) = msg["hostReq"].as_u64() {
+                let out = host_out.clone();
+                std::thread::spawn(move || {
+                    let agent = msg["agent"].as_str().unwrap_or_default();
+                    let r = match msg["op"].as_str() {
+                        Some("agents") => Ok(agents::list()),
+                        Some("connect") => agents::connect(agent).map(Value::from),
+                        Some("disconnect") => agents::disconnect(agent).map(Value::from),
+                        _ => Err("모르는 요청입니다.".to_string()),
+                    };
+                    let reply = match r {
+                        Ok(v) => json!({ "hostRes": req, "ok": true, "result": v }),
+                        Err(e) => json!({ "hostRes": req, "ok": false, "error": e }),
+                    };
+                    let _ = write_native(&out, &reply);
+                });
                 continue;
             }
             if let Some(tx) = msg["id"].as_u64().and_then(|id| reader_pending.lock().unwrap().remove(&id)) {
@@ -249,6 +274,19 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
             return Ok(());
         }
         "install" => return install(),
+        "agents" => {
+            for a in agents::list().as_array().unwrap() {
+                let state = if a["connected"] == true { "연결됨" } else if a["installed"] == true { "연결 가능" } else { "설치 안 됨" };
+                println!("{:<15} {:<15} {state}", a["id"].as_str().unwrap(), a["name"].as_str().unwrap());
+            }
+            return Ok(());
+        }
+        "connect" | "disconnect" => {
+            let id = pos.get(1).ok_or("에이전트 ID가 필요합니다. 목록은 nabitab agents로 봅니다.")?;
+            let msg = if cmd == "connect" { agents::connect(id)? } else { agents::disconnect(id)? };
+            println!("{msg}");
+            return Ok(());
+        }
         "history" => return show_history(&opts),
         "profiles" if pos.len() == 1 => return list_profiles(),
         "mcp" => {

@@ -1,0 +1,255 @@
+//! 에이전트 원클릭 연결: 설치된 에이전트를 찾고, 그 에이전트의 설정에 Nabitab MCP 서버를 등록하거나 지웁니다.
+//!
+//! - 설정 파일을 고치기 전에는 같은 폴더에 `<파일 이름>.nabitab.bak`으로 백업을 남깁니다.
+//! - 파일을 읽지 못하면(주석이 든 JSON 등) 건드리지 않고 오류를 돌려줍니다.
+//! - Claude Code는 설정을 직접 고치지 않고 `claude mcp` 명령을 쓰며, 스킬도 함께 설치합니다.
+
+use serde_json::{json, Map, Value};
+use std::path::{Path, PathBuf};
+use std::os::windows::process::CommandExt;
+use std::process::Command;
+
+/// 호스트는 창 없이 실행되므로, 자식 프로세스가 콘솔 창을 띄우지 않게 합니다.
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+const SERVER: &str = "nabitab";
+const SKILL: &str = include_str!("../skills/nabitab/SKILL.md");
+
+enum Kind {
+    /// JSON 파일의 `key` 객체 아래에 서버를 둡니다. `typed`면 `"type": "stdio"`를 함께 씁니다(VS Code).
+    Json { key: &'static str, typed: bool },
+    /// Codex의 config.toml에 `[mcp_servers.nabitab]` 표를 둡니다.
+    Toml,
+    /// `claude mcp add/remove`를 씁니다.
+    ClaudeCode,
+}
+
+struct Agent {
+    id: &'static str,
+    name: &'static str,
+    kind: Kind,
+    /// 설정 파일 경로입니다. 이 파일의 폴더가 있으면 설치된 것으로 봅니다.
+    path: PathBuf,
+}
+
+fn home() -> PathBuf {
+    PathBuf::from(std::env::var("USERPROFILE").unwrap_or_default())
+}
+
+fn appdata() -> PathBuf {
+    PathBuf::from(std::env::var("APPDATA").unwrap_or_default())
+}
+
+/// 스토어(MSIX)판 Claude Desktop은 AppData를 패키지 폴더로 옮겨 읽으므로 그 경로를 먼저 찾습니다.
+fn claude_desktop_dir() -> PathBuf {
+    let packages = PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default()).join("Packages");
+    if let Ok(entries) = std::fs::read_dir(&packages) {
+        for e in entries.flatten() {
+            if e.file_name().to_string_lossy().starts_with("Claude_") {
+                return e.path().join(r"LocalCache\Roaming\Claude");
+            }
+        }
+    }
+    appdata().join("Claude")
+}
+
+fn agents() -> Vec<Agent> {
+    let h = home();
+    vec![
+        Agent { id: "claude-code", name: "Claude Code", kind: Kind::ClaudeCode, path: h.join(".claude.json") },
+        Agent { id: "claude-desktop", name: "Claude Desktop", kind: Kind::Json { key: "mcpServers", typed: false }, path: claude_desktop_dir().join("claude_desktop_config.json") },
+        Agent { id: "codex", name: "Codex CLI", kind: Kind::Toml, path: h.join(r".codex\config.toml") },
+        Agent { id: "cursor", name: "Cursor", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".cursor\mcp.json") },
+        Agent { id: "vscode", name: "VS Code", kind: Kind::Json { key: "servers", typed: true }, path: appdata().join(r"Code\User\mcp.json") },
+        Agent { id: "gemini", name: "Gemini CLI", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".gemini\settings.json") },
+        Agent { id: "windsurf", name: "Windsurf", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".codeium\windsurf\mcp_config.json") },
+    ]
+}
+
+fn exe_path() -> String {
+    crate::state_dir().join("nabitab.exe").to_string_lossy().into_owned()
+}
+
+fn installed(a: &Agent) -> bool {
+    match a.kind {
+        Kind::ClaudeCode => a.path.exists() || claude_cli().is_some(),
+        _ => a.path.parent().is_some_and(Path::exists),
+    }
+}
+
+fn read_json(path: &Path) -> Result<Value, String> {
+    match std::fs::read_to_string(path) {
+        Ok(s) if s.trim().is_empty() => Ok(json!({})),
+        Ok(s) => serde_json::from_str(&s).map_err(|e| format!("{}을(를) 읽지 못해 건드리지 않았습니다: {e}", path.display())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(json!({})),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+fn backup(path: &Path) -> Result<(), String> {
+    if path.exists() {
+        let mut name = path.file_name().unwrap().to_os_string();
+        name.push(".nabitab.bak");
+        std::fs::copy(path, path.with_file_name(name)).map_err(|e| format!("백업하지 못해 건드리지 않았습니다: {e}"))?;
+    }
+    Ok(())
+}
+
+fn write(path: &Path, body: &str) -> Result<(), String> {
+    backup(path)?;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(path, body).map_err(|e| e.to_string())
+}
+
+// ---------------- Codex (TOML) ----------------
+
+/// `[mcp_servers.nabitab]`과 그 하위 표(`[mcp_servers.nabitab.env]` 등)의 줄 범위를 찾습니다.
+fn toml_block(text: &str) -> Option<(usize, usize)> {
+    let lines: Vec<&str> = text.lines().collect();
+    let head = format!("[mcp_servers.{SERVER}]");
+    let sub = format!("[mcp_servers.{SERVER}.");
+    let start = lines.iter().position(|l| l.trim() == head)?;
+    let mut end = start + 1;
+    while end < lines.len() {
+        let t = lines[end].trim();
+        if t.starts_with('[') && !t.starts_with(&sub) {
+            break;
+        }
+        end += 1;
+    }
+    Some((start, end))
+}
+
+fn toml_without_block(text: &str) -> String {
+    match toml_block(text) {
+        Some((s, e)) => {
+            let lines: Vec<&str> = text.lines().collect();
+            let mut out: Vec<&str> = lines[..s].to_vec();
+            while out.last().is_some_and(|l| l.trim().is_empty()) {
+                out.pop();
+            }
+            out.extend(&lines[e..]);
+            out.join("\n") + "\n"
+        }
+        None => text.to_string(),
+    }
+}
+
+// ---------------- Claude Code ----------------
+
+fn claude_cli() -> Option<PathBuf> {
+    let local = home().join(r".local\bin\claude.exe");
+    if local.exists() {
+        return Some(local);
+    }
+    let out = Command::new("where").arg("claude").creation_flags(CREATE_NO_WINDOW).output().ok()?;
+    let first = String::from_utf8_lossy(&out.stdout).lines().next()?.trim().to_string();
+    (!first.is_empty()).then(|| PathBuf::from(first))
+}
+
+fn claude(args: &[&str]) -> Result<(), String> {
+    let cli = claude_cli().ok_or("claude 명령을 찾지 못했습니다.")?;
+    let out = Command::new(cli).args(args).creation_flags(CREATE_NO_WINDOW).output().map_err(|e| e.to_string())?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}
+
+fn skill_dir() -> PathBuf {
+    home().join(r".claude\skills").join(SERVER)
+}
+
+// ---------------- 공통 ----------------
+
+fn connected(a: &Agent) -> bool {
+    match a.kind {
+        Kind::Json { key, .. } => read_json(&a.path).is_ok_and(|v| v[key][SERVER].is_object()),
+        Kind::ClaudeCode => read_json(&a.path).is_ok_and(|v| v["mcpServers"][SERVER].is_object()),
+        Kind::Toml => std::fs::read_to_string(&a.path).is_ok_and(|t| toml_block(&t).is_some()),
+    }
+}
+
+fn find(id: &str) -> Result<Agent, String> {
+    agents().into_iter().find(|a| a.id == id).ok_or_else(|| format!("모르는 에이전트입니다: {id}"))
+}
+
+/// 에이전트 목록과 상태(설치 여부, 연결 여부)를 돌려줍니다.
+pub fn list() -> Value {
+    Value::Array(
+        agents()
+            .iter()
+            .map(|a| json!({ "id": a.id, "name": a.name, "installed": installed(a), "connected": connected(a), "config": a.path }))
+            .collect(),
+    )
+}
+
+pub fn connect(id: &str) -> Result<String, String> {
+    let a = find(id)?;
+    if !installed(&a) {
+        return Err(format!("{}이(가) 설치되어 있지 않습니다.", a.name));
+    }
+    let exe = exe_path();
+    match a.kind {
+        Kind::ClaudeCode => {
+            let _ = claude(&["mcp", "remove", SERVER, "-s", "user"]);
+            claude(&["mcp", "add", SERVER, "-s", "user", "--", &exe, "mcp"])?;
+            std::fs::create_dir_all(skill_dir()).map_err(|e| e.to_string())?;
+            std::fs::write(skill_dir().join("SKILL.md"), SKILL).map_err(|e| e.to_string())?;
+        }
+        Kind::Json { key, typed } => {
+            let mut v = read_json(&a.path)?;
+            if !v.is_object() {
+                return Err(format!("{}의 형식이 예상과 달라 건드리지 않았습니다.", a.path.display()));
+            }
+            let mut server = Map::new();
+            if typed {
+                server.insert("type".into(), json!("stdio"));
+            }
+            server.insert("command".into(), json!(exe));
+            server.insert("args".into(), json!(["mcp"]));
+            let servers = v.as_object_mut().unwrap().entry(key).or_insert_with(|| json!({}));
+            servers.as_object_mut().ok_or("서버 목록의 형식이 예상과 다릅니다.")?.insert(SERVER.into(), Value::Object(server));
+            write(&a.path, &(serde_json::to_string_pretty(&v).unwrap() + "\n"))?;
+        }
+        Kind::Toml => {
+            let text = std::fs::read_to_string(&a.path).unwrap_or_default();
+            let mut body = toml_without_block(&text);
+            if !body.is_empty() && !body.ends_with("\n\n") {
+                body.push('\n');
+            }
+            body.push_str(&format!("[mcp_servers.{SERVER}]\ncommand = '{exe}'\nargs = [\"mcp\"]\n"));
+            write(&a.path, body.trim_start())?;
+        }
+    }
+    Ok(format!("{}에 연결했습니다. 열려 있는 {}은(는) 다시 시작해야 적용됩니다.", a.name, a.name))
+}
+
+pub fn disconnect(id: &str) -> Result<String, String> {
+    let a = find(id)?;
+    match a.kind {
+        Kind::ClaudeCode => {
+            claude(&["mcp", "remove", SERVER, "-s", "user"])?;
+            let _ = std::fs::remove_dir_all(skill_dir());
+        }
+        Kind::Json { key, .. } => {
+            let mut v = read_json(&a.path)?;
+            if v[key][SERVER].is_null() {
+                return Ok(format!("{}에는 연결되어 있지 않습니다.", a.name));
+            }
+            v[key].as_object_mut().unwrap().remove(SERVER);
+            write(&a.path, &(serde_json::to_string_pretty(&v).unwrap() + "\n"))?;
+        }
+        Kind::Toml => {
+            let text = std::fs::read_to_string(&a.path).map_err(|e| e.to_string())?;
+            if toml_block(&text).is_none() {
+                return Ok(format!("{}에는 연결되어 있지 않습니다.", a.name));
+            }
+            write(&a.path, &toml_without_block(&text))?;
+        }
+    }
+    Ok(format!("{} 연결을 해제했습니다.", a.name))
+}

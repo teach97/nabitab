@@ -1,11 +1,11 @@
 [package]
 name = "nabitab"
-version = "0.16.0"
+version = "0.17.0"
 edition = "2021"
 description = "에이전트가 사용자의 실제 크롬 프로필로 브라우저를 조작하게 하는 네이티브 호스트와 CLI"
 
 [dependencies]
-serde_json = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"
 getrandom = "0.2"
 

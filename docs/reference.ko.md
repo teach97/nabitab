@@ -210,6 +210,21 @@ Playwright CLI, agent-browser, ego lite, Aside와 같은 시나리오로 비교�
 
 명령 단위 측정을 다시 실행하려면 `node bench/run.mjs [nabitab] [playwright] [agent-browser] [ego] [aside]`를 씁니다(`BENCH_DEBUG=1`이면 명령마다 걸린 시간을 출력).
 
+## 팝업과 설정
+
+크롬 툴바의 Nabitab 아이콘을 누르면 팝업이 열립니다. 지금 작업 중인 공간 수, 기다리는 승인(허용·거부), 작업 공간마다 정지·재개·닫기(줄을 누르면 그 창을 앞으로 가져옴), **전체 정지**가 있습니다. **설정**을 누르면 다음 메뉴가 있는 설정 페이지가 열립니다.
+
+| 메뉴 | 설정할 수 있는 것 |
+|---|---|
+| 에이전트 | Claude Code, Claude Desktop(스토어판 포함), Codex CLI, Cursor, VS Code, Gemini CLI, Windsurf에 원클릭 연결·해제. 호스트가 에이전트의 MCP 설정(JSON 또는 Codex TOML)을 `<파일>.nabitab.bak`으로 복사한 뒤 고치며, 읽지 못하는 파일(주석이 든 JSON 등)은 건드리지 않습니다. Claude Code는 `claude mcp add/remove`를 쓰고 스킬도 설치합니다. CLI: `nabitab agents`, `nabitab connect <ID>`, `nabitab disconnect <ID>`. |
+| 안전 | **승인**(끔, SNS에서만, 모든 사이트): 에이전트가 보내기, 게시, 제출, 결제, 구매, 삭제, 팔로우, 좋아요 같은 이름의 버튼(영어·한국어)을 누르기 전에 에이전트 창에 허용·거부를 띄우고 25초까지 기다립니다. 답이 없으면 명령은 실패하며 사용자에게 물으라고 알리고, 나중에 허용하면 같은 클릭이 2분 동안 통과합니다. 작업 공간마다 승인은 하나만 기다립니다. **손대지 못할 사이트**: 이 도메인(하위 도메인 포함)은 열기, 읽기, 조작 모두 막습니다. **동작 간격**: `pace`와 같은 규칙입니다. |
+| 창 | 가장자리 빛 켜기·끄기, 상태 표시 위·아래, 새 에이전트 창을 다른 모니터 또는 최소화로 열기, 쉬는 작업 공간을 10·30·60분 뒤 닫기. |
+| 알림 | CAPTCHA·로그인 화면과 승인 요청을 Windows 알림으로 띄웁니다. 알림을 누르면 에이전트 창이 앞으로 옵니다. |
+| 기록 | 에이전트 동작 최근 1,000개(시각, 공간, 명령, 사이트, 결과)를 확장 안에만 남깁니다. 입력한 글자와 코드는 길이만 남깁니다. JSON 내보내기와 지우기를 할 수 있습니다. |
+| 일반 | 언어(영어, 한국어, 일본어, 중국어, 브라우저 언어). |
+
+에이전트는 팝업과 설정 페이지를 열거나 조작할 수 없으므로 이 설정을 스스로 바꾸지 못합니다. 화면은 `ui/`에서 React와 Vite로 빌드하며(`cd ui; npm install; npm run build`가 `extension/ui/`를 씁니다), Pretendard, Bitcount Single 글꼴과 React Bits 컴포넌트 몇 개(라이선스는 `ui/src/reactbits/LICENSE.md`)를 씁니다.
+
 ## 에이전트용 스킬
 
 [skills/nabitab/SKILL.md](../skills/nabitab/SKILL.md)는 Claude Code 에이전트에게 언제 Nabitab을 쓰는지(사용자 크롬의 로그인이 필요한 작업)와 사용자 제어·SNS 쓰기 동작·디버깅 기능의 규칙을 알려 줍니다. 설치된 ego-browser 스킬이 "브라우저는 ego를 우선"이라고 안내하므로, 이 스킬이 있어야 로그인이 필요한 작업에서 Nabitab을 고릅니다. 설치:

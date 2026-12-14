@@ -27,6 +27,8 @@ Nabitab drives the user's real Chrome profile, logins included, in a dedicated a
 |---|---|
 | Login page, CAPTCHA, or 2FA, including a result that contains `⚠ 인증 화면` | Do not type into it or bypass it. Run `handoff`, tell the user what to do, and stop. |
 | A tool returns `사용자가 쓰는 중입니다` ("the user is using it") | The user pressed Stop in the agent window, or the agent handed it off. Do not retry or wait. Read tools (`snapshot`, `text`, `extract`, `screenshot`) still work. If you need to act, ask the user whether they are done. |
+| A click fails because user approval is needed (approval waited 25 s) | Tell the user which button needs approval and ask them to press Allow in the agent window or the Nabitab popup. After they say they did, retry the same click once. |
+| A tool says the user denied the action, or the site is blocked in settings | Do not retry or work around it. Tell the user and ask what to do. |
 | The user says they are done | Only then run `reclaim`, and start again from `snapshot`. Never `reclaim` just to clean up. |
 
 ## Writing on social sites

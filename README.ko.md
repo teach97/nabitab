@@ -55,16 +55,13 @@ Windows 10 또는 11, Google Chrome, Rust(소스에서 빌드할 때)가 필요�
 
 ### 2. 에이전트 연결
 
-같은 실행 파일을 stdio MCP 서버로 실행합니다. Claude Code에는 이렇게 등록합니다.
+크롬 툴바의 Nabitab 아이콘을 누르고 **설정 → 에이전트**에서 쓰는 에이전트의 **연결**을 누릅니다. 그 에이전트의 설정에 MCP 서버가 등록되고(기존 설정은 `.nabitab.bak`으로 백업), Claude Code에는 [에이전트 스킬](skills/nabitab/SKILL.md)도 함께 설치됩니다. 지원하는 에이전트는 Claude Code, Claude Desktop, Codex CLI, Cursor, VS Code, Gemini CLI, Windsurf입니다. 연결한 뒤에는 에이전트를 다시 시작합니다.
+
+명령줄에서도 할 수 있습니다.
 
 ```powershell
-claude mcp add --scope user nabitab -- C:\Users\<사용자>\.nabitab\nabitab.exe mcp
-```
-
-이어서 에이전트용 스킬을 넣습니다. [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md)는 에이전트에게 언제 Nabitab을 쓸지(크롬 로그인이 필요한 작업)와, 사용자에게 제어를 넘기는 규칙, SNS 쓰기 동작 규칙을 알려 줍니다.
-
-```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"
+nabitab agents                 # 에이전트 목록과 연결 상태
+nabitab connect claude-code    # 또는 claude-desktop, codex, cursor, vscode, gemini, windsurf
 ```
 
 ### 3. 첫 작업 해 보기
@@ -97,12 +94,14 @@ nabitab handoff                     # 창을 앞으로 가져와 사용자에게
 | **실시간 크롬 로그인** | 크롬 프로필을 실시간으로 그대로 씁니다. 크롬에서 인스타그램, X, Gmail에 로그인되어 있으면 에이전트도 로그인된 상태이고, 항상 일치합니다. |
 | **봇 차단 통과** | `Runtime.enable` 없이 실제 크롬에서 동작합니다. 시험한 봇 차단 사이트 5곳을 모두 통과했고, bot.sannysoft.com 감지 항목은 0건이었습니다. |
 | **작은 스냅샷, 적은 토큰** | Reddit 스레드 기준 1,147자입니다. ego lite는 5,573자, Aside는 14,038자였습니다. |
-| **포커스를 뺏지 않음** | 별도 창에서 포커스를 가져가지 않고 일하며, 에이전트 탭은 음소거됩니다. 사용자가 에이전트 창을 클릭하면 조작을 멈추고 제어를 넘깁니다. |
+| **포커스를 뺏지 않음** | 별도 창에서 포커스를 가져가지 않고 일하며, 에이전트 탭은 음소거됩니다. 에이전트 창은 가장자리 빛으로 표시되고, 창의 **정지** 버튼을 누르면 사용자에게 넘어옵니다. |
 | **대상 지정과 자동 대기** | 참조(`e12`), `text=`, `role=button[name="…"]`, `css=`, `>> nth=N`을 씁니다. 클릭과 입력은 요소가 보이고, 활성 상태이고, 멈출 때까지 기다립니다. 열린 Shadow DOM과 다른 사이트 iframe도 다룹니다. |
 | **실제 입력** | 클릭과 키 입력을 CDP로 신뢰된 입력(`isTrusted: true`)으로 보냅니다. Lexical, ProseMirror, Draft.js 같은 리치 편집기도 됩니다. |
 | **내장 크롤링** | `text`는 페이지를 텍스트로 읽고, `extract`는 반복 항목을 JSON으로 뽑고, `collect`는 무한 스크롤 피드를 중복 없이 모으고, `net`은 XHR·fetch 응답을 읽습니다. |
 | **CAPTCHA 감지** | 페이지 이동 뒤 reCAPTCHA, hCaptcha, Cloudflare, DataDome, PerimeterX, Arkose 화면을 알리고, 사용자에게 넘기라고 안내합니다. 풀거나 우회하지 않습니다. |
 | **계정 보호** | 인스타그램, X, 페이스북, 스레드에서는 쓰기 동작 사이에 1~3초 간격을 자동으로 둡니다. |
+| **승인과 접근 차단** | SNS에서(원하면 모든 사이트에서) 보내기, 게시, 결제, 삭제, 팔로우, 좋아요 같은 버튼을 누르기 전에 에이전트 창에서 허용·거부를 묻습니다. 막아 둔 사이트는 열기, 읽기, 조작 모두 할 수 없습니다. |
+| **툴바 팝업과 설정** | 작업 공간마다 무엇을 하는지 보고, 한 번에 전부 멈추고, 에이전트를 연결하고, 동작 기록을 확인합니다. 영어, 한국어, 일본어, 중국어를 지원합니다. |
 | **여러 에이전트 동시 사용** | MCP 서버 프로세스마다, 또는 `--space`마다 전용 창이 생기므로 에이전트 세션끼리 서로의 탭을 건드리지 않습니다. 크롬 프로필 여러 개를 지원하며, 여러 개가 연결되어 있으면 추측하지 않고 지정을 요구합니다. |
 
 그 밖에 폼과 파일(`select`, `upload`, `drag`, `hover`, `dblclick`, 다운로드, 자바스크립트 대화상자), 콘솔·오류 로그, PDF 저장, 요소 스크린샷, 명령 기록, 원시 CDP를 지원합니다. 자세한 설명은 [docs/reference.ko.md](docs/reference.ko.md)에 있습니다.

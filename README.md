@@ -55,16 +55,13 @@ You need Windows 10 or 11, Google Chrome, and Rust (to build from source).
 
 ### 2. Connect your agent
 
-Run the same executable as an MCP server over stdio. For Claude Code:
+Click the Nabitab icon in the Chrome toolbar, open **Settings → Agents**, and click **Connect** next to your agent. Nabitab registers its MCP server in that agent's config (backed up as `.nabitab.bak`), and for Claude Code it also installs the [agent skill](skills/nabitab/SKILL.md). Supported: Claude Code, Claude Desktop, Codex CLI, Cursor, VS Code, Gemini CLI, and Windsurf. Restart the agent afterwards.
+
+From the command line:
 
 ```powershell
-claude mcp add --scope user nabitab -- C:\Users\<you>\.nabitab\nabitab.exe mcp
-```
-
-Then add the agent skill. [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md) tells the agent when to use Nabitab (tasks that need your Chrome logins), and the rules for handing control back to you and for writing on social sites.
-
-```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"
+nabitab agents                 # list agents and their status
+nabitab connect claude-code    # or claude-desktop, codex, cursor, vscode, gemini, windsurf
 ```
 
 ### 3. Try your first task
@@ -97,12 +94,14 @@ Run `nabitab help` for every command.
 | **Your live Chrome logins** | Uses your Chrome profile as it is, in real time. If you are signed in to Instagram, X, or Gmail in Chrome, the agent is too, and it stays in sync. |
 | **Gets past bot walls** | Runs in real Chrome without `Runtime.enable`. Passed all 5 bot-protected sites in our tests, with 0 flags on bot.sannysoft.com. |
 | **Small snapshots, fewer tokens** | 1,147 characters for a Reddit thread, versus 5,573 (ego lite) and 14,038 (Aside). |
-| **Never steals your focus** | Works in a separate window without taking focus, and agent tabs are muted. Click into the agent's window and it stops acting and hands control to you. |
+| **Never steals your focus** | Works in a separate window without taking focus, and agent tabs are muted. A soft glow marks the agent window; press **Stop** on it to take over. |
 | **Targeting and auto-wait** | Refs (`e12`), `text=`, `role=button[name="…"]`, `css=`, and `>> nth=N`. Clicks and typing wait until the element is visible, enabled, and still. Open Shadow DOM and cross-origin iframes work. |
 | **Real input** | Clicks and keys go through CDP as trusted input (`isTrusted: true`). Rich editors such as Lexical, ProseMirror, and Draft.js work. |
 | **Built-in scraping** | `text` reads a page as text, `extract` pulls repeated items into JSON, `collect` scrolls infinite feeds without duplicates, and `net` reads XHR and fetch responses. |
 | **CAPTCHA detection** | After navigation, reports reCAPTCHA, hCaptcha, Cloudflare, DataDome, PerimeterX, and Arkose screens and tells the agent to hand off to you. It never solves or bypasses them. |
 | **Account protection** | On Instagram, X, Facebook, and Threads, write actions are spaced 1 to 3 seconds apart automatically. |
+| **Approval and blocked sites** | Before the agent clicks Send, Post, Pay, Delete, Follow, or Like on social sites (or on every site, if you choose), the agent window asks you to allow or deny. Sites you block can't be opened, read, or touched. |
+| **Toolbar popup and settings** | See what each workspace is doing, stop everything at once, connect agents, and review the activity log. Available in English, Korean, Japanese, and Chinese. |
 | **Many agents at once** | Each MCP server process, or each `--space`, gets its own window, so agent sessions never touch each other's tabs. Multiple Chrome profiles are supported, and Nabitab refuses to guess when more than one is connected. |
 
 Also: forms and files (`select`, `upload`, `drag`, `hover`, `dblclick`, downloads, JavaScript dialogs), console and error logs, PDF export, element screenshots, a command history, and raw CDP. The full reference is [docs/reference.md](docs/reference.md).

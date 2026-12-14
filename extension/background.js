@@ -17,6 +17,104 @@ function connect() {
 }
 connect();
 
+// ---- 확장 → 호스트 요청(에이전트 원클릭 연결 등) ----
+let hostSeq = 0;
+const hostWaits = new Map();
+function hostRequest(op, agent) {
+  if (!port) return Promise.reject(new Error('Nabitab 호스트가 연결되어 있지 않습니다. nabitab install을 실행했는지 확인하십시오.'));
+  const id = ++hostSeq;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      hostWaits.delete(id);
+      reject(new Error('호스트가 답하지 않습니다. 최신 Nabitab을 설치(nabitab install)한 뒤 확장을 다시 불러오십시오.'));
+    }, 30000);
+    hostWaits.set(id, (m) => {
+      clearTimeout(timer);
+      m.ok ? resolve(m.result) : reject(new Error(m.error));
+    });
+    port.postMessage({ hostReq: id, op, agent });
+  });
+}
+
+// ---- 설정(팝업·설정 페이지에서 바꿉니다) ----
+const DEFAULT_SETTINGS = {
+  blocked: [], // 에이전트가 손대지 못할 사이트(도메인)
+  approval: 'sns', // 보내기·게시·결제 같은 버튼을 누르기 전 승인: off · sns(SNS에서만) · all
+  glow: true, // 에이전트 창 가장자리 빛
+  pillPos: 'bottom', // 상태 표시 위치: bottom · top
+  placement: 'auto', // 새 에이전트 창: auto(다른 모니터 우선) · minimized
+  autoCloseMin: 0, // 명령이 없는 작업 공간을 닫기까지의 분(0: 닫지 않음)
+  notifyChallenge: true, // CAPTCHA·인증 화면 알림
+  notifyApproval: true, // 승인 요청 알림
+  logActions: true, // 동작 기록
+  lang: '', // 화면 언어(빈 값: 브라우저 언어)
+};
+let settingsCache = null;
+async function settings() {
+  if (!settingsCache) settingsCache = { ...DEFAULT_SETTINGS, ...((await chrome.storage.local.get('settings')).settings || {}) };
+  return settingsCache;
+}
+function uiLang(set) {
+  const l = (set.lang || chrome.i18n.getUILanguage() || 'en').slice(0, 2);
+  return ['ko', 'ja', 'zh'].includes(l) ? l : 'en';
+}
+chrome.storage.onChanged.addListener((c, area) => {
+  if (area !== 'local') return;
+  if (c.pace) paceCache = null;
+  if (c.settings) {
+    settingsCache = null;
+    ready.then(() => { for (const name of spaces.keys()) refreshSpaceUi(name); });
+  }
+});
+const hostIn = (host, list) => list.some((h) => host === h || host.endsWith(`.${h}`));
+const hostOf = (url) => { try { return new URL(url).hostname; } catch { return ''; } };
+const OWN_PAGES = 'nabitab-ui';
+async function blockedSite(url) {
+  if (url?.startsWith(chrome.runtime.getURL(''))) return OWN_PAGES;
+  const host = hostOf(url);
+  return host && hostIn(host, (await settings()).blocked) ? host : null;
+}
+
+// ---- 동작 기록(설정 > 기록) ----
+// 입력한 글자와 실행한 코드는 길이만 남깁니다.
+const LOG_MAX = 1000;
+let logBuf = null;
+let logTimer = null;
+async function logAction(msg, reply, ms, url) {
+  if (!(await settings()).logActions || !msg.cmd || ['status', 'spaces', 'tabs'].includes(msg.cmd)) return;
+  const argv = [...(msg.args?.argv || [])];
+  if (['type', 'paste', 'eval'].includes(msg.cmd) && argv.length) argv[argv.length - 1] = `(${String(argv.at(-1)).length}자)`;
+  if (!logBuf) logBuf = (await chrome.storage.local.get('actionLog')).actionLog || [];
+  logBuf.push({ t: Date.now(), space: msg.args?.space || DEFAULT_SPACE, cmd: msg.cmd, argv: argv.map((v) => String(v).slice(0, 120)), site: hostOf(url || ''), ok: reply.ok, ms, error: reply.ok ? undefined : String(reply.error).slice(0, 200) });
+  if (logBuf.length > LOG_MAX) logBuf.splice(0, logBuf.length - LOG_MAX);
+  clearTimeout(logTimer);
+  logTimer = setTimeout(() => chrome.storage.local.set({ actionLog: logBuf }), 1000);
+}
+
+// ---- 알림 ----
+function notify(id, title, message) {
+  chrome.notifications?.create(id, { type: 'basic', iconUrl: 'icons/icon-128.png', title, message, priority: 2 }, () => void chrome.runtime.lastError);
+}
+// 알림을 누르면 그 작업 공간의 창을 앞으로 가져옵니다. 알림 id는 "종류:공간 이름"입니다.
+chrome.notifications?.onClicked.addListener(async (id) => {
+  const name = id.split(':').slice(1).join(':');
+  const s = spaces.get(name);
+  if (s) await chrome.windows.update(s.winId, { focused: true, state: 'normal' }).catch(() => {});
+  chrome.notifications.clear(id);
+});
+
+// ---- 명령이 없는 작업 공간 자동 닫기 ----
+chrome.alarms?.create('autoclose', { periodInMinutes: 1 });
+chrome.alarms?.onAlarm.addListener(async (al) => {
+  if (al.name !== 'autoclose') return;
+  const min = (await settings()).autoCloseMin;
+  if (!min) return;
+  await ready;
+  for (const [name, s] of [...spaces]) {
+    if (!s.busy && !s.userOwned && !s.approval && Date.now() - (s.lastUsed || 0) > min * 60000) await closeSpace(name);
+  }
+});
+
 // 크롬 프로필마다 이 확장이 따로 실행되므로, 프로필을 구분하는 ID를 처음 한 번 만들어 둡니다.
 // 호스트는 hello를 받은 뒤 프로필별 연결 정보 파일을 씁니다.
 async function profileInfo() {
@@ -52,6 +150,8 @@ let lastCommandAt = 0;
 // 동작 간격 제한: SNS 계정 보호를 위해, 규칙에 맞는 사이트에서는 쓰기 동작 사이에 무작위 간격을 둡니다.
 // 사람이 낼 수 없는 연타(특히 batch)를 막는 것이 목적입니다. 규칙은 chrome.storage.local의 pace에 저장합니다.
 // 작업 공간을 사용자가 쓰는 동안에도 쓸 수 있는 명령(읽기와 관리)입니다.
+// 탭을 보지 않는 명령입니다(막은 사이트 확인을 하지 않습니다).
+const NO_TAB = new Set(['status', 'tabs', 'spaces', 'release', 'reclaim', 'handoff', 'reload', 'profile', 'pace', 'downloads', 'log', 'net', 'close', 'use', 'open', 'go']);
 const USER_OK = new Set(['status', 'tabs', 'spaces', 'snap', 'text', 'extract', 'shot', 'downloads', 'net', 'log', 'pdf', 'profile', 'pace', 'release', 'reclaim', 'handoff', 'reload']);
 const PACED = new Set(['click', 'dblclick', 'drag', 'type', 'paste', 'press', 'select', 'upload']);
 const DEFAULT_PACE = { 'instagram.com': [1000, 3000], 'x.com': [1000, 3000], 'facebook.com': [1000, 3000], 'threads.com': [1000, 3000] };
@@ -83,6 +183,12 @@ async function pace(a, scale = 1) {
 }
 
 async function onMessage(msg) {
+  if (msg.hostRes != null) {
+    hostWaits.get(msg.hostRes)?.(msg);
+    hostWaits.delete(msg.hostRes);
+    return;
+  }
+  const started = Date.now();
   let busySpace = null;
   let busyTab = null;
   inflight++;
@@ -108,9 +214,16 @@ async function onMessage(msg) {
       await ensureUi(busyTab, space);
     }
     const args = { ...(msg.args || {}), space, __cmd: msg.cmd };
+    if (spaces.has(space)) spaces.get(space).lastUsed = Date.now();
+    // 설정의 '손대지 못할 사이트'는 이동도, 그 사이트 탭에서의 읽기·조작도 막습니다.
+    const blockedHost = ['open', 'go'].includes(msg.cmd) ? await blockedSite(normalizeUrl(args.argv?.[0] || '')) : !NO_TAB.has(msg.cmd) && spaces.has(space) && (await resolveTab(args).catch(() => null)) != null ? await blockedSite(args.__url) : null;
+    // 에이전트가 Nabitab 설정 화면을 열어 안전 설정을 바꾸지 못하게 합니다.
+    if (blockedHost === OWN_PAGES) throw new Error('Nabitab 팝업·설정 화면은 에이전트가 열거나 조작할 수 없습니다. 설정은 사용자가 직접 바꿔야 합니다.');
+    if (blockedHost) throw new Error(`${blockedHost}는 사용자가 설정에서 에이전트 접근을 막은 사이트입니다. 이 사이트에서는 작업할 수 없습니다.`);
     const paced = PACED.has(msg.cmd) || ((msg.cmd === 'mouse' || msg.cmd === 'key') && args.argv?.[0] === 'down');
     const waited = paced ? await pace(args) : null;
     let result = await raceDialog(fn(args), msg.cmd);
+    msg.__url = args.__url;
     if (waited && typeof result === 'string') result += ` (동작 간격 제한: ${waited.rule}에서 ${(waited.ms / 1000).toFixed(1)}초 기다렸습니다)`;
     const notes = spaces.get(space)?.notes.splice(0) || [];
     if (notes.length && typeof result === 'string') result += `\n${notes.join('\n')}`;
@@ -120,6 +233,7 @@ async function onMessage(msg) {
   }
   if (busySpace && !--busySpace.busy) for (const t of new Set([busyTab, busySpace.currentTab])) if (t != null) pushUi(t, { busy: false });
   port?.postMessage(reply);
+  logAction(msg, reply, Date.now() - started, ['open', 'go'].includes(msg.cmd) ? String(msg.args?.argv?.[0] || '') : msg.__url);
   if (--inflight === 0) idleTimer = setTimeout(detachAll, IDLE_DETACH_MS);
 }
 
@@ -201,7 +315,8 @@ async function noticeUserFocus(id) {
 const UI_SKIP = /^(chrome|edge|about|devtools|chrome-extension|view-source):|^https:\/\/chromewebstore\.google\.com\//;
 function uiState(name) {
   const s = spaces.get(name);
-  return { owned: s?.userOwned || false, busy: !!s?.busy };
+  const set = settingsCache || DEFAULT_SETTINGS;
+  return { owned: s?.userOwned || false, busy: !!s?.busy, approval: s?.approval?.desc || null, glow: set.glow, pillPos: set.pillPos, lang: uiLang(set) };
 }
 // 대화상자가 열린 페이지나 멈춘 페이지는 답하지 않으므로, 표시 때문에 명령이 늦어지지 않게 짧게만 기다립니다.
 const UI_WAIT_MS = 300;
@@ -213,6 +328,7 @@ async function pushUi(tabId, patch) {
 // 탭에 표시가 없으면 넣고 현재 상태를 보냅니다.
 async function ensureUi(tabId, name) {
   if (tabId == null) return;
+  await settings();
   if (await pushUi(tabId, uiState(name))) return;
   if (st(tabId).dialog) return;
   const tab = await chrome.tabs.get(tabId).catch(() => null);
@@ -236,10 +352,100 @@ chrome.runtime.onMessage.addListener((m, sender) => {
     if (!s) return;
     if (m.nabitabUi === 'resume') s.userOwned = false;
     else if (m.nabitabUi === 'stop') s.userOwned = 'stopped';
+    else if (m.nabitabUi === 'allow' || m.nabitabUi === 'deny') return void answerApproval(name, m.nabitabUi === 'allow');
     else return;
     await saveSpaces();
     await refreshSpaceUi(name);
   })();
+});
+
+// ---- 승인(설정 > 안전) ----
+// 보내기·게시·결제처럼 되돌리기 어려운 버튼을 누르기 전에 에이전트 창에 허용·거부를 띄우고 기다립니다.
+// 호스트가 명령 응답을 35초까지 기다리므로 25초만 기다리고, 그 뒤에 사용자가 허용하면 2분 안에 같은 동작을 다시 보낼 때 통과시킵니다.
+const RISKY = /(보내기|전송|제출|게시|공유|올리기|등록|댓글|답글|결제|구매|주문|송금|이체|삭제|탈퇴|팔로우|좋아요|\b(send|post|tweet|reply|publish|share|submit|pay|buy|purchase|order|checkout|transfer|delete|remove|follow|like|retweet|repost)\b)/i;
+const SNS = ['instagram.com', 'x.com', 'twitter.com', 'facebook.com', 'threads.com', 'threads.net', 'linkedin.com', 'tiktok.com', 'youtube.com', 'reddit.com'];
+const APPROVAL_WAIT_MS = 25000;
+const GRANT_MS = 120000;
+const grants = new Map(); // `${tabId}|${desc}` -> 만료 시각
+async function approveAction(tabId, desc) {
+  const set = await settings();
+  if (set.approval === 'off' || !RISKY.test(desc)) return;
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const host = hostOf(tab?.url || '');
+  if (!tab || (set.approval === 'sns' && !hostIn(host, SNS))) return;
+  const key = `${tabId}|${desc}`;
+  if (grants.get(key) > Date.now()) return void grants.delete(key);
+  const name = spaceOfWindow(tab.windowId);
+  const s = name && spaces.get(name);
+  if (!s) return;
+  if (s.approval?.waiting) throw new Error(`이 작업 공간에서 다른 동작(${s.approval.desc})이 사용자 승인을 기다리고 있습니다. 그 결과를 받은 뒤에 다시 시도하십시오.`);
+  const ok = await new Promise((resolve) => {
+    s.approval = { desc, tabId, key, resolve, waiting: true };
+    setTimeout(() => resolve(null), APPROVAL_WAIT_MS);
+    pushUi(tabId, uiState(name));
+    if (set.notifyApproval) notify(`approval:${name}`, 'Nabitab', `${host}: ${desc} — 허용할지 에이전트 창에서 골라 주십시오.`);
+  });
+  if (ok === null) {
+    s.approval.waiting = false; // 표시는 남겨 두고, 나중에 허용하면 다시 시도할 때 통과합니다.
+    throw new Error(`${desc}을(를) 누르기 전에 사용자 승인이 필요한데 25초 안에 답이 없었습니다. 사용자에게 에이전트 창(또는 Nabitab 팝업)에서 허용해 달라고 말한 뒤 같은 동작을 다시 시도하십시오.`);
+  }
+  if (!ok) throw new Error(`사용자가 ${desc}을(를) 누르는 것을 거부했습니다. 사용자에게 확인하기 전에는 다시 시도하지 마십시오.`);
+}
+function answerApproval(name, allow) {
+  const s = spaces.get(name);
+  const ap = s?.approval;
+  if (!ap) return;
+  s.approval = null;
+  chrome.notifications?.clear(`approval:${name}`);
+  if (ap.waiting) ap.resolve(allow);
+  else if (allow) grants.set(ap.key, Date.now() + GRANT_MS);
+  refreshSpaceUi(name);
+}
+
+// ---- 팝업·설정 페이지용 API ----
+// 확장 자신의 화면(ui/)에서 온 요청만 받습니다. 페이지에 넣은 표시(overlay.js)는 이 API를 쓸 수 없습니다.
+async function spaceSummary() {
+  const out = [];
+  for (const [name, s] of spaces) {
+    const tabs = await spaceTabs(name).catch(() => []);
+    const cur = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.active);
+    out.push({ name, tabs: tabs.length, title: cur?.title || '', url: cur?.url || '', busy: !!s.busy, owned: s.userOwned || false, approval: s.approval?.desc || null, lastUsed: s.lastUsed || null });
+  }
+  return out;
+}
+const API = {
+  async state() {
+    const set = await settings();
+    return { connected: !!port, version: chrome.runtime.getManifest().version, profile: await profileInfo(), spaces: await spaceSummary(), settings: set, lang: uiLang(set) };
+  },
+  async stop({ name }) { const s = spaces.get(name); if (s && !s.userOwned) { s.userOwned = 'stopped'; await saveSpaces(); await refreshSpaceUi(name); } },
+  async resume({ name }) { const s = spaces.get(name); if (s) { s.userOwned = false; await saveSpaces(); await refreshSpaceUi(name); } },
+  async stopAll() { for (const name of spaces.keys()) await API.stop({ name }); },
+  async close({ name }) { if (spaces.has(name)) await closeSpace(name); },
+  async focus({ name }) { const s = spaces.get(name); if (s) await chrome.windows.update(s.winId, { focused: true, state: 'normal' }); },
+  async approve({ name, allow }) { answerApproval(name, allow); },
+  agents: () => hostRequest('agents'),
+  connect: ({ agent }) => hostRequest('connect', agent),
+  disconnect: ({ agent }) => hostRequest('disconnect', agent),
+  async getSettings() { return settings(); },
+  async setSettings({ patch }) {
+    const next = { ...(await settings()), ...patch };
+    await chrome.storage.local.set({ settings: next });
+    settingsCache = next;
+    return next;
+  },
+  async getPace() { return paceRules(); },
+  async setPace({ rules }) { await chrome.storage.local.set({ pace: rules }); paceCache = null; return paceRules(); },
+  async resetPace() { await chrome.storage.local.remove('pace'); paceCache = null; return paceRules(); },
+  async getLog() { if (logBuf) return logBuf; return (await chrome.storage.local.get('actionLog')).actionLog || []; },
+  async clearLog() { logBuf = []; await chrome.storage.local.set({ actionLog: [] }); },
+};
+chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (!m?.nabitabApi || sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL('ui/'))) return;
+  const fn = API[m.nabitabApi];
+  if (!fn) return void reply({ ok: false, error: `알 수 없는 요청입니다: ${m.nabitabApi}` });
+  ready.then(() => fn(m.args || {})).then((result) => reply({ ok: true, result }), (e) => reply({ ok: false, error: String(e?.message || e) }));
+  return true;
 });
 
 // ---- 작업 공간 ----
@@ -300,7 +506,7 @@ async function adoptRestored() {
     const hits = wins.filter((w) => !spaceOfWindow(w.id) && sameSig(sigOf(w), sig));
     if (hits.length !== 1) continue;
     const w = hits[0];
-    spaces.set(name, { winId: w.id, currentTab: w.tabs.find((t) => t.active)?.id ?? null, popupWins: [], notes: [], userOwned: false });
+    spaces.set(name, { winId: w.id, currentTab: w.tabs.find((t) => t.active)?.id ?? null, popupWins: [], notes: [], userOwned: false, lastUsed: Date.now() });
     for (const t of w.tabs) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
     changed = true;
   }
@@ -333,7 +539,7 @@ const ready = (async () => {
   const carried = local.reloadSpaces || (local.reloadWinId != null ? { [DEFAULT_SPACE]: { winId: local.reloadWinId } } : {});
   for (const [name, v] of Object.entries({ ...carried, ...saved })) {
     if (!(await chrome.windows.get(v.winId).catch(() => null))) continue;
-    spaces.set(name, { winId: v.winId, currentTab: v.currentTab ?? null, popupWins: v.popupWins || [], notes: [], userOwned: v.userOwned || false });
+    spaces.set(name, { winId: v.winId, currentTab: v.currentTab ?? null, popupWins: v.popupWins || [], notes: [], userOwned: v.userOwned || false, lastUsed: Date.now() });
     // 확장을 다시 불러오면 확장이 건 음소거가 풀리므로 다시 겁니다.
     if (carried[name]) {
       for (const t of await chrome.tabs.query({ windowId: v.winId })) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
@@ -431,11 +637,13 @@ async function createSpaceWindow(name) {
   const wa = display.workArea;
   // 작업 공간이 여러 개면 창이 정확히 겹치지 않도록 조금씩 비켜 엽니다.
   const shift = 40 * (spaces.size % 6);
-  const w = await chrome.windows.create({
-    url: 'about:blank', focused: false, left: wa.left + shift, top: wa.top + shift,
-    width: Math.min(1280, wa.width - shift), height: Math.min(900, wa.height - shift),
-  });
-  spaces.set(name, { winId: w.id, currentTab: null, popupWins: [], notes: [], userOwned: false });
+  const w = (await settings()).placement === 'minimized'
+    ? await chrome.windows.create({ url: 'about:blank', focused: false, state: 'minimized' })
+    : await chrome.windows.create({
+      url: 'about:blank', focused: false, left: wa.left + shift, top: wa.top + shift,
+      width: Math.min(1280, wa.width - shift), height: Math.min(900, wa.height - shift),
+    });
+  spaces.set(name, { winId: w.id, currentTab: null, popupWins: [], notes: [], userOwned: false, lastUsed: Date.now() });
   await saveSpaces();
   await chrome.tabs.update(w.tabs[0].id, { muted: true });
   return w.id;
@@ -549,6 +757,9 @@ async function challengeNote(tabId) {
       return ` Cloudflare 확인 화면이 ${((Date.now() - t0) / 1000).toFixed(1)}초 만에 저절로 넘어갔습니다: [${tab.id}] ${tab.title} — ${tab.url}`;
     }
   }
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const name = tab && spaceOfWindow(tab.windowId);
+  if (name && (await settings()).notifyChallenge) notify(`challenge:${name}`, 'Nabitab', `${hostOf(tab.url)}에 인증 화면(${c.kind})이 있습니다. 에이전트 창에서 직접 처리해 주십시오.`);
   return ` ⚠ 인증 화면(${c.kind})이 있습니다. 풀거나 우회하지 말고 handoff로 사용자에게 넘긴 뒤, 사용자가 끝났다고 하면 reclaim하십시오.`;
 }
 
@@ -1362,6 +1573,7 @@ async function clickTarget(tabId, target, timeout, kind = 'click') {
   const hidden = (st(tabId).hidden = loc.hidden);
   st(tabId).focusFrameKey = loc.frame.key;
   const label = isRef(target) ? target : `${target}(${loc.desc})`;
+  await approveAction(tabId, loc.desc);
   if (hidden) {
     await fallback(loc.frame, tgt(target));
     return `${josa(label, '을/를')} ${verb}했습니다.${HIDDEN_NOTE}` + (await settle());

@@ -55,16 +55,13 @@ Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页�
 
 ### 2. 连接你的智能体
 
-将同一个可执行文件作为 stdio MCP 服务器运行。在 Claude Code 中这样注册:
+点击 Chrome 工具栏中的 Nabitab 图标,打开 **设置 → 代理**,在你使用的智能体旁点击 **连接**。Nabitab 会把 MCP 服务器注册到该智能体的配置中(原配置备份为 `.nabitab.bak`),对 Claude Code 还会安装 [智能体技能](skills/nabitab/SKILL.md)。支持 Claude Code、Claude Desktop、Codex CLI、Cursor、VS Code、Gemini CLI 和 Windsurf。连接后请重启智能体。
+
+也可以在命令行中连接:
 
 ```powershell
-claude mcp add --scope user nabitab -- C:\Users\<用户名>\.nabitab\nabitab.exe mcp
-```
-
-然后添加智能体技能。[skills/nabitab/SKILL.md](skills/nabitab/SKILL.md) 告诉智能体何时使用 Nabitab(需要你的 Chrome 登录状态的任务),以及把控制权交还给你、在社交网站上执行写入操作的规则。
-
-```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"
+nabitab agents                 # 列出智能体及其连接状态
+nabitab connect claude-code    # 或 claude-desktop、codex、cursor、vscode、gemini、windsurf
 ```
 
 ### 3. 试试第一个任务
@@ -97,12 +94,14 @@ nabitab handoff                     # 把窗口带到前台交给你
 | **实时使用你的 Chrome 登录状态** | 直接实时使用你的 Chrome 配置文件。只要你在 Chrome 中登录了 Instagram、X 或 Gmail,智能体也处于登录状态,并始终保持同步。 |
 | **通过机器人防护** | 不使用 `Runtime.enable`,在真实 Chrome 中运行。在我们的测试中通过了全部 5 个有机器人防护的网站,在 bot.sannysoft.com 上被标记 0 次。 |
 | **快照小,省 token** | 一个 Reddit 帖子只需 1,147 个字符,而 ego lite 为 5,573 个,Aside 为 14,038 个。 |
-| **不抢焦点** | 在独立窗口中工作,不会抢走焦点,智能体的标签页会被静音。只要你点击智能体的窗口,它就会停止操作并把控制权交给你。 |
+| **不抢焦点** | 在独立窗口中工作,不会抢走焦点,智能体的标签页会被静音。智能体窗口边缘会发出柔光;按下窗口上的 **停止** 即可接管。 |
 | **目标定位与自动等待** | 支持引用(`e12`)、`text=`、`role=button[name="…"]`、`css=` 和 `>> nth=N`。点击和输入会等待元素可见、可用且静止。支持开放的 Shadow DOM 和跨源 iframe。 |
 | **真实输入** | 点击和按键通过 CDP 作为可信输入(`isTrusted: true`)发送,并支持 Lexical、ProseMirror、Draft.js 等富文本编辑器。 |
 | **内置数据抓取** | `text` 以文本读取页面,`extract` 把重复项提取为 JSON,`collect` 无重复地采集无限滚动信息流,`net` 读取 XHR 和 fetch 响应。 |
 | **验证码检测** | 页面跳转后,会报告 reCAPTCHA、hCaptcha、Cloudflare、DataDome、PerimeterX 和 Arkose 页面,并提示智能体把控制权交给你。它不会破解或绕过验证码。 |
 | **账号保护** | 在 Instagram、X、Facebook 和 Threads 上,写入操作之间会自动间隔 1 到 3 秒。 |
+| **审批与禁止访问** | 在社交网站上(也可设为所有网站),智能体点击发送、发布、付款、删除、关注、点赞等按钮前,会在智能体窗口中请你允许或拒绝。被你禁止的网站无法打开、读取或操作。 |
+| **工具栏弹窗与设置** | 查看每个工作空间在做什么、一键全部停止、连接智能体、查看操作记录。支持英语、韩语、日语和中文。 |
 | **多个智能体同时使用** | 每个 MCP 服务器进程或每个 `--space` 都有自己的窗口,智能体会话之间互不干扰彼此的标签页。支持多个 Chrome 配置文件,连接了多个时不会猜测,而是要求明确指定。 |
 
 此外还支持表单与文件(`select`、`upload`、`drag`、`hover`、`dblclick`、下载以及 JavaScript 对话框)、控制台与错误日志、PDF 导出、元素截图、命令历史以及原始 CDP。完整说明(英语)见 [docs/reference.md](docs/reference.md)。
