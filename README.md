@@ -105,7 +105,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; C
 - **Workspaces and profiles**: `--space` gives each agent its own window. Multiple Chrome profiles are supported, and Tabhand refuses to guess when more than one is connected.
 - **Debugging**: console and error logs, PDF export, element screenshots, a command history, and raw CDP.
 
-The full reference (in Korean) is [docs/reference.ko.md](docs/reference.ko.md).
+The full reference is [docs/reference.md](docs/reference.md).
 
 ## Benchmarks
 

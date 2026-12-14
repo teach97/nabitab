@@ -1,0 +1,275 @@
+# Tabhand reference
+
+**English** | [한국어](reference.ko.md)
+
+Commands, behavior, and limitations in detail. For an introduction and a short install guide, see the [README](../README.md).
+
+> Command output and error messages are currently in Korean. The examples below show them as they appear.
+
+## Architecture
+
+```
+Agent ──CLI or MCP──▶ tabhand.exe (Rust, 127.0.0.1 random port + token)
+                         │ Native messaging (stdin/stdout)
+                         ▼
+                   Tabhand extension (MV3, chrome.debugger)
+                         │ CDP
+                         ▼
+             Tabs in the agent's own Chrome window (your profile)
+```
+
+- **Extension** (`extension/`): creates the agent window and only controls tabs in that window. Tabs in your other windows are never touched.
+- **Host and CLI** (`src/main.rs`): one executable. When Chrome starts it, it runs as the native messaging host; when you run it, it acts as the CLI.
+
+## How it differs
+
+| | Playwright | ego lite | Tabhand |
+|---|---|---|---|
+| Profile | New empty profile | ego's own profile | Your Chrome profile as-is |
+| Chrome logins | Not available | Log in again inside ego | Used as-is, always in sync |
+| Agent isolation | Separate browser | Task spaces | One window per workspace (placed on another monitor), one workspace per MCP session |
+| CDP fingerprint | Uses `Runtime.enable` | Not checked | No `Runtime.enable`; snapshots run in an isolated world |
+| Input | Real input | Real input | Real input (`isTrusted: true`); falls back to DOM events when the window is covered, and says so |
+
+## Install
+
+1. Build.
+   ```powershell
+   cargo build --release
+   ```
+2. Register the host. This copies the executable to `%USERPROFILE%\.tabhand\` and registers `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.tabhand.host`.
+   ```powershell
+   .\target\release\tabhand.exe install
+   ```
+   In environments that virtualize the registry, such as the Claude desktop app, Chrome cannot see the registration. Run it from a regular PowerShell window.
+3. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and select the `extension` folder. The extension ID is fixed to `jebaojjmbohjmdpcikjiigmlkdbggjdf`.
+
+## Usage
+
+```
+tabhand open instagram.com     # open in a new tab in the agent window
+tabhand snap                   # print interactive elements and refs
+tabhand click e5               # click a ref
+tabhand type e11 "query" --clear   # clear everything, then type (rich editors included)
+tabhand press Enter
+tabhand click 'role=button[name="Save"]'      # click by selector (waits until it appears)
+tabhand wait 'text=Done' --timeout 8000
+tabhand dialog accept                        # handle alert, confirm, prompt
+tabhand shot                   # print the screenshot path
+tabhand shot css=main          # capture one element
+tabhand pdf                    # save the current tab as PDF
+tabhand history                # commands Tabhand received
+tabhand handoff                # bring the agent window forward and hand it to you
+```
+
+Run `tabhand help` for every command. After editing the extension, reload it with `tabhand reload`. Agent windows survive the reload.
+
+### Targets and auto-wait
+
+| Form | Meaning |
+|---|---|
+| `e12` | A ref from `snap` |
+| `x,y` | Top-level screen coordinates |
+| `text=words` / `text="words"` | Find by visible text (partial / exact match), innermost element |
+| `role=button[name="Name"]` / `[name*="part"]` | Find by role and accessible name |
+| `css=selector` | CSS selector (reaches into open Shadow DOM) |
+| `… >> nth=N` | The Nth of several matches (from 0; -1 is the last) |
+
+- The top-level document is searched first, then iframes. If several elements match, the command fails and lists the candidates. If matches span several iframes, use refs from `snap`.
+- `click` and `type` wait until the target exists, is visible, is enabled, and has stopped moving (default 5 seconds, `--timeout`). Movement is checked against the next frame only while the element or an ancestor has a running CSS animation or transition (inside iframes, always after 50 ms). If another element covers the target, Tabhand waits up to 2 seconds, then clicks with a warning.
+- CAPTCHA and bot-check detection: after `open`, `go`, `back`, `forward`, `refresh`, and after a click or Enter changes the page, Tabhand looks for visible reCAPTCHA, hCaptcha, Cloudflare Turnstile or challenge pages, DataDome, PerimeterX, and Arkose, and appends `⚠ 인증 화면(kind)이 있습니다 … handoff로 사용자에게 넘긴 뒤 …` ("a verification screen is present; hand it to the user") to the result. `snap` adds a `captcha: kind` line at the top, including widgets that appeared later after a click. Cloudflare's "Just a moment" page usually clears by itself, so Tabhand waits up to 10 seconds before reporting it. Tabhand never solves or bypasses a challenge, and invisible badges such as reCAPTCHA v3 are not counted.
+- When the target of `type` or `paste` is a text field (input, textarea, or editable element), Tabhand focuses it and puts the caret at the end instead of clicking it. Clicking a form field makes Chrome's autofill prepare suggestions, which delays input handling for about 200 ms. Text is still inserted as real input (`Input.insertText`). Other targets are clicked.
+- When `click` or `press` starts a navigation, Tabhand waits for it to finish (up to 5 seconds) and appends the new page to the result (`페이지가 바뀌었습니다: [tab] title — url`, "the page changed"). For links, submit buttons, and Enter, it also catches navigations that start a moment later, as form submissions do. So `snap` or `back` right after a click never sees the old page.
+- `wait` waits for a time (ms), text, a selector, `url=part of URL`, or `js=expression` (until it is truthy in the page; Promises allowed). `--gone` waits for the opposite. Example: `wait 'js=window.app?.ready === true'`
+- `open`, `go`, `back`, `forward`, and `refresh` wait until navigation finishes (the tab's complete event) and print the current page as `[tab] title — url`. `open` and `go` omit the URL when you arrived exactly where you asked (it is printed after a redirect).
+
+### Shadow DOM and iframes
+
+`snap` includes elements in open Shadow DOM and in visible iframes. Cross-origin iframes (separate processes) are read and controlled by attaching CDP sessions automatically. Clicks inside an iframe are sent as real input at top-level coordinates that include the iframe's position.
+
+```
+[e12] button "Shadow button"
+[iframe] http://localhost:8765/frame.html
+  [e15] textbox "Frame input"
+  [e16] button "Frame button"
+```
+
+### Dialogs
+
+When an alert, confirm, or prompt opens, the command that was running returns `대화상자가 열렸습니다. confirm "…"` ("a dialog opened"). While a dialog is open, commands that touch the page return this notice immediately instead of waiting. Answer with `dialog accept [text]` or `dialog dismiss`. Tabs with an open dialog are excluded from automatic debugger detach.
+
+### Mouse, forms, and files
+
+| Command | Behavior |
+|---|---|
+| `dblclick <target>` · `hover <target>` | Double-click, or move the mouse over only. Same auto-wait, iframe coordinates, and covered-window fallback as `click`. |
+| `drag <source> <target>` | For HTML5 drag and drop (`draggable`), Chrome's intercepted drag data is delivered at the drop point. Pointer-event drags are done with mouse moves. |
+| `select <target> <value...>` | Pick options in a `<select>` by value, visible label, or `#index` (from 0). Pass several for `multiple`. Use `click` for custom dropdowns. |
+| `upload <target> <file...>` | Sets files on a file input directly (even if hidden). For a button that opens a file chooser, the chooser is intercepted. The CLI makes paths absolute and checks that the files exist. |
+| `mouse move\|down\|up x,y [--button left\|right\|middle]` · `mouse wheel x,y [dy] [dx]` | Step-by-step mouse control (press and drag, right button, wheel at a point). A pressed button is carried on moves until `up`. If the window is covered, Chrome drops the input, so this reports an error. |
+| `key down\|up <key>` | Hold or release a key. While a modifier (Shift, Control, Alt, Meta) is held, `click`, `press`, and `mouse` carry it (for example Shift+click to select a range). |
+| `downloads [--wait]` | Lists files downloaded in agent tabs with their paths. `--wait` waits up to 3 seconds for a start and up to 30 seconds for completion. |
+
+Downloads from agent tabs are saved in a **`tabhand` folder inside Chrome's default download folder** so they do not mix with your files. Chrome does not let extensions choose paths outside the default download folder (`Page.setDownloadBehavior` is a browser-level command and is refused for extensions). Chrome shows them in the download bar as usual.
+
+### Scraping
+
+| Command | Behavior |
+|---|---|
+| `text [target] [--max N]` | Reads the content (`main` if no target, else `body`) as Markdown-like text: headings as `#`, lists as `-`, links as `[text](url)`, tables with `\|`. Off-screen content is included; hidden elements and, without a target, `nav` and `footer` are skipped. Default limit 20,000 characters. |
+| `extract <item> [name=sub-CSS[@attr]...] [--limit N]` | For each element matching the item selector, extracts the fields and returns a JSON list (default 100). `@attr` reads an attribute (`href` and `src` as absolute URLs); `@attr` alone reads the item's own attribute; with no fields you get the item's text and first link. |
+| `collect <item> [fields...] [--limit N] [--scrolls N]` | Scrolls down 90% of the viewport at a time and collects the same fields (default 50 items, 10 scrolls). Each item is added once. When the list changes after a scroll it moves on immediately; at the end of the document it waits up to 3 seconds for the next batch and stops if nothing new arrives. Virtualized lists (feeds that only render visible items) are collected in small steps so nothing is skipped. On sites with pacing rules, 40% of the pacing interval is applied only near the end of the document (two screens or less left), where the next batch can load. |
+
+Examples:
+
+```powershell
+tabhand extract "css=article[data-testid=tweet]" body="[data-testid=tweetText]" url="a[href*='/status/']@href"
+tabhand collect "css=main a[href*='/p/']" url=@href caption=img@alt --limit 30
+```
+
+**Covered windows**: when the agent window is completely covered by other windows, Chrome stops rendering it. `scroll` events, `requestAnimationFrame`, and `IntersectionObserver` all stop, so infinite scroll cannot load new items. `collect` dispatches `scroll` events itself after scrolling, so lists driven by scroll events are collected fully, but feeds that depend on rendering, such as X, yield only a few items (the result says so). CDP screencasting (`Page.startScreencast`) does not resume rendering either.
+
+**Recommended setting**: launch Chrome with `--disable-features=CalculateNativeWinOcclusion` to turn off Windows occlusion detection, so a covered agent window keeps rendering. Then infinite-scroll scraping works, input in a covered window uses real input (`isTrusted: true`) instead of the DOM fallback, and screenshots work. Add the flag after the target of your Chrome shortcuts (for example the per-profile taskbar shortcuts), quit Chrome completely, and start it again. Chrome only uses the flags of its first launch, so it does not apply if Chrome was started first from a path without the flag (the Start menu, a link in another app). Covered Chrome windows keep rendering, so CPU use goes up slightly.
+
+Instagram's and X's terms prohibit unauthorized automated collection. Keep it to personal use.
+
+### Console and error logs
+
+```
+tabhand log start                # record browser messages (network failures, CSP, deprecations, ...)
+tabhand log start --console      # also console.* output and uncaught exceptions (uses Runtime.enable)
+tabhand log list error           # errors only (warning = errors and warnings), --limit N (default 50)
+tabhand log clear | log stop
+```
+
+- `--console` uses `Runtime.enable`, which sites can detect as automation. Use it only to debug your own web app. The default mode does not receive uncaught JavaScript exceptions.
+- Only the top-level frame is recorded, up to the latest 500 entries per tab. The debugging banner stays visible while recording.
+
+### Screenshots, PDF, and command history
+
+| Command | Behavior |
+|---|---|
+| `shot [target] [file.png]` | With a target (ref or selector), scrolls the element to the center and captures only that element, including elements inside cross-origin iframes. Elements larger than the viewport are captured whole. Saved at the resolution of your display scale (for example 125% on Windows). |
+| `pdf [file.pdf]` | Saves the current tab as a PDF with backgrounds (default `~/.tabhand/pdf/`). |
+| `history [--limit N] [--space name]` | Every command the host received (workspace, command, arguments, success or error, duration) is logged to `~/.tabhand/history.jsonl` and shown here. Text from `type` and `paste` is stored as its length only, and long arguments are cut to 200 characters. Over 5 MB the file rotates to `history.old.jsonl`. `eval` expressions and visited URLs are stored as-is. |
+
+### Network responses
+
+Read the data a page receives (JSON and so on) before it is rendered. Useful when data is hard to scrape from the screen, as in infinite-scroll feeds.
+
+```
+tabhand net start /api/          # record XHR and fetch responses whose URL contains /api/ (--all: documents, images, everything)
+tabhand click e5                 # the action that loads data
+tabhand net wait /api/items      # wait for the first matching response after the previous wait
+tabhand net list                 # recorded responses (latest 50)
+tabhand net body 3 --max 50000   # body of response #3 (default 20,000 characters)
+tabhand net stop
+```
+
+- Up to the latest 500 responses per tab. The debugger stays attached while recording, so the debugging banner stays visible. Run `net stop` when done.
+- If the debugger is detached, for example because you canceled it from the banner, recording stops and the result says so.
+- Binary responses (images and so on) report only their type and size.
+
+### Paste
+
+`paste [target] <text> [--html <HTML>]` (MCP: `paste`) sends a paste event to the focused element. Rich editors such as post and comment boxes (Draft.js, Lexical, ProseMirror) handle this event themselves, so formatting (`--html`) and editor-specific behavior are kept. Plain fields that ignore the event get normal input. **Your clipboard is never read or written.** The paste event has `isTrusted: false`, so use `type` for editors that check it.
+
+### Multiple Chrome profiles
+
+Each Chrome profile runs its own extension and host. On first run the extension creates a profile ID (`p` plus 8 hex digits), and the host writes per-profile connection info to `%USERPROFILE%\.tabhand\sessions\<ID>.json`.
+
+- `profiles`: lists connected profiles, with the tab title of the window you used last so you can tell them apart.
+- `profiles name <name> --profile <ID>`: names a profile (`-` removes the name).
+- With one profile connected, it is used. **With several, you must choose one with `--profile` or `TABHAND_PROFILE` (ID or name); otherwise Tabhand refuses, so it never controls the wrong account.** For MCP, pin it with `tabhand mcp --profile <ID or name>`.
+- Connection files left behind by a crashed host are removed on the next lookup.
+
+### Workspaces and raw CDP
+
+| Command | Behavior |
+|---|---|
+| `--space <name>` | Choose a workspace. Each workspace has its own window, so several agents can work at once without touching each other's tabs. Without it, `TABHAND_SPACE` is used, then `default`. Names are up to 40 characters of letters, digits, and `_.-`. |
+| `spaces [close <name>]` | List workspaces (`*` marks the current one), or close a workspace's windows (popups included). |
+| `release` | Close the current workspace's window. Workspaces handed to you are not closed. |
+| `reclaim` | Take back a workspace that was handed to you. Use it only after you confirm you are done. |
+| `cdp <Domain.method> [JSON]` | Send a raw CDP command to the current tab and print the result. Example: `cdp DOM.getDocument '{"depth":0}'` |
+
+- Tabs, popups, new-tab notices, and download lists are all per workspace. Passing a tab ID from another workspace is an error.
+- Workspace windows open 40 px apart so they never overlap exactly. A covered window uses the DOM fallback.
+- Reloading the extension (`reload`) keeps every workspace's window. After a Chrome restart restores windows from the session, a window is adopted back into its workspace only when exactly one window matches both its tab URL list and its position and size (`reload --fresh` reproduces this state). If you close a workspace window, the next command opens a new one.
+- **User takeover detection**: agent windows are created and controlled without focus, so when an agent window gains focus, Tabhand assumes you opened it. That workspace is handed to you, and commands that act on the page are refused with the reason. Read commands (`snap`, `text`, `extract`, `shot`, `tabs`, `net`, and so on) still work. Workspaces given away with `handoff` behave the same way. When you say you are done, the agent takes it back with `reclaim`. Focus is not treated as takeover for a window that was just created (a popup), right after Tabhand changes window state, during the first 10 seconds after the extension starts (when a restored agent window gets focus at Chrome startup), or for a window just adopted after a restart.
+- Chrome does not allow browser-level commands (`Browser.*` and so on) from extensions via `cdp`. Avoid `Runtime.enable`, which can be detected as automation.
+
+## Benchmarks
+
+Results compared with Playwright CLI, agent-browser, ego lite, and Aside in the same scenarios are in [bench/REPORT.md](../bench/REPORT.md).
+
+![Benchmark table](../bench/benchmark-table.png)
+
+![Overall pass rate vs. task time](../bench/benchmark-chart.png)
+
+![Feature comparison](../bench/benchmark-features.png)
+
+To rerun the command-level benchmark: `node bench/run.mjs [tabhand] [playwright] [agent-browser] [ego] [aside]` (`BENCH_DEBUG=1` prints the time of each command).
+
+## Agent skill
+
+[skills/tabhand/SKILL.md](../skills/tabhand/SKILL.md) tells a Claude Code agent when to use Tabhand (tasks that need your Chrome logins) and the rules for user control, writing on social sites, and debugging tools. An installed ego-browser skill says to prefer ego for browsing, so this skill is what makes the agent pick Tabhand for logged-in tasks. Install:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; Copy-Item skills\tabhand\SKILL.md "$env:USERPROFILE\.claude\skills\tabhand\SKILL.md"
+```
+
+## MCP
+
+Run the same executable as `tabhand mcp` to get a stdio MCP server. Register it with Claude Code:
+
+```powershell
+claude mcp add --scope user tabhand -- C:\Users\<you>\.tabhand\tabhand.exe mcp
+```
+
+It provides 29 tools: `navigate`, `snapshot`, `click` (double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `text`, `extract`, `collect`, `tabs` (with back, forward, refresh), `network`, `logs`, `pdf`, `mouse`, `key`, `handoff`, `reclaim`, and `batch`. `screenshot` can capture a single element with `target`.
+
+Unless you set one, **each MCP server process uses an `mcp-<process ID>` workspace**. Claude runs a separate MCP server per session, so several sessions using Tabhand at once get separate windows. When the client disconnects, that workspace's window is closed (unless it was handed to you). If an MCP server is killed and leaves a window behind, the next MCP server to start finds `mcp-<ID>` workspaces with no live process and closes them (including when the ID was reused by another program). To pin a workspace, use `tabhand mcp --space <name>` or `TABHAND_SPACE`.
+
+| | CLI | MCP |
+|---|---|---|
+| One command | About 30 ms (including about 22 ms process start) | snapshot about 1.5 ms on average |
+| Batching | Several commands on one shell line | The `batch` tool (stops at the failing step) |
+| Screenshots | Prints a file path | Returns the image directly |
+
+Tests: `node tests/mcp-smoke.mjs <path to tabhand.exe>` (Chrome and the extension must be running; the script starts and stops the test page server). Check profile selection with `node tests/profiles-smoke.mjs <path to tabhand.exe>`.
+
+Example `snap` output:
+
+```
+url: https://www.instagram.com/
+title: Instagram
+scroll: 0/0
+[e2] link "Home" -> /
+[e5] link "Search" -> /explore/
+[e11] textbox "Search input"
+```
+
+## Staying out of your way
+
+| | Behavior |
+|---|---|
+| Focus | Creating agent windows and tabs never takes focus from your windows. Input goes to the tab directly through CDP, never through your real mouse and keyboard. |
+| Sound | All agent tabs are muted, and muted again after the extension reloads. |
+| Debugging banner | After 30 seconds without a command, the debugger detaches and the banner disappears. Earlier snapshot refs still work after it reattaches. |
+| Popups | Popups opened by agent tabs are moved to the agent window's position, and focus goes back to the Chrome window you were using. The `opener` link is kept so login popups work, and the agent's current tab switches to the popup. |
+| Screenshots while minimized | By default the window is not restored and the reason is reported. `--restore` (MCP: `restore: true`) restores it briefly, captures, and minimizes it again. |
+| Pacing | To protect social accounts, write actions (`click`, `dblclick`, `drag`, `type`, `paste`, `press`, `select`, `upload`) on matching sites get a random delay between them. Default rules: `instagram.com`, `x.com`, `facebook.com`, `threads.com` at 1 to 3 seconds. The delay is shared per site across workspaces, and read actions never wait (`collect` applies 40% of it only to scrolls near the end of the document). When it waits, the result says so. View with `pace`; change with `pace <site> <min>-<max>`, `pace <site> off`, or `pace reset` (not exposed as an MCP tool). |
+
+## Known limitations
+
+- **Tab groups left by 0.8.1 to 0.10.0**: these versions grouped agent tabs into `Tabhand · <workspace>` tab groups, and Chrome saves tab groups automatically, so they remain in the saved tab groups list after the window closes. Extensions have no API to delete saved tab groups. Clicking one in the list makes Tabhand ungroup and close its tabs, or you can remove it with right-click, "Delete group".
+- **Covered windows**: Chrome does not process input for windows that are covered or minimized. Agent windows open on a different monitor from the window you were using; if they are still covered, Tabhand falls back to DOM events, which have `isTrusted: false` and may not work on sites that check it.
+- **Debugging banner**: shown at the top of Chrome while Tabhand controls a tab. Extensions cannot turn it off, and canceling it from the banner disconnects Tabhand.
+- **Popup focus flicker**: a popup briefly takes focus when it opens, which cannot be prevented. If you were using an app other than Chrome, focus cannot be returned to that app.
+- **Shared account**: what the agent does is recorded on your account (history, read receipts, recommendations, and so on).
+- **Multiple automatic downloads**: when a site downloads several files in a row, Chrome asks for permission or blocks from the second one (site setting "Automatic downloads"). No download event fires then, so `handoff` to the user. This is a Chrome safeguard and is not bypassed.
+- **Pages it cannot control**: `chrome://` pages, the Chrome Web Store, and other extensions' pages.
+- **Closed Shadow DOM**: content inside `mode: 'closed'` Shadow DOM cannot be read. `text=` waits and `eval` only see the top-level document.
+- **Local access**: programs running as the same Windows user can control your signed-in Chrome with the token in `%USERPROFILE%\.tabhand\sessions\`.
+- **Site terms**: Instagram and others prohibit unauthorized automation. Bulk repeated actions can get accounts restricted, so use Tabhand for human-paced assistance.

@@ -105,7 +105,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; C
 - **作業スペースとプロファイル**:`--space` でエージェントごとに専用ウィンドウを使えます。複数の Chrome プロファイルに対応し、複数が接続されているときは推測せず指定を求めます。
 - **デバッグ**:コンソールとエラーのログ、PDF 保存、要素のスクリーンショット、コマンド履歴、生の CDP。
 
-詳しい説明(韓国語)は [docs/reference.ko.md](docs/reference.ko.md) にあります。
+詳しい説明(英語)は [docs/reference.md](docs/reference.md) にあります。
 
 ## ベンチマーク
 

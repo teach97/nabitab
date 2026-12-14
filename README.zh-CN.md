@@ -105,7 +105,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; C
 - **工作区与配置文件**:`--space` 为每个智能体提供专属窗口。支持多个 Chrome 配置文件,连接了多个时不会猜测,而是要求明确指定。
 - **调试**:控制台与错误日志、PDF 导出、元素截图、命令历史以及原始 CDP。
 
-完整说明(韩语)见 [docs/reference.ko.md](docs/reference.ko.md)。
+完整说明(英语)见 [docs/reference.md](docs/reference.md)。
 
 ## 基准测试
 

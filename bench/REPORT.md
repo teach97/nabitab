@@ -1,157 +1,159 @@
-# 브라우저 자동화 도구 비교 벤치마크 (2026-12-14)
+# Browser automation tool benchmark (2026-12-14)
 
-> 에이전트가 실제 웹 작업 20개를 끝까지 수행한 결과(작업당 시간·완전 성공률·비용)는 [agent/README.md](agent/README.md)에 있습니다. Tabhand 100%·9.8초·$0.0018로 세 지표 모두 1위입니다.
+**English** | [한국어](REPORT.ko.md)
 
-Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Aside 2.0(CLI 2.26)을 같은 시나리오로 한 번에 실행한 결과입니다. 실행 스크립트는 [run.mjs](run.mjs), 원자료는 [results/](results/)에 있습니다.
+> Results of an agent completing 20 real web tasks end to end (time per task, full success rate, and cost) are in [agent/README.md](agent/README.md). Tabhand ranks first on all three: 100%, 9.8 s, $0.0018.
 
-![벤치마크 요약](benchmark-infographic.webp)
+Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, and Aside 2.0 (CLI 2.26) ran the same scenarios in one session. The script is [run.mjs](run.mjs) and the raw data is in [results/](results/).
 
-요약 이미지는 Google Flow의 Nano Banana 3로 만들었습니다(오른쪽 아래 표시는 생성 이미지 워터마크).
+![Benchmark summary](benchmark-infographic.webp)
 
-같은 결과를 표와 그래프로도 정리했습니다. 원본은 [report.html](report.html)이며, 이미지는 Tabhand의 요소 스크린샷으로 뽑았습니다.
+The summary image (Korean text) was made with Nano Banana 3 in Google Flow. The mark in the lower right is the generated-image watermark.
 
-![벤치마크 표](benchmark-table.png)
+The same results as a table and charts. The source is [report.html](report.html), and the images were captured with Tabhand's element screenshot.
 
-![종합 통과율과 작업 시간](benchmark-chart.png)
+![Benchmark table](benchmark-table.png)
 
-종합 통과율은 로그인 3, 봇 차단 사이트 5, Reddit 1, 정확도 7을 합한 16항목 기준이고, 작업 시간은 첫 실행·폼 입력·무한 스크롤 수집·Reddit 읽기 시간의 합입니다(Playwright·agent-browser는 Reddit이 차단되어 해당 시간이 빠짐).
+![Overall pass rate vs. task time](benchmark-chart.png)
 
-![기능 비교](benchmark-features.png)
+The overall pass rate counts 16 checks: 3 logins, 5 bot-protected sites, 1 Reddit thread, and 7 accuracy checks. Task time is the sum of first launch, form fill, infinite-scroll scraping, and the Reddit read (Playwright and agent-browser were blocked by Reddit, so that time is missing for them).
 
-기능 비교표의 ✓·–는 이번 측정과 각 도구의 공개 문서 기준이며, 확인하지 못한 칸은 ?로 두었습니다.
+![Feature comparison](benchmark-features.png)
 
-| 원자료 | 내용 |
+✓ and – in the feature table come from this measurement and each tool's public documentation. Cells we could not confirm are marked ?.
+
+| Raw data | Contents |
 |---|---|
-| `09-12-23` | **최종 비교**: 다섯 도구, Reddit·봇 차단 사이트 항목 포함 |
-| `08-32-48` · `08-34-38` | 네 도구 비교(디시 글 읽기), Tabhand 0.13.0 |
-| `08-17-22` · `07-40-03` · `07-12-43` 외 | Tabhand 0.12.0 · 0.11.0 · 0.10.1과 첫 비교 |
+| `09-12-23` | **Final comparison**: five tools, including Reddit and the bot-protected sites |
+| `08-32-48` · `08-34-38` | Four-tool comparison (DCinside post read), Tabhand 0.13.0 |
+| `08-17-22` · `07-40-03` · `07-12-43` and others | Tabhand 0.12.0, 0.11.0, 0.10.1 and the first comparison |
 
-## 무엇을 재는가: 사용자가 실제로 겪는 문제
+## What it measures: problems users actually hit
 
-공개 자료에서 브라우저 에이전트 사용자가 반복해서 말하는 문제를 중요도 순으로 정리하고, 그에 맞춰 항목을 골랐습니다.
+We ranked the problems browser-agent users raise most often in public discussions, and chose the checks to match.
 
-| 순위 | 사용자 문제 | 이 벤치마크의 항목 |
+| Rank | User problem | Check in this benchmark |
 |---|---|---|
-| 1 | 세션마다 로그아웃되고, 로그인 유지용 쿠키 파일이 보안 위험이 됨 | 로그인 계정(인스타·X·Gmail) |
-| 2 | 봇으로 판정되어 차단됨(Cloudflare·DataDome 등) | 봇 차단 사이트 통과, 자동화 감지 검사, Reddit 읽기 |
-| 3 | 스냅샷이 컨텍스트(토큰)를 다 먹음 | 기본 스냅샷 크기 |
-| 4 | 작업이 불안정함(대기 실패, 편집기, iframe) | 정확도 7항목 |
-| 5 | 사용자 브라우저·작업과 충돌 | 전면 창 변화 |
-| 6 | 속도 | 첫 실행, snapshot, 폼, 수집, 글 읽기 |
+| 1 | Logged out every session; cookie files kept for staying logged in become a security risk | Logged-in accounts (Instagram, X, Gmail) |
+| 2 | Flagged as a bot and blocked (Cloudflare, DataDome, and others) | Bot-protected sites, automation detection, Reddit read |
+| 3 | Snapshots eat the context (tokens) | Default snapshot size |
+| 4 | Flaky actions (failed waits, editors, iframes) | 7 accuracy checks |
+| 5 | Conflicts with the user's browser and work | Foreground window changes |
+| 6 | Speed | First launch, snapshot, form, scraping, thread read |
 
-에이전트는 명령 사이에 수 초를 생각하므로 명령 하나의 수십~수백 ms 차이보다 1~4번이 작업의 성패를 가릅니다.
+Agents think for seconds between commands, so problems 1 to 4 decide whether a task succeeds far more than tens or hundreds of milliseconds per command.
 
-## 실행 조건
+## Setup
 
-- Windows 11. Tabhand는 사용자 크롬 159, Playwright·agent-browser는 headless Chromium, ego·Aside는 각자의 Chromium 기반 브라우저입니다.
-- 각 도구는 문서에 나온 기본 사용법으로 조작했습니다.
-  - Tabhand·agent-browser: 명령마다 CLI를 실행합니다.
-  - Playwright CLI: `run-code`로 조작하며, npx 래퍼를 거치지 않고 전역 설치본을 직접 실행했습니다.
-  - ego: 스크립트 하나에 여러 동작을 넣습니다.
-  - Aside: 에이전트가 붙는 MCP 서버(`aside mcp`)의 `repl` 도구로 조작합니다. 대화상자는 Aside 방식(`acceptDialog`), 다른 사이트 iframe은 Aside 기본 방식인 스냅샷 참조(`f1e2`)로 조작했습니다(`frameLocator`로는 클릭이 반영되지 않음). 파일 업로드는 Aside 세션 폴더 안의 파일로 했습니다.
-- agent-browser의 iframe·Shadow DOM은 스냅샷 참조로 조작했습니다(CSS 선택자로는 찾지 못함).
-- Aside는 사용자 크롬의 기본 프로필을 가져온(복사한) 프로필로 실행했습니다.
-- 폼 입력은 페이지를 열고 스냅샷을 한 번 본 뒤 재며, 5회의 중앙값입니다.
-- SNS·Gmail·Reddit·보호 사이트는 읽기만 했습니다.
+- Windows 11. Tabhand used the user's Chrome 159, Playwright and agent-browser used headless Chromium, and ego and Aside used their own Chromium-based browsers.
+- Each tool was driven the way its documentation describes.
+  - Tabhand and agent-browser: one CLI call per command.
+  - Playwright CLI: `run-code`, running the global install directly rather than through the npx wrapper.
+  - ego: several actions in one script.
+  - Aside: the `repl` tool of its MCP server (`aside mcp`), which is how agents attach to it. Dialogs used Aside's own method (`acceptDialog`), and cross-origin iframes used Aside's default snapshot refs (`f1e2`), because clicks through `frameLocator` did not register. File upload used a file inside Aside's session folder.
+- agent-browser's iframe and Shadow DOM checks used snapshot refs (CSS selectors could not find the elements).
+- Aside ran with a profile imported (copied) from the user's default Chrome profile.
+- Form fill was timed after opening the page and taking one snapshot, as the median of 5 runs.
+- Social sites, Gmail, Reddit, and the protected sites were read only.
 
-## 결과
+## Results
 
-### 1. 로그인 계정
+### 1. Logged-in accounts
 
-| 항목 | Tabhand | Playwright | agent-browser | ego | Aside |
+| | Tabhand | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
-| 인스타 / X / Gmail | ✅ ✅ ✅ | ❌ ❌ ❌ | ❌ ❌ ❌ | ✅ ✅ ✅ | ✅ ✅ ✅ |
-| 로그인 출처 | **사용자 크롬 프로필(실시간 공유)** | 없음 | 없음 | ego 자체 프로필 | 크롬에서 한 번 복사한 프로필 |
-| 크롬에서 로그인·로그아웃하면 | **즉시 반영** | — | — | 반영 안 됨 | 반영 안 됨(Aside 동기화는 Aside끼리만) |
+| Instagram / X / Gmail | ✅ ✅ ✅ | ❌ ❌ ❌ | ❌ ❌ ❌ | ✅ ✅ ✅ | ✅ ✅ ✅ |
+| Where the login comes from | **The user's Chrome profile (shared live)** | None | None | ego's own profile | A profile copied once from Chrome |
+| After logging in or out in Chrome | **Reflected immediately** | — | — | Not reflected | Not reflected (Aside sync is between Aside installs only) |
 
-### 2. 봇 차단
+### 2. Bot protection
 
-| 사이트(차단 솔루션) | Tabhand | Playwright | agent-browser | ego | Aside |
+| Site (protection) | Tabhand | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | nowsecure.nl (Cloudflare) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | G2 (DataDome) | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Indeed | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Crunchbase | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Zillow (PerimeterX) | ✅ | ❌ | ❌ | ✅ | ✅ |
-| **통과(5)** | **5** | 3 | 3 | 4 | 4 |
-| Reddit 스레드 읽기 | ✅ 댓글 94 | ❌ 차단 | ❌ 차단 | ✅ 댓글 94 | ✅ 댓글 94 |
-| sannysoft 실패 항목 | **0** | 3 | 4 (`webdriver: true`) | **0** | **0** |
+| **Passed (of 5)** | **5** | 3 | 3 | 4 | 4 |
+| Reddit thread read | ✅ 94 comments | ❌ blocked | ❌ blocked | ✅ 94 comments | ✅ 94 comments |
+| sannysoft failed checks | **0** | 3 | 4 (`webdriver: true`) | **0** | **0** |
 
-- G2는 같은 날 Tabhand로 여러 사이트를 빠르게 연달아 열었을 때 한 번 "액세스가 일시적으로 제한" 화면이 나왔고, 이후 6회 연속 시도에서는 모두 통과했습니다. 행동 속도에 반응하는 것으로 보입니다.
+- On the same day, G2 once showed an "access temporarily restricted" page when Tabhand opened several sites in quick succession; the next 6 attempts in a row all passed. G2 appears to react to the pace of actions.
 
-### 3. 에이전트 비용(토큰)
+### 3. Agent cost (tokens)
 
-| 항목 | Tabhand | Playwright | agent-browser | ego | Aside |
+| | Tabhand | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
-| Reddit 스레드 기본 스냅샷 | **1,147자** | (차단 화면) | (차단 화면) | 5,573자 | 14,038자 |
-| 디시 글 기본 스냅샷(이전 실행) | **1,325자** | 107,408자 | 27,302자 | 3,036자 | — |
-| 무한 스크롤 수집 호출 수 | **1** | **1** | 27 | **1** | **1** |
+| Default snapshot, Reddit thread | **1,147 chars** | (block page) | (block page) | 5,573 chars | 14,038 chars |
+| Default snapshot, DCinside post (earlier run) | **1,325 chars** | 107,408 chars | 27,302 chars | 3,036 chars | — |
+| Calls for infinite-scroll scraping | **1** | **1** | 27 | **1** | **1** |
 
-- 기본 스냅샷은 에이전트가 페이지를 처음 볼 때 받는 양입니다. Tabhand는 화면에 보이는 부분만 줍니다(`snap --all`이면 전체). agent-browser는 `-i`, Aside는 안내서가 먼저 쓰라고 권하는 대화형 스냅샷(`interactive: true`)으로 쟀습니다.
+- The default snapshot is what an agent receives when it first looks at a page. Tabhand returns only the visible part (`snap --all` returns everything). agent-browser was measured with `-i`, and Aside with the interactive snapshot (`interactive: true`) that its guide recommends first.
 
-### 4. 정확도·호환성
+### 4. Accuracy and compatibility
 
-| 항목 | Tabhand | Playwright | agent-browser | ego | Aside |
+| | Tabhand | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
-| 다른 사이트 iframe | ✅ | ✅ | ✅(참조) | ✅ | ✅(참조) |
-| Shadow DOM | ✅ | ✅ | ✅(참조) | ✅ | ✅ |
+| Cross-origin iframe | ✅ | ✅ | ✅ (refs) | ✅ | ✅ (refs) |
+| Shadow DOM | ✅ | ✅ | ✅ (refs) | ✅ | ✅ |
 | confirm / prompt | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ |
-| 파일 업로드 | ✅ | ✅ | ✅ | ✅ | ✅(세션 폴더 파일만) |
-| 늦게 나타나는 요소(자동 대기) | ✅ | ✅ | ❌ | ❌ | ✅ |
-| 리치 편집기 지우고 입력(Lexical) | ✅ | ✅ | ❌ | ✅ | ✅ |
-| **합계(7)** | **7** | **7** | 5 | 6 | **7** |
+| File upload | ✅ | ✅ | ✅ | ✅ | ✅ (session-folder files only) |
+| Late-appearing element (auto-wait) | ✅ | ✅ | ❌ | ❌ | ✅ |
+| Clear and type in a rich editor (Lexical) | ✅ | ✅ | ❌ | ✅ | ✅ |
+| **Total (of 7)** | **7** | **7** | 5 | 6 | **7** |
 
-### 5. 사용자 방해
+### 5. Disruption
 
-- 전면 창 변화: Tabhand·Playwright·ego 0회. agent-browser·Aside 실행 중에 기록된 변화는 사용자의 다른 작업(구글 검색, 캡처 도구, 크롬 탭)이라 도구 탓으로 세지 않았습니다.
-- Tabhand는 전용 창을 다른 모니터에 띄우고 포커스를 가져가지 않습니다. ego·Aside는 각자의 브라우저 창을 씁니다.
+- Foreground window changes: 0 for Tabhand, Playwright, and ego. Changes recorded during the agent-browser and Aside runs came from the user's other work (a Google search, a capture tool, Chrome tabs) and were not counted against the tools.
+- Tabhand opens its dedicated window on another monitor and never takes focus. ego and Aside use their own browser windows.
 
-### 6. 속도
+### 6. Speed
 
-| 항목 | Tabhand | Playwright | agent-browser | ego | Aside |
+| | Tabhand | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
-| 첫 실행 | **95ms** | 794ms | 474ms | 492ms | 5,634ms |
-| snapshot 1회(평균) | 30ms | 279ms | 37ms | 159ms | **16ms** |
-| 폼 입력(중앙값) | 90ms, 호출 3 | 1,592ms, 호출 1 | **88ms**, 호출 3 | 520ms, 호출 1 | 580ms, 호출 1 |
-| 무한 스크롤 60개 | **1,445ms** | 3,907ms | 3,241ms | 5,444ms | 11,553ms |
-| Reddit 글 읽기 | **1,942ms** | (차단) | (차단) | 3,758ms | 2,486ms |
-| X 피드 수집 | **971ms**(9개) | 불가 | 불가 | 3,378ms(11개) | 9,158ms(10개) |
+| First launch | **95 ms** | 794 ms | 474 ms | 492 ms | 5,634 ms |
+| Single snapshot (average) | 30 ms | 279 ms | 37 ms | 159 ms | **16 ms** |
+| Form fill (median) | 90 ms, 3 calls | 1,592 ms, 1 call | **88 ms**, 3 calls | 520 ms, 1 call | 580 ms, 1 call |
+| Infinite scroll, 60 items | **1,445 ms** | 3,907 ms | 3,241 ms | 5,444 ms | 11,553 ms |
+| Reddit thread read | **1,942 ms** | (blocked) | (blocked) | 3,758 ms | 2,486 ms |
+| X feed scraping | **971 ms** (9 posts) | N/A | N/A | 3,378 ms (11 posts) | 9,158 ms (10 posts) |
 
-- Aside의 첫 실행은 MCP 서버 시작과 첫 탭 열기를 합한 시간입니다. snapshot은 Aside가 가장 빠릅니다.
-- 폼 입력은 agent-browser와 Tabhand가 2ms 차이로 같은 수준입니다(실행마다 순서가 바뀝니다).
-- X 피드는 목표가 10개였는데, 이번 실행에서 Tabhand는 본문 없는 게시물을 빼고 9개를 모았습니다(이전 실행 10개, 0.8~0.9초).
-- 네트워크가 끼는 항목은 실행마다 수백 ms 차이가 납니다.
+- Aside's first launch includes starting its MCP server and opening the first tab. Aside has the fastest snapshot.
+- Form fill is a tie between agent-browser and Tabhand, 2 ms apart (the order flips between runs).
+- The X feed target was 10 posts; in this run Tabhand skipped posts without text and collected 9 (10 in the previous run, 0.8 to 0.9 s).
+- Checks that involve the network vary by hundreds of milliseconds between runs.
 
-## Tabhand 개선 경과
+## Tabhand improvements
 
-| 항목 | 0.10.1 | 0.11.0 | 0.12.0 | 0.13.0 |
+| | 0.10.1 | 0.11.0 | 0.12.0 | 0.13.0 |
 |---|---|---|---|---|
-| 첫 실행 | 1,369ms | 327ms | 327ms | **95ms** |
-| 폼 입력 | 384ms | 106ms | 255ms(측정 방식 변경) | **90ms** |
-| 무한 스크롤 60개 | 6,153ms | 1,427ms | 1,496ms | **1,445ms** |
-| X 피드 10개 | 9.6초 | 4.2초 | 6.4초 | **0.9초** |
+| First launch | 1,369 ms | 327 ms | 327 ms | **95 ms** |
+| Form fill | 384 ms | 106 ms | 255 ms (method changed) | **90 ms** |
+| Infinite scroll, 60 items | 6,153 ms | 1,427 ms | 1,496 ms | **1,445 ms** |
+| X feed, 10 posts | 9.6 s | 4.2 s | 6.4 s | **0.9 s** |
 
-| 버전 | 원인 | 개선 |
+| Version | Cause | Fix |
 |---|---|---|
-| 0.11.0 | 페이지 이동 완료를 주기적으로 확인하고, 시작 전에 최대 1초를 기다림 | 탭 이벤트로 바로 압니다 |
-| 0.11.0 | 무한 스크롤 수집이 스크롤마다 고정 대기 | 목록이 바뀌면 바로 넘어가고 문서 끝에서만 기다립니다 |
-| 0.11.0~0.12.0 | 클릭 전 50ms 고정 대기, 입력란 지울 때 대기와 Backspace | 애니메이션 중일 때만 확인하고, 선택한 내용을 바로 덮어씁니다 |
-| 0.12.0 | 클릭·Enter 직후 이전 페이지를 봄 | 이 동작으로 시작된 이동이 끝날 때까지 기다립니다 |
-| 0.13.0 | 폼 입력란을 마우스로 누르면 크롬 자동완성 때문에 약 200ms 동안 입력 처리가 늦어짐 | `type`·`paste`는 글을 쓰는 요소를 포커스로 들어갑니다 |
-| 0.13.0 | SNS 피드 수집이 스크롤마다 간격 제한을 둠 | 다음 묶음을 불러오는 문서 끝 근처에서만 둡니다 |
-| 0.13.0 | 새 창의 빈 탭에 빈 페이지를 열 때 200ms 대기 | 바로 돌려줍니다 |
+| 0.11.0 | Polled for navigation completion, and waited up to 1 second before starting | Uses tab events directly |
+| 0.11.0 | Infinite-scroll scraping waited a fixed time on every scroll | Moves on as soon as the list changes, and waits only at the end of the document |
+| 0.11.0 to 0.12.0 | A fixed 50 ms wait before clicks; waits and Backspace when clearing a field | Checks movement only during animations, and overwrites the selection directly |
+| 0.12.0 | Saw the old page right after a click or Enter | Waits for the navigation that the action started |
+| 0.13.0 | Clicking a form field triggered Chrome autofill, delaying input handling for about 200 ms | `type` and `paste` focus text fields instead of clicking them |
+| 0.13.0 | Social-feed scraping applied pacing on every scroll | Applies it only near the end of the document, where the next batch loads |
+| 0.13.0 | Waited 200 ms when opening a blank page in a new window's empty tab | Returns immediately |
 
-## 해석
+## Takeaways
 
-- **로그인**: 사용자 크롬의 로그인을 실시간으로 그대로 쓰는 것은 Tabhand뿐입니다. ego·Aside도 로그인된 상태로 일하지만, 각자의 브라우저에 따로 로그인하거나 한 번 복사한 상태라 크롬과 어긋납니다.
-- **봇 차단**: 봇 차단 사이트 5곳을 모두 통과한 것은 Tabhand뿐입니다. headless 도구(Playwright·agent-browser)는 Reddit·G2·Zillow에서 막혔고, 자동화 검사에도 걸렸습니다.
-- **토큰**: Tabhand의 기본 스냅샷이 가장 작습니다(같은 Reddit 스레드에서 Aside의 약 1/12, ego의 약 1/5).
-- **정확도**: Tabhand·Playwright·Aside가 7항목을 모두 통과했습니다.
-- **속도**: Tabhand가 첫 실행, 무한 스크롤 수집, Reddit 읽기, X 피드에서 가장 빠릅니다. snapshot은 Aside, 폼 입력은 agent-browser가 근소하게 앞섭니다.
+- **Logins**: Tabhand is the only tool that uses the user's Chrome logins live. ego and Aside also work while logged in, but through a separate login in their own browser or a one-time copy, which drifts from Chrome.
+- **Bot protection**: only Tabhand passed all 5 bot-protected sites. The headless tools (Playwright and agent-browser) were blocked on Reddit, G2, and Zillow, and failed the automation checks.
+- **Tokens**: Tabhand has the smallest default snapshot (on the same Reddit thread, about 1/12 of Aside's and 1/5 of ego's).
+- **Accuracy**: Tabhand, Playwright, and Aside passed all 7 checks.
+- **Speed**: Tabhand is fastest at first launch, infinite-scroll scraping, the Reddit read, and the X feed. Aside leads on snapshot and agent-browser on form fill, by small margins.
 
-## 한계
+## Limitations
 
-- 도구마다 한 번 실행했습니다(snapshot 10회 평균, 폼 입력 5회 중앙값 제외).
-- 실행 중 사용자가 같은 크롬을 쓰고 있어, 사용자 크롬을 함께 쓰는 Tabhand 수치에 영향이 있을 수 있습니다.
-- Aside에는 자체 에이전트(`aside exec`)도 있지만, 다른 도구와 같은 조건(외부 에이전트가 조작)으로 비교하려고 REPL만 쟀습니다.
-- 측정하지 않은 항목: 새 에이전트 세션의 실제 작업 성공률(에이전트를 여러 번 실행해야 함), 크롬 로그인 변경의 반영 시간(로그아웃이 필요해 설명으로 대신함).
+- Each tool ran once (except snapshot, averaged over 10, and form fill, the median of 5).
+- The user was using the same Chrome during the run, which may have affected Tabhand's numbers, since Tabhand shares that Chrome.
+- Aside also has its own agent (`aside exec`), but only the REPL was measured, so that every tool was driven by an external agent under the same conditions.
+- Not measured: how quickly a Chrome login change is reflected (it requires logging out, so it is described instead). Agent task success rates were measured separately in [agent/README.md](agent/README.md).

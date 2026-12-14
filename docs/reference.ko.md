@@ -1,5 +1,7 @@
 # Tabhand 상세 사용 설명서
 
+[English](reference.md) | **한국어**
+
 명령, 동작 방식, 제약을 자세히 설명합니다. 소개와 설치 요약은 [README](../README.ko.md)를 보십시오.
 
 ## 구조
@@ -197,7 +199,7 @@ tabhand net stop
 
 ## 비교 벤치마크
 
-Playwright CLI, agent-browser, ego lite, Aside와 같은 시나리오로 비교한 결과는 [bench/REPORT.md](../bench/REPORT.md)에 있습니다.
+Playwright CLI, agent-browser, ego lite, Aside와 같은 시나리오로 비교한 결과는 [bench/REPORT.ko.md](../bench/REPORT.ko.md)에 있습니다.
 
 ![벤치마크 표](../bench/benchmark-table.png)
 

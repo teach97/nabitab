@@ -207,6 +207,12 @@
 - 로그인 작업의 정답은 저장소 밖 `~/.tabhand/agentbench-expected.json`에 있습니다. 커밋하지 않습니다.
 - 만들면서 알게 된 점: `--bare`는 API 키가 필요해 쓰지 않고 `--setting-sources project --strict-mcp-config`로 격리했습니다. 시험 사이트 모듈은 `process.argv[1]`이 없을 때도 import되도록 진입점을 확인합니다.
 
+### 문서 영어 기준 전환 (2026-12-14)
+
+- 영어가 기본 문서입니다: `README.md`, `docs/reference.md`, `bench/REPORT.md`, `bench/agent/README.md`, `skills/tabhand/SKILL.md`. 한국어판은 같은 이름의 `.ko.md`, README는 일본어(`README.ja.md`)·중국어(`README.zh-CN.md`)도 있습니다.
+- 스킬: 영어로 바꾸고, 개인 경로를 `%USERPROFILE%`로 바꾸고, `⚠ 인증 화면`·`페이지가 바뀌었습니다` 결과 읽는 법을 넣었습니다. CLI 출력은 아직 한국어라 스킬은 한국어 출력 문구를 그대로 인용합니다.
+- 영어 스킬로 에이전트 작업 20개를 다시 돌려 평균 9.8초(한국어 스킬과 같음)를 확인했습니다. 첫 실행에서 dialog·feed·reddit이 실패했고, 다시 2회씩 돌린 6회는 모두 성공했습니다.
+
 ### 검증하지 않은 항목
 
 - Claude Code 새 세션에서 MCP 도구를 실제로 호출하는 것(이 세션에서는 등록 직후라 불러올 수 없었습니다)
@@ -229,7 +235,8 @@
 
 ## 다음 후보 작업
 
-- 없음(새 요청 대기)
+- **대화상자 멈춤(1/9회 재현)**: 에이전트 벤치마크 dialog 작업에서 `snap`·`text`·`eval`·`shot`이 각각 35초 시간 초과로 실패하고 `dialog accept DELETE`도 바로 실패했습니다(`~/.tabhand/history.jsonl`, 2026-12-14 12:37~12:41 UTC, 공간 `mcp-51712`). 열린 대화상자를 감지하지 못한 것으로 보입니다. 바로 다음 작업의 새 공간(`mcp-42508`)이 사용자 조작 중으로 잘못 판정된 것도 같은 원인(대화상자 창이 닫히며 포커스가 새 창으로 감)일 수 있습니다.
+- CLI·MCP 출력 메시지의 영어화(현재 한국어).
 
 ## 주의 사항
 

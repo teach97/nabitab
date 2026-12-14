@@ -7,7 +7,7 @@
 
 ![에이전트 작업 벤치마크](bench/agent/benchmark-agent.png)
 
-Claude 에이전트가 브라우저 도구 하나만으로 실제 웹 작업 20개를 3번씩 수행했습니다. Tabhand가 가장 빠르고, 가장 많이 성공했으며, 비용도 가장 적었습니다. 측정 방법은 [bench/agent/README.md](bench/agent/README.md)에 있습니다.
+Claude 에이전트가 브라우저 도구 하나만으로 실제 웹 작업 20개를 3번씩 수행했습니다. Tabhand가 가장 빠르고, 가장 많이 성공했으며, 비용도 가장 적었습니다. 측정 방법은 [bench/agent/README.ko.md](bench/agent/README.ko.md)에 있습니다.
 
 | 도구 | 완전 성공률 | 작업당 평균 시간 | 작업당 평균 비용 |
 |---|---|---|---|
@@ -109,7 +109,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\tabhand"; C
 
 ## 벤치마크
 
-Playwright CLI, agent-browser, ego lite, Aside와 명령 단위로 비교한 결과입니다. 자세한 내용은 [bench/REPORT.md](bench/REPORT.md)에 있습니다.
+Playwright CLI, agent-browser, ego lite, Aside와 명령 단위로 비교한 결과입니다. 자세한 내용은 [bench/REPORT.ko.md](bench/REPORT.ko.md)에 있습니다.
 
 ![벤치마크 표](bench/benchmark-table.png)
 
