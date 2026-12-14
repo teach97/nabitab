@@ -215,7 +215,7 @@
 - 아이콘 모양(사용자 요청): 툴바용 `extension/icons/`는 어두운 배경을 지워 나비만 남긴 투명 PNG입니다. 그 밖의 정사각형 아이콘(`assets/icon/`, `bench/logos/nabitab.png`)은 모서리를 둥글게(반지름 22%) 만든 투명 PNG입니다. 둘 다 `assets/icon/icon-1024.png` 원본에서 만들었으며, 원본의 네모 배경은 둥근 모서리로 바뀐 뒤의 파일이라 다시 만들 때는 `git show 6ba93dc:assets/icon/icon-1024.png`를 쓰십시오.
 - 확장 아이콘: `assets/icon`의 16·32·48·128px를 `extension/icons/`에 복사하고 `manifest.json`에 `icons`와 `action.default_icon`을 추가했습니다. 툴바에 나비가 보이는 것과 에이전트 창 아래 "Nabitab agent" 표시를 화면으로 확인했습니다.
 - 옮기는 순서(다음에 이름을 바꿀 때도 같습니다): 새 호스트를 먼저 `install`한 뒤, 옛 호스트의 `reload`로 확장을 다시 불러오면 확장이 새 호스트 이름으로 연결합니다. 옛 호스트 매니페스트와 레지스트리 키는 그 뒤에 지웁니다.
-- 옛 흔적: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.tabhand.host`와 `~/.tabhand` 폴더는 사용자 확인 뒤에 지웁니다. `agentbench-expected.json`(개인 정답 파일, 저장소 밖)과 `shortcut-backup`은 `~/.nabitab`으로 복사했습니다.
+- 옛 흔적: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.tabhand.host`와 `~/.tabhand` 폴더는 사용자 확인을 받아 지웠습니다. 레지스트리 키는 삭제되었고, 폴더에는 실행 중인 옛 MCP 서버가 잡고 있는 `tabhand*.exe` 파일만 남았습니다(그 서버를 쓰던 세션이 끝나면 폴더째 지워도 됩니다). `agentbench-expected.json`(개인 정답 파일, 저장소 밖)과 `shortcut-backup`은 `~/.nabitab`으로 복사했습니다.
 - 벤치마크 이미지 5장을 다시 찍었습니다. 알게 된 점: 사용자 크롬의 Dark Reader가 `127.0.0.1`·`localhost` 페이지를 어둡게 바꿉니다(`color-scheme: only light`도 무시). `file://` 주소로 열면 적용되지 않습니다. 또 `shot`은 요소가 화면 폭을 넘으면 `Emulation.setDeviceMetricsOverride`를 스스로 바꾸고 되돌리므로, 폭을 1800으로 크게 주고 `shot`마다 `deviceScaleFactor 1.5`를 다시 걸어야 기존 이미지와 같은 폭(table 2460, chart 1470, features 2280, hero·agent 1920)이 나옵니다. 끝나면 설정을 해제했습니다.
 - 검증: 스모크 테스트(`tests/mcp-smoke.mjs`)와 프로필 스모크 모두 통과, `nabitab status` 연결됨.
 
