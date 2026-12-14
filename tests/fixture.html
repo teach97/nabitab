@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>Tabhand 시험 페이지</title></head>
+<body>
+  <h1>Tabhand 시험 페이지</h1>
+  <form id="f" onsubmit="event.preventDefault(); document.getElementById('out').textContent = '제출됨: ' + document.getElementById('name').value;">
+    <label for="name">이름</label>
+    <input id="name" value="기존값">
+    <label><input type="checkbox" id="agree"> 동의</label>
+    <button type="submit">제출</button>
+  </form>
+  <div role="button" tabindex="0" onclick="this.textContent = '눌림'">사용자 정의 버튼</div>
+  <p id="out"></p>
+  <p>isTrusted 확인: <span id="trusted"></span></p>
+  <div style="height: 2000px"></div>
+  <a href="#bottom" id="bottom">맨 아래 링크</a>
+  <script>
+    document.addEventListener('click', (e) => { document.getElementById('trusted').textContent = String(e.isTrusted); });
+    window.pageProbe = 'page-world';
+  </script>
+</body>
+</html>
