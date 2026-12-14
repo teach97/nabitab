@@ -1,5 +1,5 @@
-// Tabhand · Playwright CLI · agent-browser · ego lite 비교 벤치마크입니다.
-// 사용법: node bench/run.mjs [tabhand] [playwright] [agent-browser] [ego]   (생략하면 넷 다)
+// Tabhand · Playwright CLI · agent-browser · ego lite · Aside 비교 벤치마크입니다.
+// 사용법: node bench/run.mjs [tabhand] [playwright] [agent-browser] [ego] [aside]   (생략하면 모두)
 // 결과는 bench/results/<시각>.json에 저장하고 요약표를 출력합니다.
 // 모든 사이트에서 읽기만 합니다(시험 페이지의 폼 입력 제외). SNS 쓰기 동작은 하지 않습니다.
 import { spawnSync, spawn } from 'node:child_process';
@@ -16,7 +16,10 @@ const BIN = {
   playwright: join(process.env.APPDATA, 'npm', 'node_modules', '@playwright', 'cli', 'playwright-cli.js'),
   agentBrowser: join(process.env.APPDATA, 'npm', 'node_modules', 'agent-browser', 'bin', 'agent-browser-win32-x64.exe'),
   ego: join(HOME, '.local', 'share', 'ego', 'active_version_dir', 'ego-browser.exe'),
+  aside: join(process.env.LOCALAPPDATA, 'Aside', 'CLI', 'current', 'aside.exe'),
 };
+// Aside에서 쓸 브라우저 프로필(사용자 크롬 기본 프로필을 가져온 것)입니다. `aside host profiles`로 확인합니다.
+const ASIDE_PROFILE = process.env.ASIDE_PROFILE || '9fc3d9cf-ef35-4c92-a136-bbc1fd3c7946';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 출력은 파이프 대신 파일로 받습니다. 데몬을 띄우는 CLI가 파이프를 물고 있으면 끝나지 않기 때문입니다.
@@ -40,7 +43,9 @@ const EXPR = {
   files: "document.getElementById('files').textContent",
   late: "document.getElementById('late').textContent",
   removeSame: "document.getElementById('same').remove(), 1",
-  dc: "JSON.stringify({ title: document.querySelector('.title_subject')?.innerText, comments: [...document.querySelectorAll('li.ub-content p.usertxt')].map((p) => p.innerText) })",
+  reddit: "JSON.stringify({ title: document.querySelector('shreddit-post')?.getAttribute('post-title'), comments: [...document.querySelectorAll('shreddit-comment')].map((c) => c.querySelector('[slot=comment]')?.innerText?.trim()).filter(Boolean) })",
+  // 봇 차단 화면(Cloudflare·DataDome·PerimeterX)이 아니고 기대한 내용이 보이면 통과입니다.
+  protect: (want) => `(() => { const t = document.title + ' ' + (document.body?.innerText || '').slice(0, 2000); const wall = !!document.querySelector('#challenge-form, #cf-challenge-running, iframe[src*="challenges.cloudflare.com"], iframe[src*="captcha-delivery.com"], #px-captcha') || /Just a moment|잠시만 기다리|Attention Required|Access denied|Press & Hold|액세스가 일시적으로 제한/i.test(t); return !wall && ${want}.test(t); })()`,
   lexical: "document.querySelector('div[contenteditable=true]').innerText.trim()",
   login: {
     instagram: "!!document.querySelector('a[href*=\"/direct/inbox\"]') && !document.querySelector('input[name=\"username\"]')",
@@ -51,7 +56,15 @@ const EXPR = {
   feedCount: "document.querySelectorAll('#feed > *').length",
 };
 const LOGIN_URL = { instagram: 'https://www.instagram.com/', x: 'https://x.com/home', gmail: 'https://mail.google.com/mail/u/0/#inbox' };
-const DC_URL = 'https://gall.dcinside.com/mgallery/board/view/?id=ai_utilize&no=244042';
+const REDDIT_URL = 'https://www.reddit.com/r/LocalLLaMA/comments/1yhsneb/im_doing_my_part/';
+// 봇 차단 솔루션별 대표 사이트입니다(읽기만 합니다).
+const PROTECTED = [
+  ['nowsecure', 'https://nowsecure.nl/', '/NOWSECURE/'],
+  ['g2', 'https://www.g2.com/products/notion/reviews', '/Notion Reviews/'],
+  ['indeed', 'https://www.indeed.com/', '/indeed|인디드/i'],
+  ['crunchbase', 'https://www.crunchbase.com/', '/Crunchbase/'],
+  ['zillow', 'https://www.zillow.com/', '/Zillow/'],
+];
 const LEXICAL_URL = 'https://playground.lexical.dev/';
 const SANNY_URL = 'https://bot.sannysoft.com/';
 
@@ -232,6 +245,66 @@ function egoAdapter() {
   };
 }
 
+// Aside는 에이전트가 MCP(`aside mcp`)로 붙는 방식입니다. 세션이 유지되므로 탭과 변수가 호출 사이에 남습니다.
+function asideAdapter() {
+  let proc, buf = '', id = 0;
+  const waiters = new Map();
+  const rpc = (method, params) => new Promise((r) => { const n = ++id; waiters.set(n, r); proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: n, method, params }) + '\n'); });
+  // REPL 변수는 호출 사이에 남으므로 매번 블록으로 감싸 같은 이름을 다시 쓸 수 있게 합니다.
+  const R = async (code) => {
+    const t0 = performance.now();
+    const m = await rpc('tools/call', { name: 'repl', arguments: { code: `{ ${code} }`, profile_id: ASIDE_PROFILE, agent: 'claude-code', title: 'Tabhand 벤치마크' } });
+    const text = (m.result?.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+    if (process.env.BENCH_DEBUG && (m.result?.isError || m.error)) process.stdout.write(`    [aside 오류] ${code.slice(0, 60)} → ${text.slice(-200)}\n`);
+    return { ms: performance.now() - t0, text, ok: !m.result?.isError && !m.error };
+  };
+  // console.log 출력 중 마지막 JSON 한 줄이 결과입니다.
+  const val = (text) => asObj(lastJson(text.split('\n').filter((l) => !l.startsWith('[system]') && !l.startsWith('✔')).join('\n').trim()));
+  const ev = async (e) => val((await R(`console.log(JSON.stringify(await page.evaluate(${JSON.stringify(e)})))`)).text);
+  const fast = '{ moveBeforeClick: false, delay: 0, waitAfter: false }'; // Aside 안내서가 결과가 예측되는 클릭에 권하는 옵션입니다.
+  return {
+    name: 'aside',
+    async startup() {
+      const t0 = performance.now();
+      proc = spawn(BIN.aside, ['mcp'], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+      proc.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); try { const m = JSON.parse(line); waiters.get(m.id)?.(m); waiters.delete(m.id); } catch {} } });
+      await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'tabhand-bench', version: '1' } });
+      proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+      await R("await openTab('about:blank');");
+      return performance.now() - t0;
+    },
+    async snap() { return (await R('const s = await snapshot(page, { interactive: true }); console.log(s.tree)')).ms; },
+    // Aside 안내서가 먼저 쓰라고 권하는 대화형 스냅샷입니다.
+    async snapText() { return (await R('const s = await snapshot(page, { interactive: true }); console.log(s.tree)')).text; },
+    open(url) { return R(`if (page) await page.goto(${JSON.stringify(url)}); else await openTab(${JSON.stringify(url)});`); },
+    eval: ev,
+    async form() {
+      const r = await R(`await page.locator('#name').fill('벤치'); await page.locator('#agree').check(); await page.getByRole('button', { name: '제출' }).click(${fast});`);
+      return { calls: [r], ok: (await ev(EXPR.out)) === '제출됨: 벤치' };
+    },
+    // 다른 사이트 iframe은 frameLocator로 클릭이 반영되지 않고 page.frames()의 주소도 늦게 채워져, Aside 안내서의 기본 방식인 스냅샷 참조(f1e2)로 조작합니다.
+    async iframe() { await ev(EXPR.removeSame); return val((await R("const s = await snapshot(page); const ref = (n) => (s.tree.split('\\n').find((l) => l.includes(`\"${n}\"`))?.match(/ref=(f\\d+e\\d+)/) || [])[1]; await page.locator(ref('프레임 입력')).fill('프레임값'); await page.locator(ref('프레임 버튼')).click(); console.log(JSON.stringify((await snapshot(page)).tree.includes('프레임 눌림: 프레임값')));")).text) === true; },
+    async shadow() { return val((await R(`await page.locator('input[placeholder="섀도 입력"]').fill('섀도값'); await page.getByText('섀도 버튼').click(); console.log(JSON.stringify(await page.getByText(/섀도 눌림/).textContent()));`)).text) === '섀도 눌림: 섀도값'; },
+    // Aside는 대화상자를 띄운 동작을 오류로 멈추고 page.acceptDialog()로 답하게 합니다(confirm은 스스로 수락하기도 합니다).
+    async confirm() { await R(`try { await page.getByText('확인 띄우기').click(); } catch {} try { await page.acceptDialog(); } catch {}`); return (await ev(EXPR.dlg)) === 'confirm: true'; },
+    async prompt() { await R(`try { await page.getByText('입력 띄우기').click(); } catch {} await page.acceptDialog('벤치값');`); return (await ev(EXPR.dlg)) === 'prompt: 벤치값'; },
+    // Aside는 세션 폴더 밖의 파일을 올리지 못하므로 세션 폴더에 만든 뒤 올립니다.
+    async upload() { await R(`await fs.writeFile('./bench.txt', 'tabhand bench'); await page.locator('#file').setInputFiles('./bench.txt');`); return String(await ev(EXPR.files)).includes('bench.txt'); },
+    async late() { return String(val((await R(`await page.getByText('지연 표시').click(); await page.getByText('늦게 나타난 버튼').click(); console.log(JSON.stringify(await page.locator('#late').textContent()));`)).text)).includes('늦은 버튼 눌림'); },
+    async collect() {
+      const r = await R(`const seen = new Set(); for (let i = 0; i < 30 && seen.size < 60; i++) { for (const t of await page.locator('#feed > * h2').allTextContents()) seen.add(t); await page.mouse.wheel(0, 600); await page.waitForTimeout(300); } console.log(seen.size);`);
+      return { ms: r.ms, count: Number(val(r.text)) || 0, calls: 1 };
+    },
+    async lexical() { await R(`await page.locator('div[contenteditable=true]').first().fill('새 내용');`); return (await ev(EXPR.lexical)) === '새 내용'; },
+    async xfeed() {
+      const r = await R(`const seen = new Set(); for (let i = 0; i < 10 && seen.size < 10; i++) { for (const t of await page.locator('article[data-testid=tweet] [data-testid=tweetText]').allTextContents()) seen.add(t); await page.mouse.wheel(0, 800); await page.waitForTimeout(800); } console.log(seen.size);`);
+      return { ms: r.ms, count: Number(val(r.text)) || 0 };
+    },
+    wait(ms) { return R(`await page.waitForTimeout(${ms});`); },
+    async cleanup() { await R('for (const t of [...tabs]) await closeTab(t);'); proc.kill(); },
+  };
+}
+
 // ---------------- 시나리오 ----------------
 
 function startFgWatch(file) {
@@ -252,9 +325,10 @@ async function bench(a, base, file) {
   const watch = startFgWatch(fg);
   try {
     step('시작'); res.startup_ms = Math.round(await a.startup());
-    a.open(`${base}/`);
+    await a.open(`${base}/`);
     step('명령 지연(snapshot 10회)');
-    const lat = Array.from({ length: 10 }, () => a.snap());
+    const lat = [];
+    for (let i = 0; i < 10; i++) lat.push(await a.snap());
     res.snap_avg_ms = Math.round(lat.reduce((x, y) => x + y, 0) / lat.length);
     res.snap_max_ms = Math.round(Math.max(...lat));
     step('폼 입력(열기·스냅샷 뒤, 5회 중앙값)');
@@ -262,10 +336,10 @@ async function bench(a, base, file) {
     let form;
     // 실제 에이전트처럼 페이지를 연 뒤 스냅샷을 한 번 보고 나서 조작합니다(스냅샷 시간은 재지 않습니다).
     for (let i = 0; i < 5; i++) {
-      a.open(`${base}/`);
-      a.snap();
+      await a.open(`${base}/`);
+      await a.snap();
       const t0 = performance.now();
-      form = a.form();
+      form = await a.form();
       forms.push({ ms: performance.now() - t0, ok: form.ok });
     }
     const sorted = forms.map((x) => x.ms).sort((x, y) => x - y);
@@ -273,43 +347,49 @@ async function bench(a, base, file) {
     step('정확도');
     const acc = {};
     for (const k of ['iframe', 'shadow', 'confirm', 'prompt', 'upload', 'late']) {
-      if (k === 'iframe' || k === 'shadow' || k === 'late') a.open(`${base}/`);
-      try { acc[k] = !!(k === 'upload' ? a.upload(file) : a[k]()); } catch (e) { acc[k] = false; }
+      if (k === 'iframe' || k === 'shadow' || k === 'late') await a.open(`${base}/`);
+      try { acc[k] = !!(k === 'upload' ? await a.upload(file) : await a[k]()); } catch (e) { acc[k] = false; }
     }
     res.accuracy = acc;
     step('무한 스크롤 수집(60개)');
-    a.open(`${base}/list.html`);
-    const col = a.collect();
+    await a.open(`${base}/list.html`);
+    const col = await a.collect();
     res.collect = { count: col.count, ms: Math.round(col.ms), calls: col.calls };
-    step('공개 글 읽기(디시)');
+    step('공개 글 읽기(Reddit)');
     const t1 = performance.now();
-    const o = a.open(DC_URL);
-    const dcRaw = a.eval(EXPR.dc);
-    const dc = asObj(dcRaw) || {};
-    res.dc = { ms: Math.round(performance.now() - t1), title: dc.title || null, comments: dc.comments?.length ?? 0, out_chars: (o.text?.length ?? 0) + JSON.stringify(dcRaw ?? '').length };
+    const o = await a.open(REDDIT_URL);
+    const rdRaw = await a.eval(EXPR.reddit);
+    const rd = asObj(rdRaw) || {};
+    res.reddit = { ms: Math.round(performance.now() - t1), title: rd.title || null, comments: rd.comments?.length ?? 0, out_chars: (o.text?.length ?? 0) + JSON.stringify(rdRaw ?? '').length };
     // 에이전트가 페이지를 처음 볼 때 받는 기본 스냅샷의 크기(토큰 비용)입니다.
-    res.dc.snap_chars = a.snapText().length;
+    res.reddit.snap_chars = (await a.snapText()).length;
     step('리치 편집기(Lexical)');
-    a.open(LEXICAL_URL); a.wait(2500);
-    res.lexical = !!a.lexical();
+    await a.open(LEXICAL_URL); await a.wait(2500);
+    res.lexical = !!await a.lexical();
     step('로그인 상태');
     res.login = {};
     for (const [site, url] of Object.entries(LOGIN_URL)) {
-      a.open(url); a.wait(4000);
-      res.login[site] = a.eval(EXPR.login[site]) === true;
+      await a.open(url); await a.wait(4000);
+      res.login[site] = await a.eval(EXPR.login[site]) === true;
     }
     step('X 피드 수집(10개)');
-    a.open(LOGIN_URL.x); a.wait(3000);
-    const xf = a.xfeed();
+    await a.open(LOGIN_URL.x); await a.wait(3000);
+    const xf = await a.xfeed();
     res.xfeed = { count: xf.count, ms: Math.round(xf.ms) };
+    step('봇 차단 사이트 통과');
+    res.protect = {};
+    for (const [site, url, want] of PROTECTED) {
+      await a.open(url); await a.wait(6000);
+      res.protect[site] = (await a.eval(EXPR.protect(want))) === true;
+    }
     step('자동화 감지(sannysoft)');
-    a.open(SANNY_URL); a.wait(5000);
-    res.detect = asObj(a.eval(EXPR.detect));
+    await a.open(SANNY_URL); await a.wait(5000);
+    res.detect = asObj(await a.eval(EXPR.detect));
   } catch (e) {
     res.error = String(e.stack || e);
   } finally {
     step('정리');
-    try { a.cleanup(); } catch {}
+    try { await a.cleanup(); } catch {}
     await sleep(500);
     watch.kill();
     res.focus = fgSummary(fg);
@@ -317,7 +397,7 @@ async function bench(a, base, file) {
   return res;
 }
 
-const ADAPTERS = { tabhand: tabhandAdapter, playwright: playwrightAdapter, 'agent-browser': agentBrowserAdapter, ego: egoAdapter };
+const ADAPTERS = { tabhand: tabhandAdapter, playwright: playwrightAdapter, 'agent-browser': agentBrowserAdapter, ego: egoAdapter, aside: asideAdapter };
 const pick = process.argv.slice(2).filter((n) => ADAPTERS[n]);
 const names = pick.length ? pick : Object.keys(ADAPTERS);
 // 서버는 따로 띄웁니다. spawnSync가 이벤트 루프를 막으므로 같은 프로세스의 서버는 응답하지 못합니다.

@@ -178,6 +178,14 @@
 - 리치 편집기(Lexical·ProseMirror·Draft.js) 지우고 입력·덧붙이기, 스모크 테스트 2회, 프로필 스모크 통과.
 - 벤치마크: Tabhand 0.13.0이 속도 여섯 항목(첫 실행, snapshot, 폼, 무한 스크롤, 디시 글, X 피드) 모두 1위입니다. 출력 글자 수만 ego(234자)가 적고 Tabhand는 262자입니다(탭 번호·제목). `bench/REPORT.md` 참고.
 - 디시 글 이동은 DOMContentLoaded가 약 0.65초, load가 1.1~1.5초입니다(남은 시간은 광고·이미지). 늦게 붙는 내용을 놓칠 수 있어 complete 대기는 유지했습니다.
+
+### 다섯 도구 벤치마크 개편 (2026-12-14)
+
+- `bench/run.mjs`에 Aside 어댑터를 넣었습니다. `aside mcp`(stdio)의 `repl` 도구를 씁니다(CLI 한 번 실행은 호출이 끝나면 탭이 닫혀 MCP로 붙음). 프로필은 `ASIDE_PROFILE`(기본: 크롬 기본 프로필을 가져온 "티치").
+  - Aside에서 알게 된 점: `page.once` 없음, 대화상자는 띄운 동작이 오류로 멈춘 뒤 `page.acceptDialog()`로 답함, 다른 사이트 iframe은 `frameLocator`로 클릭이 반영되지 않아 스냅샷 참조(`f1e2`) 사용, `setInputFiles`는 세션 폴더 안의 파일만, REPL 변수가 호출 사이에 남아 코드를 블록으로 감쌈.
+- 디시 글 읽기를 Reddit 스레드 읽기로 바꾸고, 봇 차단 사이트 5곳(nowsecure·G2·Indeed·Crunchbase·Zillow) 통과 항목을 넣었습니다. 어댑터 호출은 모두 `await`합니다.
+- 결과(`09-12-23`): Tabhand만 봇 차단 5/5(ego·Aside 4, Playwright·agent-browser 3), Reddit 기본 스냅샷 1,147자(Aside 14,038자), 정확도 7/7. `bench/REPORT.md` 참고.
+- Aside 2.0과 CLI 2.26을 설치했습니다(`C:\Program Files\Aside`, CLI는 `%LOCALAPPDATA%\Aside\CLI`).
 - 만들면서 알게 된 점: 시험 서버를 벤치마크와 같은 프로세스에 두면 `spawnSync`가 이벤트 루프를 막아 페이지가 안 열립니다(서버는 별도 프로세스). agent-browser·Playwright CLI는 데몬이 출력 파이프를 물고 있어 출력을 파일로 받아야 끝납니다. tabhand `eval`은 문자열을 따옴표 없이 출력합니다.
 
 ### 검증하지 않은 항목
