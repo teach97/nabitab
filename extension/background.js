@@ -64,7 +64,7 @@ async function paceRules() {
 
 // 명령 대상 탭의 사이트가 규칙에 맞으면 앞 동작으로부터 간격이 찰 때까지 기다리고, 기다린 시간을 돌려줍니다.
 // 작업 공간이 여러 개여도 같은 사이트(같은 계정)의 동작은 하나의 간격을 공유합니다.
-async function pace(a) {
+async function pace(a, scale = 1) {
   const tabId = await resolveTab(a).catch(() => null);
   if (tabId == null) return null;
   const tab = await chrome.tabs.get(tabId).catch(() => null);
@@ -73,7 +73,7 @@ async function pace(a) {
   const rules = await paceRules();
   const rule = Object.keys(rules).find((h) => host === h || host.endsWith(`.${h}`));
   if (!rule) return null;
-  const [min, max] = rules[rule];
+  const [min, max] = rules[rule].map((v) => v * scale);
   const now = Date.now();
   const last = paceLast.get(rule);
   const at = last == null ? now : Math.max(now, last + min + Math.random() * (max - min));
@@ -424,15 +424,30 @@ async function resolveTab(a) {
   return t.id;
 }
 
-async function waitLoaded(tabId, timeout = 15000) {
-  const end = Date.now() + timeout;
-  // 바로 확인하면 이전 페이지의 complete를 보고 끝날 수 있으므로, 이동이 시작될 때까지(최대 1초) 먼저 기다립니다.
-  for (let i = 0; i < 20 && (await chrome.tabs.get(tabId)).status === 'complete'; i++) await sleep(50);
-  while (Date.now() < end) {
-    if ((await chrome.tabs.get(tabId)).status === 'complete') break;
-    await sleep(100);
+// 이동을 시작하는 start()를 실행하고, 그 이동이 끝날 때(complete)까지 기다립니다. start는 탭 id를 돌려줍니다.
+// 이벤트를 start 전에 받기 시작해야 빠른 이동의 loading·complete를 놓치지 않습니다.
+async function navigate(start, timeout = 15000) {
+  const seen = new Map(); // 탭 id → loading을 본 뒤 complete가 왔는지
+  let wake = () => {};
+  const onUpdated = (id, info) => {
+    if (info.status === 'loading') seen.set(id, false);
+    else if (info.status === 'complete' && seen.has(id)) { seen.set(id, true); wake(); }
+  };
+  chrome.tabs.onUpdated.addListener(onUpdated);
+  try {
+    const tabId = await start();
+    const end = Date.now() + timeout;
+    // 같은 문서 안의 이동(#해시)이나 이미 있는 주소는 loading 없이 끝나므로, 200ms 안에 시작하지 않으면 끝난 것으로 봅니다.
+    const quietUntil = Date.now() + 200;
+    while (Date.now() < end) {
+      if (seen.get(tabId) === true) break;
+      if (!seen.has(tabId) && Date.now() >= quietUntil && (await chrome.tabs.get(tabId)).status === 'complete') break;
+      await new Promise((res) => { wake = res; setTimeout(res, seen.has(tabId) ? 250 : 50); });
+    }
+    return chrome.tabs.get(tabId);
+  } finally {
+    chrome.tabs.onUpdated.removeListener(onUpdated);
   }
-  return chrome.tabs.get(tabId);
 }
 
 function normalizeUrl(u) {
@@ -549,9 +564,11 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
 chrome.downloads.onChanged.addListener(async (delta) => {
   const d = downloads.find((x) => x.id === delta.id);
   if (!d || !delta.state) return;
-  d.state = { complete: 'completed', interrupted: 'canceled' }[delta.state.current] || 'inProgress';
+  const state = { complete: 'completed', interrupted: 'canceled' }[delta.state.current] || 'inProgress';
+  // 경로를 먼저 채운 뒤 상태를 바꿉니다. downloads --wait가 완료를 보는 순간 경로가 비어 있지 않게 합니다.
   const [item] = await chrome.downloads.search({ id: delta.id });
   if (item) Object.assign(d, { path: item.filename, bytes: item.bytesReceived });
+  d.state = state;
 });
 
 // 다음에 오는 CDP 이벤트를 기다립니다. 시간이 지나면 null을 돌려줍니다.
@@ -832,7 +849,9 @@ async function pageLocate(L, t) {
   el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
   let r = el.getBoundingClientRect();
   if (t.stable) {
-    await new Promise((res) => setTimeout(res, 50));
+    // 최상위 문서는 다음 프레임에서 다시 잽니다. iframe은 부모 문서의 스크롤이 다른 프로세스에서 늦게 반영되므로 50ms를 기다립니다.
+    if (window.top === window) await new Promise((res) => { requestAnimationFrame(() => res()); setTimeout(res, 100); });
+    else await new Promise((res) => setTimeout(res, 50));
     const r2 = el.getBoundingClientRect();
     if (r2.x !== r.x || r2.y !== r.y || r2.width !== r.width || r2.height !== r.height) return { count: 1, desc, problem: '움직이는 중입니다' };
     r = r2;
@@ -959,7 +978,9 @@ function pageExtract(L, t) {
   }
   const root = document.scrollingElement || document.documentElement;
   // gap: 문서 끝까지 남은 높이. collect가 끝에 닿았는지 판단합니다.
-  return { total: items.length, rows, height: root.scrollHeight, gap: root.scrollHeight - root.scrollTop - innerHeight, vh: innerHeight };
+  // sig: 화면에 그려진 목록이 바뀌었는지 싸게 비교하는 값입니다(가상 목록은 개수가 그대로여도 내용이 바뀝니다).
+  const sig = `${items.length}|${L.clean(items[0]?.textContent || '').slice(0, 40)}|${L.clean(items.at(-1)?.textContent || '').slice(0, 40)}`;
+  return { total: items.length, rows, height: root.scrollHeight, gap: root.scrollHeight - root.scrollTop - innerHeight, vh: innerHeight, sig };
 }
 
 function pageCount(L, selector) {
@@ -1031,7 +1052,7 @@ function pageSelectAll(L) {
   while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
   if (el && (el.localName === 'input' || el.localName === 'textarea')) {
     el.select();
-    return { ok: true };
+    return { ok: true, plain: true };
   }
   if (el?.isContentEditable) {
     let host = el;
@@ -1292,27 +1313,27 @@ const COMMANDS = {
     const windowId = await spaceWindow(a.space);
     const tabs = await chrome.tabs.query({ windowId });
     const blank = tabs.length === 1 && tabs[0].url === 'about:blank' ? tabs[0] : null;
-    // tabs.create에 active: true를 주면 크롬이 창을 앞으로 가져오므로, 비활성으로 만든 뒤 활성화합니다.
-    let tab = blank ? await chrome.tabs.update(blank.id, { url }) : await chrome.tabs.create({ windowId, url, active: false });
-    tab = await chrome.tabs.update(tab.id, { active: true });
-    spaces.get(a.space).currentTab = tab.id;
-    await saveSpaces();
-    const t = await waitLoaded(tab.id);
+    const t = await navigate(async () => {
+      // tabs.create에 active: true를 주면 크롬이 창을 앞으로 가져오므로, 비활성으로 만든 뒤 활성화합니다.
+      let tab = blank ? (url === 'about:blank' ? blank : await chrome.tabs.update(blank.id, { url })) : await chrome.tabs.create({ windowId, url, active: false });
+      tab = await chrome.tabs.update(tab.id, { active: true });
+      spaces.get(a.space).currentTab = tab.id;
+      await saveSpaces();
+      return tab.id;
+    });
     return `[${t.id}] ${t.title} — ${t.url}`;
   },
 
   async go(a) {
     const url = normalizeUrl(a.argv?.[0]);
     const tabId = await resolveTab(a);
-    await chrome.tabs.update(tabId, { url });
-    const t = await waitLoaded(tabId);
+    const t = await navigate(async () => { await chrome.tabs.update(tabId, { url }); return tabId; });
     return `[${t.id}] ${t.title} — ${t.url}`;
   },
 
   async back(a) {
     const tabId = await resolveTab(a);
-    await chrome.tabs.goBack(tabId);
-    const t = await waitLoaded(tabId);
+    const t = await navigate(async () => { await chrome.tabs.goBack(tabId); return tabId; });
     return `[${t.id}] ${t.title} — ${t.url}`;
   },
 
@@ -1397,6 +1418,7 @@ const COMMANDS = {
     const seen = new Set();
     const rows = [];
     let idle = 0;
+    let endWaited = false;
     let done = 0;
     let waited = 0;
     let hiddenSeen = false;
@@ -1413,10 +1435,12 @@ const COMMANDS = {
         if (rows.length >= limit) break;
       }
       if (rows.length >= limit || done >= scrolls) break;
-      // 문서 끝에 닿았는데도 새 항목이 없으면 두 번까지 더 기다려 본 뒤 멈춥니다(중간 구간에서는 새 항목이 없는 것이 정상입니다).
+      // 끝에서 3초를 다 기다렸는데도 새 항목이 없으면 멈춥니다. 그렇지 않으면 끝에서 한 번 더 기다려 봅니다.
       idle = added || r.gap > 50 ? 0 : idle + 1;
-      if (idle >= 2) break;
-      const p = await pace(a);
+      if (idle >= (endWaited ? 1 : 2)) break;
+      endWaited = false;
+      // 피드를 넘기는 동작은 쓰기보다 가볍게, 간격 규칙의 40%만 기다립니다.
+      const p = await pace(a, 0.4);
       if (p) waited += p.ms;
       // 가려진 창은 크롬이 화면 갱신을 멈춰 scroll 이벤트가 나지 않으므로, 스크롤한 뒤 이벤트를 직접 보냅니다.
       if (await isHidden(tabId)) {
@@ -1427,14 +1451,14 @@ const COMMANDS = {
         await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseWheel', x: w / 2, y: h / 2, deltaX: 0, deltaY: h * 0.9 });
       }
       done++;
-      // 끝에서 멀면 그려질 시간만 잠깐 주고, 끝 근처면 다음 묶음이 붙을 때까지(최대 3초) 기다립니다.
-      if (r.gap > r.vh * 2) await sleep(300);
-      else {
-        for (let i = 0; i < 30; i++) {
-          await sleep(100);
-          const now = await evalIn(tabId, frame, pageExtract, { items, limit: 0 });
-          if (now.total !== r.total || now.height !== r.height) break;
-        }
+      // 목록이 바뀌면 바로 다음으로 넘어갑니다. 바뀌지 않으면 문서 끝에 닿았을 때만 다음 묶음을 최대 3초 기다리고,
+      // 중간이면 그려질 시간(최대 0.08초)만 줍니다.
+      const started = Date.now();
+      for (;;) {
+        await sleep(40);
+        const now = await evalIn(tabId, frame, pageExtract, { items, limit: 0 });
+        if (now.sig !== r.sig || now.height !== r.height) break;
+        if (Date.now() - started >= (now.gap <= 50 ? 3000 : 80)) { endWaited = now.gap <= 50; break; }
       }
     }
     const notes = [];
@@ -1556,7 +1580,7 @@ const COMMANDS = {
     if (a.clear) {
       const sel = await evalIn(tabId, await focusFrame(tabId), pageSelectAll);
       if (!sel?.ok) await pressKey(tabId, 'Control+a');
-      await sleep(50); // 리치 편집기가 selectionchange를 반영할 시간을 줍니다.
+      if (!sel?.plain) await sleep(50); // 리치 편집기가 selectionchange를 반영할 시간을 줍니다(일반 입력란은 즉시 반영됩니다).
       await pressKey(tabId, 'Backspace');
     }
     await cdp(tabId, 'Input.insertText', { text });
@@ -1737,15 +1761,13 @@ const COMMANDS = {
 
   async refresh(a) {
     const tabId = await resolveTab(a);
-    await chrome.tabs.reload(tabId);
-    const t = await waitLoaded(tabId);
+    const t = await navigate(async () => { await chrome.tabs.reload(tabId); return tabId; });
     return `[${t.id}] ${t.title} — ${t.url}`;
   },
 
   async forward(a) {
     const tabId = await resolveTab(a);
-    await chrome.tabs.goForward(tabId);
-    const t = await waitLoaded(tabId);
+    const t = await navigate(async () => { await chrome.tabs.goForward(tabId); return tabId; });
     return `[${t.id}] ${t.title} — ${t.url}`;
   },
 
