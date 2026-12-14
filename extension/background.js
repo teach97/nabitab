@@ -1817,7 +1817,8 @@ const COMMANDS = {
     const params = { accept: action === 'accept' };
     if (rest.length) params.promptText = rest.join(' ');
     await send(tabId, d.sessionId, 'Page.handleJavaScriptDialog', params);
-    s.dialog = null;
+    // confirm 직후 prompt처럼 다음 대화상자가 응답보다 먼저 열릴 수 있으므로, 처리한 대화상자일 때만 지웁니다.
+    if (s.dialog === d) s.dialog = null;
     return `${d.type} 대화상자를 ${params.accept ? '수락' : '거절'}했습니다.`;
   },
 

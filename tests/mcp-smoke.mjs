@@ -108,6 +108,16 @@ check('confirm 수락', (await page("document.getElementById('dlg').textContent"
 await tool('click', { target: 'text=입력 띄우기' });
 await tool('dialog', { action: 'accept', text: 'MCP값' });
 check('prompt 입력값', (await page("document.getElementById('dlg').textContent")) === 'prompt: MCP값');
+// confirm을 수락하자마자 prompt가 열리는 경우: 응답보다 다음 대화상자가 먼저 열려도 상태를 잃지 않아야 합니다(경쟁 상태라 여러 번 확인).
+let chained = 0;
+for (let i = 0; i < 8; i++) {
+  await tool('click', { target: 'text=연속 띄우기' });
+  await tool('dialog', { action: 'accept' });
+  const next = await tool('snapshot', {});
+  const done = !(await tool('dialog', { action: 'accept', text: 'DELETE' })).isError;
+  if (/prompt "DELETE를 입력하세요"/.test(textOf(next)) && done && (await page("document.getElementById('dlg').textContent")) === 'chain: DELETE') chained++;
+}
+check('confirm 직후 열린 prompt 감지', chained === 8, `${chained}/8`);
 
 await tool('click', { target: 'text=지연 표시' });
 const late = await tool('click', { target: 'role=button[name="늦게 나타난 버튼"]' });

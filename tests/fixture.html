@@ -17,6 +17,7 @@
     <button type="button" onclick="alert('알림 내용'); document.getElementById('dlg').textContent = 'alert 닫힘'">알림 띄우기</button>
     <button type="button" onclick="document.getElementById('dlg').textContent = 'confirm: ' + confirm('계속할까요?')">확인 띄우기</button>
     <button type="button" onclick="document.getElementById('dlg').textContent = 'prompt: ' + prompt('이름은?', '기본')">입력 띄우기</button>
+    <button type="button" onclick="if (confirm('삭제할까요?')) document.getElementById('dlg').textContent = 'chain: ' + prompt('DELETE를 입력하세요')">연속 띄우기</button>
     <span id="dlg"></span>
   </div>
   <div>

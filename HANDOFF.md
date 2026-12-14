@@ -4,7 +4,7 @@
 
 에이전트가 사용자의 실제 크롬 프로필(로그인 세션)을 그대로 사용해 웹사이트를 조작하게 합니다. Playwright(빈 프로필)와 ego lite(크롬과 동기화되지 않는 자체 프로필)의 한계를 해결하는 것이 목적입니다.
 
-## 현재 상태 (v0.14.1, 2026-12-14)
+## 현재 상태 (v0.14.2, 2026-12-14)
 
 크롬 확장(MV3)과 Rust 네이티브 호스트·CLI가 동작합니다. 소개는 `README.md`(영어)와 `README.ko.md`·`README.ja.md`·`README.zh-CN.md`, 자세한 사용 방법과 구조는 `docs/reference.ko.md`를 참고하십시오.
 
@@ -207,6 +207,14 @@
 - 로그인 작업의 정답은 저장소 밖 `~/.tabhand/agentbench-expected.json`에 있습니다. 커밋하지 않습니다.
 - 만들면서 알게 된 점: `--bare`는 API 키가 필요해 쓰지 않고 `--setting-sources project --strict-mcp-config`로 격리했습니다. 시험 사이트 모듈은 `process.argv[1]`이 없을 때도 import되도록 진입점을 확인합니다.
 
+### 연속 대화상자 상태 유실 수정 (v0.14.2, 2026-12-14)
+
+- 증상: confirm을 수락하자마자 prompt가 열리는 페이지에서, 가끔 이후 `snap`·`text`·`eval`·`shot`이 35초 시간 초과로 실패하고 `dialog accept`는 "열린 대화상자가 없습니다"로 실패했습니다(에이전트 벤치마크 dialog 작업 9회 중 1회).
+- 원인: `dialog` 명령이 `Page.handleJavaScriptDialog` 응답을 기다린 뒤 `s.dialog = null`로 지웠는데, 다음 prompt의 `Page.javascriptDialogOpening` 이벤트가 그 응답보다 먼저 오면 방금 열린 prompt의 상태를 지웠습니다.
+- 수정: 처리한 대화상자일 때만 지웁니다(`if (s.dialog === d)`).
+- 검증: CLI 반복에서 수정 전 2/15회 실패, 수정 뒤 12/12회 성공. 에이전트 벤치마크 dialog·feed 3회씩 6/6 성공. 스모크에 "confirm 직후 열린 prompt 감지"(8회 반복)를 넣었지만, MCP 경로에서는 수정 전 코드도 8/8 통과해 이 버그를 안정적으로 재현하지는 못합니다.
+- 같은 실행에서 다음 작업 공간이 사용자 조작 중으로 판정된 현상은, 대화상자가 열린 창을 닫은 뒤 새 공간을 여는 시험 3회에서 재현되지 않았습니다.
+
 ### 문서 영어 기준 전환 (2026-12-14)
 
 - 영어가 기본 문서입니다: `README.md`, `docs/reference.md`, `bench/REPORT.md`, `bench/agent/README.md`, `skills/tabhand/SKILL.md`. 한국어판은 같은 이름의 `.ko.md`, README는 일본어(`README.ja.md`)·중국어(`README.zh-CN.md`)도 있습니다.
@@ -235,7 +243,6 @@
 
 ## 다음 후보 작업
 
-- **대화상자 멈춤(1/9회 재현)**: 에이전트 벤치마크 dialog 작업에서 `snap`·`text`·`eval`·`shot`이 각각 35초 시간 초과로 실패하고 `dialog accept DELETE`도 바로 실패했습니다(`~/.tabhand/history.jsonl`, 2026-12-14 12:37~12:41 UTC, 공간 `mcp-51712`). 열린 대화상자를 감지하지 못한 것으로 보입니다. 바로 다음 작업의 새 공간(`mcp-42508`)이 사용자 조작 중으로 잘못 판정된 것도 같은 원인(대화상자 창이 닫히며 포커스가 새 창으로 감)일 수 있습니다.
 - CLI·MCP 출력 메시지의 영어화(현재 한국어).
 
 ## 주의 사항
