@@ -171,9 +171,10 @@ chrome.windows.onFocusChanged.addListener((id) => {
 
 // 사용자 개입 감지: 에이전트 창은 포커스 없이 만들고 조작하므로, 에이전트 창에 포커스가 오면 사용자가 직접 연 것입니다.
 // 그 작업 공간은 사용자에게 넘어가고, 에이전트는 reclaim으로 되찾기 전까지 조작 명령을 쓸 수 없습니다.
-// 방금 만든 창(팝업은 생성 직후 포커스를 받음)과 Tabhand가 창 상태를 바꾼 직후는 사용자 개입으로 보지 않습니다.
+// 방금 만든 창(팝업은 생성 직후 포커스를 받음), Tabhand가 창 상태를 바꾼 직후, 서비스 워커가 막 시작했을 때(크롬 시작 직후
+// 세션 복원으로 되살아난 에이전트 창이 포커스를 받는 경우), 탭 그룹 이름으로 막 이어받은 창은 사용자 개입으로 보지 않습니다.
 const winCreatedAt = new Map();
-let ownFocusUntil = 0;
+let ownFocusUntil = Date.now() + 10000;
 chrome.windows.onCreated.addListener((w) => winCreatedAt.set(w.id, Date.now()));
 async function noticeUserFocus(id, now) {
   if (id === NONE || now < ownFocusUntil || now - (winCreatedAt.get(id) ?? 0) < 2000) return;
@@ -218,6 +219,7 @@ async function adoptFromGroups() {
     if (!name || !SPACE_NAME.test(name) || spaces.has(name) || spaceOfWindow(g.windowId)) continue;
     const tabs = await chrome.tabs.query({ windowId: g.windowId });
     spaces.set(name, { winId: g.windowId, currentTab: tabs.find((t) => t.active)?.id ?? null, popupWins: [], notes: [], userOwned: false });
+    winCreatedAt.set(g.windowId, Date.now());
     for (const t of tabs) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
     changed = true;
   }
@@ -969,6 +971,24 @@ function pageDomDrag(L, t) {
   return {};
 }
 
+// 포커스된 입력란의 내용을 모두 선택합니다. 리치 편집기에서는 Ctrl+A가 문단 하나만 고르기도 하므로
+// 편집 영역(contenteditable 최상위)의 자식 전체를 DOM 선택으로 고르고, 편집기가 selectionchange로 따라오게 합니다.
+function pageSelectAll(L) {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  if (el && (el.localName === 'input' || el.localName === 'textarea')) {
+    el.select();
+    return { ok: true };
+  }
+  if (el?.isContentEditable) {
+    let host = el;
+    while (host.parentElement?.isContentEditable) host = host.parentElement;
+    getSelection().selectAllChildren(host);
+    return { ok: true };
+  }
+  return { ok: false };
+}
+
 function pageDomType(L, t) {
   let el = document.activeElement;
   while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
@@ -980,7 +1000,7 @@ function pageDomType(L, t) {
     return {};
   }
   if (el?.isContentEditable) {
-    if (t.clear) document.execCommand('selectAll');
+    if (t.clear) document.execCommand('delete'); // pageSelectAll로 미리 전체를 골라 둡니다.
     document.execCommand('insertText', false, t.text);
     return {};
   }
@@ -1472,11 +1492,18 @@ const COMMANDS = {
       text = argv.slice(1).join(' ');
     }
     if (await isHidden(tabId)) {
-      await domFallback(tabId, await focusFrame(tabId), pageDomType, { text, clear: !!a.clear });
+      const frame = await focusFrame(tabId);
+      if (a.clear) {
+        await evalIn(tabId, frame, pageSelectAll);
+        await sleep(50); // 리치 편집기가 selectionchange를 반영할 시간을 줍니다.
+      }
+      await domFallback(tabId, frame, pageDomType, { text, clear: !!a.clear });
       return `${text.length}자를 입력했습니다.${HIDDEN_NOTE}`;
     }
     if (a.clear) {
-      await pressKey(tabId, 'Control+a');
+      const sel = await evalIn(tabId, await focusFrame(tabId), pageSelectAll);
+      if (!sel?.ok) await pressKey(tabId, 'Control+a');
+      await sleep(50); // 리치 편집기가 selectionchange를 반영할 시간을 줍니다.
       await pressKey(tabId, 'Backspace');
     }
     await cdp(tabId, 'Input.insertText', { text });

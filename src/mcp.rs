@@ -16,11 +16,62 @@ click·type은 대상이 나타나고 조작 가능해질 때까지 기다립니
 다른 도구로 안 되는 일은 cdp로 원시 CDP 명령을 보낼 수 있습니다. \
 사용자가 에이전트 창을 직접 조작하거나 handoff하면 작업 공간이 사용자에게 넘어가 조작 도구가 거부됩니다. 사용자가 끝났다고 확인해 준 뒤에만 reclaim으로 되찾으십시오.";
 
+/// 프로세스가 더 이상 없는 MCP 서버의 작업 공간(mcp-<pid>)을 release로 닫습니다.
+/// release는 사용자에게 넘어간 공간을 닫지 않습니다. 크롬이 꺼져 있으면 아무것도 하지 않습니다.
+fn reap_stale_spaces() {
+    let Ok(list) = crate::request("spaces", json!({ "argv": [] })) else { return };
+    let text = list["result"].as_str().unwrap_or_default();
+    for line in text.lines() {
+        let name = line.trim_start_matches(['*', ' ']).split(':').next().unwrap_or_default();
+        let Some(pid) = name.strip_prefix("mcp-").and_then(|p| p.parse::<u32>().ok()) else { continue };
+        if pid != std::process::id() && !tabhand_alive(pid) {
+            let _ = crate::request("release", json!({ "argv": [], "space": name }));
+        }
+    }
+}
+
+/// pid가 살아 있는 tabhand 프로세스인지 확인합니다. pid가 다른 프로그램에 다시 쓰인 경우도 죽은 것으로 봅니다.
+#[cfg(windows)]
+fn tabhand_alive(pid: u32) -> bool {
+    type Handle = *mut core::ffi::c_void;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> Handle;
+        fn QueryFullProcessImageNameW(h: Handle, flags: u32, name: *mut u16, size: *mut u32) -> i32;
+        fn GetExitCodeProcess(h: Handle, code: *mut u32) -> i32;
+        fn CloseHandle(h: Handle) -> i32;
+    }
+    const QUERY_LIMITED: u32 = 0x1000;
+    const STILL_ACTIVE: u32 = 259;
+    unsafe {
+        let h = OpenProcess(QUERY_LIMITED, 0, pid);
+        if h.is_null() {
+            // 권한이 없어 열 수 없는 프로세스는 tabhand가 아닙니다(tabhand는 같은 사용자로 실행됩니다).
+            return false;
+        }
+        let mut code = 0u32;
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let running = GetExitCodeProcess(h, &mut code) != 0 && code == STILL_ACTIVE;
+        let named = QueryFullProcessImageNameW(h, 0, buf.as_mut_ptr(), &mut len) != 0;
+        CloseHandle(h);
+        let exe = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+        running && named && exe.rsplit(['\\', '/']).next().is_some_and(|f| f.starts_with("tabhand"))
+    }
+}
+
+#[cfg(not(windows))]
+fn tabhand_alive(pid: u32) -> bool {
+    std::path::Path::new(&format!("/proc/{pid}")).exists()
+}
+
 pub fn run(space: Option<String>) {
     let space = space
         .or_else(|| std::env::var("TABHAND_SPACE").ok())
         .unwrap_or_else(|| format!("mcp-{}", std::process::id()));
     SPACE.set(space.clone()).ok();
+    // 강제로 종료된 이전 MCP 서버가 남긴 작업 공간 창을 정리합니다. 시작을 늦추지 않도록 따로 돌립니다.
+    std::thread::spawn(reap_stale_spaces);
     serve();
     // 클라이언트가 연결을 끊으면 이 서버의 작업 공간 창을 닫습니다. 크롬이 꺼져 있으면 할 일이 없습니다.
     let _ = crate::request("release", json!({ "argv": [], "space": space }));

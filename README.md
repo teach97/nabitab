@@ -47,7 +47,7 @@
 tabhand open instagram.com     # 에이전트 창에 새 탭으로 열기
 tabhand snap                   # 조작 가능한 요소와 참조 출력
 tabhand click e5               # 참조 클릭
-tabhand type e11 "검색어" --clear
+tabhand type e11 "검색어" --clear   # 기존 내용을 모두 지우고 입력(리치 편집기 포함)
 tabhand press Enter
 tabhand click 'role=button[name="저장"]'      # 선택자로 클릭(나타날 때까지 대기)
 tabhand wait 'text=완료' --timeout 8000
@@ -168,7 +168,7 @@ tabhand net stop
 - 공간 창은 다른 공간 창과 정확히 겹치지 않도록 40px씩 비켜 엽니다. 겹쳐 가려진 창은 DOM 대체 경로로 동작합니다.
 - 공간 창의 탭은 `Tabhand · <공간 이름>` 탭 그룹으로 묶여 있어 어느 창이 에이전트 창인지 알아볼 수 있습니다.
 - 확장을 다시 불러와도(`reload`) 모든 공간의 창을 이어받습니다. 크롬을 다시 시작해 세션 복원으로 창이 되살아나면, 창 번호가 바뀌어도 탭 그룹 이름으로 찾아 그 공간으로 이어받습니다(`reload --fresh`로 같은 상태를 만들어 확인할 수 있습니다). 사용자가 공간 창을 닫으면 다음 명령에서 새 창을 엽니다.
-- **사용자 개입 감지**: 에이전트 창은 포커스 없이 만들고 조작하므로, 에이전트 창에 포커스가 오면 사용자가 직접 연 것으로 봅니다. 그 공간은 사용자에게 넘어가고, 조작 명령은 이유와 함께 거부됩니다. 읽기 명령(`snap`, `text`, `extract`, `shot`, `tabs`, `net` 등)은 그대로 쓸 수 있습니다. `handoff`로 넘긴 공간도 같습니다. 사용자가 끝났다고 하면 `reclaim`으로 되찾습니다. 방금 만든 창(팝업)과 Tabhand가 창 상태를 바꾼 직후의 포커스는 사용자 개입으로 보지 않습니다.
+- **사용자 개입 감지**: 에이전트 창은 포커스 없이 만들고 조작하므로, 에이전트 창에 포커스가 오면 사용자가 직접 연 것으로 봅니다. 그 공간은 사용자에게 넘어가고, 조작 명령은 이유와 함께 거부됩니다. 읽기 명령(`snap`, `text`, `extract`, `shot`, `tabs`, `net` 등)은 그대로 쓸 수 있습니다. `handoff`로 넘긴 공간도 같습니다. 사용자가 끝났다고 하면 `reclaim`으로 되찾습니다. 방금 만든 창(팝업), Tabhand가 창 상태를 바꾼 직후, 확장이 막 시작된 뒤 10초(크롬 시작 직후 복원된 에이전트 창이 포커스를 받는 경우), 탭 그룹 이름으로 막 이어받은 창의 포커스는 사용자 개입으로 보지 않습니다.
 - `cdp`의 브라우저 수준 명령(`Browser.*` 등)은 크롬이 확장에 허용하지 않습니다. `Runtime.enable`은 자동화 감지에 걸릴 수 있으니 피하십시오.
 
 ## MCP
@@ -181,7 +181,7 @@ claude mcp add --scope user tabhand -- C:\Users\<사용자>\.tabhand\tabhand.exe
 
 도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `text`, `extract`, `collect`, `tabs`(back·forward·refresh 포함), `network`, `mouse`, `key`, `handoff`, `reclaim`, `batch` 27개입니다.
 
-MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스 번호>` 작업 공간**을 씁니다. Claude 세션마다 MCP 서버가 따로 실행되므로, 세션 여러 개가 동시에 Tabhand를 써도 창이 나뉩니다. 클라이언트가 연결을 끊으면 그 공간의 창을 닫습니다(`handoff`로 사용자에게 넘긴 경우는 제외). 공간을 고정하려면 `tabhand mcp --space <이름>` 또는 `TABHAND_SPACE`를 쓰십시오.
+MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스 번호>` 작업 공간**을 씁니다. Claude 세션마다 MCP 서버가 따로 실행되므로, 세션 여러 개가 동시에 Tabhand를 써도 창이 나뉩니다. 클라이언트가 연결을 끊으면 그 공간의 창을 닫습니다(사용자에게 넘어간 경우는 제외). MCP 서버가 강제로 종료되어 창이 남으면, 다음에 MCP 서버가 시작될 때 프로세스가 없는 `mcp-<번호>` 공간을 찾아 닫습니다(번호가 다른 프로그램에 다시 쓰인 경우도 포함). 공간을 고정하려면 `tabhand mcp --space <이름>` 또는 `TABHAND_SPACE`를 쓰십시오.
 
 | 항목 | CLI | MCP |
 |---|---|---|
