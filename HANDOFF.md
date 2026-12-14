@@ -6,7 +6,7 @@
 
 ## 현재 상태 (v0.14.1, 2026-12-14)
 
-크롬 확장(MV3)과 Rust 네이티브 호스트·CLI가 동작합니다. 사용 방법과 구조는 `README.md`를 참고하십시오.
+크롬 확장(MV3)과 Rust 네이티브 호스트·CLI가 동작합니다. 소개는 `README.md`(영어)와 `README.ko.md`·`README.ja.md`·`README.zh-CN.md`, 자세한 사용 방법과 구조는 `docs/reference.ko.md`를 참고하십시오.
 
 ### 검증한 항목 (크롬 159, Windows 11, 모니터 2대)
 
@@ -27,7 +27,7 @@
 
 ### 사용자 방해 줄이기 (v0.3.0, 2026-12-14)
 
-`README.md`의 "사용자 방해 줄이기" 절에 동작을 정리했습니다. 포커스는 `GetForegroundWindow`로 명령 전후의 전면 창 제목을 비교해 검증했습니다.
+`docs/reference.ko.md`의 "사용자 방해 줄이기" 절에 동작을 정리했습니다. 포커스는 `GetForegroundWindow`로 명령 전후의 전면 창 제목을 비교해 검증했습니다.
 
 - 포커스: `open`, `snap`, `type`, `click`, `press`, `scroll`, `shot`, `eval`, `close`, 전체 MCP 스모크 테스트 동안 사용자 창이 전면을 유지했습니다. `chrome.tabs.create({ active: true })`가 창을 앞으로 가져오는 문제를 찾아, 비활성으로 만든 뒤 활성화하도록 고쳤습니다.
 - 음소거: 새 창, 새 탭, 팝업, 확장을 다시 불러온 뒤 모두 음소거됨을 `status`로 확인했습니다.

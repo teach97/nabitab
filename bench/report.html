@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Tabhand 벤치마크</title>
+<title>Tabhand benchmark</title>
 <style>
   :root { --bg: #000; --line: #262626; --text: #f2f2f2; --sub: #d6d6d6; --win: #1b3a70; --other: #333; }
   * { box-sizing: border-box; }
@@ -46,37 +46,37 @@
 <body>
 <!-- 수치는 bench/results/2026-12-14T09-12-23-832Z.json에서 옮겼습니다. -->
 <table id="table">
-  <thead><tr><th>벤치마크</th><th>Tabhand</th><th>Playwright</th><th>agent-browser</th><th>ego lite</th><th>Aside</th></tr></thead>
+  <thead><tr><th>Benchmark</th><th>Tabhand</th><th>Playwright</th><th>agent-browser</th><th>ego lite</th><th>Aside</th></tr></thead>
   <tbody></tbody>
 </table>
 <div class="note" id="note"></div>
 
 <div id="chart">
-  <h2>종합 통과율 vs 작업 시간</h2>
+  <h2>Overall pass rate vs. task time</h2>
   <div class="legend" id="legend"></div>
   <svg id="plot" width="736" height="470"></svg>
 </div>
 
 <div id="features"><table>
-  <thead><tr><th>기능</th><th class="me">Tabhand<small>크롬 확장 + 로컬 호스트</small></th><th>ego lite<small>AI 브라우저</small></th><th>Aside<small>AI 브라우저</small></th><th>Playwright CLI<small>브라우저 CLI</small></th><th>agent-browser<small>브라우저 CLI</small></th></tr></thead>
+  <thead><tr><th>Feature</th><th class="me">Tabhand<small>Chrome extension + local host</small></th><th>ego lite<small>AI browser</small></th><th>Aside<small>AI browser</small></th><th>Playwright CLI<small>Browser CLI</small></th><th>agent-browser<small>Browser CLI</small></th></tr></thead>
   <tbody></tbody>
 </table></div>
-<div class="fnote">✓ 지원 · △ 별도 모드로 가능(Playwright MCP 확장 모드는 쓰던 크롬에 붙을 수 있으나, 이번 비교의 CLI 기본 실행은 새 브라우저를 띄움) · – 지원하지 않음 · ? 공개 문서에서 확인하지 못함. 측정 항목은 bench/REPORT.md(2026-12-14)의 결과입니다.</div>
+<div class="fnote">✓ supported · △ possible in a separate mode (Playwright MCP extension mode can attach to your Chrome, but the default CLI run in this comparison launches a fresh browser) · – not supported · ? not confirmed in public docs. Measured rows come from bench/REPORT.md (2026-12-14).</div>
 
 <script>
 // 기능 비교: 1 지원, 2 별도 모드로 가능, 0 미지원, null 확인 못 함. 순서: Tabhand, ego lite, Aside, Playwright CLI, agent-browser
 const FEATURES = [
-  ['Claude Code·Codex 등 모든 에이전트와 호환', [1, 1, 1, 1, 1]],
-  ['쓰던 크롬 로그인을 실시간 그대로 사용', [1, 0, 0, 2, 0]],
-  ['새 브라우저 없이 쓰던 크롬·확장 그대로', [1, 0, 0, 2, 0]],
-  ['일상 브라우저로 사용 가능', [1, 1, 1, 0, 0]],
-  ['자동화 감지 0건(sannysoft)', [1, 1, 1, 0, 0]],
-  ['봇 차단 사이트 5곳 모두 통과', [1, 0, 0, 0, 0]],
-  ['인증 화면(CAPTCHA) 자동 감지', [1, null, null, 0, 0]],
-  ['사용자에게 넘기기·되찾기', [1, 1, null, 0, 0]],
-  ['SNS 계정 보호(동작 간격 자동 제한)', [1, 0, null, 0, 0]],
-  ['가장 작은 기본 스냅샷(토큰 절약)', [1, 0, 0, 0, 0]],
-  ['수집 명령 내장(본문·목록·무한 스크롤)', [1, null, null, 0, 0]],
+  ['Works with any agent (Claude Code, Codex, …)', [1, 1, 1, 1, 1]],
+  ['Uses your live Chrome logins as-is', [1, 0, 0, 2, 0]],
+  ['No new browser: your Chrome and extensions', [1, 0, 0, 2, 0]],
+  ['Usable as your everyday browser', [1, 1, 1, 0, 0]],
+  ['Zero automation flags (sannysoft)', [1, 1, 1, 0, 0]],
+  ['Passes all 5 bot-protected sites', [1, 0, 0, 0, 0]],
+  ['Automatic CAPTCHA detection', [1, null, null, 0, 0]],
+  ['Hand off to the user and take back', [1, 1, null, 0, 0]],
+  ['Social account protection (auto pacing)', [1, 0, null, 0, 0]],
+  ['Smallest default snapshot (fewer tokens)', [1, 0, 0, 0, 0]],
+  ['Built-in scraping (text, lists, infinite scroll)', [1, null, null, 0, 0]],
 ];
 const ftbody = document.querySelector('#features tbody');
 for (const [name, vals] of FEATURES) {
@@ -86,16 +86,16 @@ for (const [name, vals] of FEATURES) {
 const TOOLS = ['Tabhand', 'Playwright', 'agent-browser', 'ego lite', 'Aside'];
 // 각 행: [이름, 설명, 칸 5개([주 값, 보조 값]), 강조할 칸 번호, 강조 종류]
 const ROWS = [
-  ['로그인 계정', '인스타·X·Gmail, 내 크롬 계정 그대로', [['3/3', '크롬 실시간'], ['0/3', '—'], ['0/3', '—'], ['3/3', '별도 프로필'], ['3/3', '크롬 복사본']], 0],
-  ['봇 차단 사이트 통과', 'Cloudflare·DataDome·PerimeterX 등 5곳', [['5/5', '감지 0건'], ['3/5', '감지 3건'], ['3/5', '감지 4건'], ['4/5', '감지 0건'], ['4/5', '감지 0건']], 0],
-  ['Reddit 스레드 읽기', '공개 글 제목·댓글 94개', [['94/94', '1.94s'], ['차단', '—'], ['차단', '—'], ['94/94', '3.76s'], ['94/94', '2.49s']], 0],
-  ['기본 스냅샷 크기', '토큰 비용, 낮을수록 좋음(Reddit)', [['1,147자', '×1.0'], ['—', '차단'], ['—', '차단'], ['5,573자', '×4.9'], ['14,038자', '×12.2']], 0],
-  ['정확도', 'iframe·Shadow DOM·대화상자·업로드·자동 대기·편집기', [['7/7', '100%'], ['7/7', '100%'], ['5/7', '71%'], ['6/7', '86%'], ['7/7', '100%']], 0],
-  ['무한 스크롤 수집', '60개, 중복 없이', [['60/60', '1.45s'], ['60/60', '3.91s'], ['60/60', '3.24s · 27회'], ['60/60', '5.44s'], ['60/60', '11.55s']], 0],
-  ['X 피드 수집', '로그인 필요, 10개 목표', [['0.97s', '9개'], ['불가', '—'], ['불가', '—'], ['3.38s', '11개'], ['9.16s', '10개']], 0],
-  ['폼 입력', '입력·체크·제출, 5회 중앙값', [['90ms', '호출 3'], ['1,592ms', '호출 1'], ['88ms', '호출 3'], ['520ms', '호출 1'], ['580ms', '호출 1']], 2],
-  ['첫 실행', '창·브라우저 준비', [['95ms', ''], ['794ms', ''], ['474ms', ''], ['492ms', ''], ['5,634ms', '']], 0],
-  ['snapshot 1회', '평균 응답 시간', [['30ms', ''], ['279ms', ''], ['37ms', ''], ['159ms', ''], ['16ms', '']], 4],
+  ['Logged-in accounts', 'Instagram, X, Gmail with your Chrome account', [['3/3', 'live Chrome'], ['0/3', '—'], ['0/3', '—'], ['3/3', 'separate profile'], ['3/3', 'Chrome copy']], 0],
+  ['Bot-protected sites passed', '5 sites: Cloudflare, DataDome, PerimeterX, …', [['5/5', '0 flags'], ['3/5', '3 flags'], ['3/5', '4 flags'], ['4/5', '0 flags'], ['4/5', '0 flags']], 0],
+  ['Reddit thread read', 'Public post title + 94 comments', [['94/94', '1.94s'], ['Blocked', '—'], ['Blocked', '—'], ['94/94', '3.76s'], ['94/94', '2.49s']], 0],
+  ['Default snapshot size', 'Token cost, lower is better (Reddit)', [['1,147 chars', '×1.0'], ['—', 'Blocked'], ['—', 'Blocked'], ['5,573 chars', '×4.9'], ['14,038 chars', '×12.2']], 0],
+  ['Accuracy', 'iframe, Shadow DOM, dialogs, upload, auto-wait, editors', [['7/7', '100%'], ['7/7', '100%'], ['5/7', '71%'], ['6/7', '86%'], ['7/7', '100%']], 0],
+  ['Infinite scroll scraping', '60 items, no duplicates', [['60/60', '1.45s'], ['60/60', '3.91s'], ['60/60', '3.24s · 27 calls'], ['60/60', '5.44s'], ['60/60', '11.55s']], 0],
+  ['X feed scraping', 'Login required, 10 posts', [['0.97s', '9 posts'], ['N/A', '—'], ['N/A', '—'], ['3.38s', '11 posts'], ['9.16s', '10 posts']], 0],
+  ['Form fill', 'Type, check, submit; median of 5', [['90ms', '3 calls'], ['1,592ms', '1 call'], ['88ms', '3 calls'], ['520ms', '1 call'], ['580ms', '1 call']], 2],
+  ['First launch', 'Window or browser ready', [['95ms', ''], ['794ms', ''], ['474ms', ''], ['492ms', ''], ['5,634ms', '']], 0],
+  ['Single snapshot', 'Average response time', [['30ms', ''], ['279ms', ''], ['37ms', ''], ['159ms', ''], ['16ms', '']], 4],
 ];
 const tbody = document.querySelector('#table tbody');
 for (const [name, desc, cells, best] of ROWS) {
@@ -104,7 +104,7 @@ for (const [name, desc, cells, best] of ROWS) {
     `<td class="${i === best ? (i === 0 ? 'win' : 'other') : ''}"><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></td>`).join('');
   tbody.append(tr);
 }
-document.getElementById('note').textContent = '2026-12-14 한 번 실행(Windows 11). 파란 칸은 Tabhand가 가장 좋은 항목, 회색 칸은 다른 도구가 가장 좋은 항목입니다. 감지 = bot.sannysoft.com 실패 항목 수. Playwright·agent-browser는 headless로 실행되어 Reddit에서 차단되었습니다.';
+document.getElementById('note').textContent = 'Single run on 2026-12-14 (Windows 11). Blue cells: Tabhand is best. Gray cells: another tool is best. Flags = failed checks on bot.sannysoft.com. Playwright and agent-browser run headless and were blocked by Reddit.';
 
 // 산점도: 종합 통과율(로그인 3 + 봇 차단 5 + Reddit 1 + 정확도 7 = 16개) 대 작업 시간(첫 실행 + 폼 + 수집 + Reddit 읽기, 로그 눈금)
 const PTS = [
@@ -123,8 +123,8 @@ el('line', { x1: L, y1: T, x2: L, y2: H - B, stroke: '#ddd' });
 el('line', { x1: L, y1: H - B, x2: W - R, y2: H - B, stroke: '#ddd' });
 for (let p = 40; p <= 100; p += 10) { el('line', { x1: L - 5, y1: ys(p), x2: L, y2: ys(p), stroke: '#ddd' }); el('text', { x: L - 10, y: ys(p) + 4, fill: '#ddd', 'font-size': 12, 'text-anchor': 'end' }, p + '%'); }
 for (const s of [2, 3, 5, 10, 20, 30]) { el('line', { x1: xs(s), y1: H - B, x2: xs(s), y2: H - B + 5, stroke: '#ddd' }); el('text', { x: xs(s), y: H - B + 22, fill: '#ddd', 'font-size': 12, 'text-anchor': 'middle' }, s + 's'); }
-el('text', { x: (L + W - R) / 2, y: H - 14, fill: '#ddd', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600 }, '작업 시간(첫 실행·폼·수집·글 읽기 합, 로그 눈금)');
-el('text', { x: 18, y: (T + H - B) / 2, fill: '#ddd', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600, transform: `rotate(-90 18 ${(T + H - B) / 2})` }, '종합 통과율(16항목)');
+el('text', { x: (L + W - R) / 2, y: H - 14, fill: '#ddd', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600 }, 'Task time (first launch + form + scraping + thread read, log scale)');
+el('text', { x: 18, y: (T + H - B) / 2, fill: '#ddd', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600, transform: `rotate(-90 18 ${(T + H - B) / 2})` }, 'Overall pass rate (16 checks)');
 const mark = (shape, x, y, c, size = 8) => {
   if (shape === 'star') { const pts = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? size * 0.45 : size * 1.25, a = Math.PI / 5 * i - Math.PI / 2; pts.push(`${x + r * Math.cos(a)},${y + r * Math.sin(a)}`); } return el('polygon', { points: pts.join(' '), fill: c }); }
   if (shape === 'square') return el('rect', { x: x - 6, y: y - 6, width: 12, height: 12, fill: c });
