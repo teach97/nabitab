@@ -1,0 +1,52 @@
+[
+  {
+    "tool": "ego",
+    "startup_ms": 398,
+    "snap_avg_ms": 149,
+    "snap_max_ms": 160,
+    "form": {
+      "ok": true,
+      "ms": 450,
+      "calls": 1
+    },
+    "accuracy": {
+      "iframe": true,
+      "shadow": true,
+      "confirm": true,
+      "prompt": true,
+      "upload": true,
+      "late": false
+    },
+    "collect": {
+      "count": 60,
+      "ms": 4370,
+      "calls": 1
+    },
+    "dc": {
+      "ms": 2442,
+      "title": "님들 인스타 터졌는데 왜 멀쩡함?",
+      "comments": 6,
+      "out_chars": 196
+    },
+    "lexical": true,
+    "login": {
+      "instagram": true,
+      "x": true,
+      "gmail": true
+    },
+    "xfeed": {
+      "count": 12,
+      "ms": 3416
+    },
+    "detect": {
+      "failed": 0,
+      "passed": 31,
+      "webdriver": false,
+      "headless": false
+    },
+    "focus": {
+      "switches": 0,
+      "titles": []
+    }
+  }
+]

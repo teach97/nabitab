@@ -193,6 +193,10 @@ tabhand net stop
 - **사용자 개입 감지**: 에이전트 창은 포커스 없이 만들고 조작하므로, 에이전트 창에 포커스가 오면 사용자가 직접 연 것으로 봅니다. 그 공간은 사용자에게 넘어가고, 조작 명령은 이유와 함께 거부됩니다. 읽기 명령(`snap`, `text`, `extract`, `shot`, `tabs`, `net` 등)은 그대로 쓸 수 있습니다. `handoff`로 넘긴 공간도 같습니다. 사용자가 끝났다고 하면 `reclaim`으로 되찾습니다. 방금 만든 창(팝업), Tabhand가 창 상태를 바꾼 직후, 확장이 막 시작된 뒤 10초(크롬 시작 직후 복원된 에이전트 창이 포커스를 받는 경우), 재시작 뒤 막 이어받은 창의 포커스는 사용자 개입으로 보지 않습니다.
 - `cdp`의 브라우저 수준 명령(`Browser.*` 등)은 크롬이 확장에 허용하지 않습니다. `Runtime.enable`은 자동화 감지에 걸릴 수 있으니 피하십시오.
 
+## 비교 벤치마크
+
+Playwright CLI, agent-browser, ego lite와 같은 시나리오로 비교한 결과는 [bench/REPORT.md](bench/REPORT.md)에 있습니다. 다시 실행하려면 `node bench/run.mjs [tabhand] [playwright] [agent-browser] [ego]`를 씁니다(`BENCH_DEBUG=1`이면 명령마다 걸린 시간을 출력).
+
 ## 에이전트용 스킬
 
 [skills/tabhand/SKILL.md](skills/tabhand/SKILL.md)는 Claude Code 에이전트에게 언제 Tabhand를 쓰는지(사용자 크롬의 로그인이 필요한 작업)와 사용자 제어·SNS 쓰기 동작·디버깅 기능의 규칙을 알려 줍니다. 설치된 ego-browser 스킬이 "브라우저는 ego를 우선"이라고 안내하므로, 이 스킬이 있어야 로그인이 필요한 작업에서 Tabhand를 고릅니다. 설치:
