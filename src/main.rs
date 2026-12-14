@@ -2,7 +2,10 @@
 //!
 //! - 크롬이 `chrome-extension://...` 인자로 실행하면 호스트로 동작합니다.
 //!   stdin/stdout으로 확장과 통신하고, 127.0.0.1의 임의 포트에서 CLI 요청을 받습니다.
+//! - `tabhand mcp`로 실행하면 stdio MCP 서버로 동작합니다(src/mcp.rs).
 //! - 그 밖의 경우에는 CLI로 동작하여 호스트에 명령을 보내고 결과를 출력합니다.
+
+mod mcp;
 
 use base64::Engine;
 use serde_json::{json, Map, Value};
@@ -39,6 +42,7 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   eval <자바스크립트>     페이지에서 실행하고 결과 출력
   handoff                 에이전트 창을 앞으로 가져와 사용자에게 넘김
   reload                  확장 프로그램 다시 불러오기 (확장 코드 수정 후)
+  mcp                     stdio MCP 서버로 실행
   install                 네이티브 호스트 등록 (최초 1회)
 ";
 
@@ -174,6 +178,10 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
             return Ok(());
         }
         "install" => return install(),
+        "mcp" => {
+            mcp::run();
+            return Ok(());
+        }
         _ => {}
     }
     let shot_path = (cmd == "shot").then(|| pos.get(1).cloned());

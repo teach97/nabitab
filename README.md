@@ -55,6 +55,24 @@ tabhand handoff                # 에이전트 창을 앞으로 가져와 사용�
 
 전체 명령은 `tabhand help`로 확인합니다. 확장 코드를 고친 뒤에는 `tabhand reload`로 다시 불러옵니다. 에이전트 창은 다시 불러온 뒤에도 유지됩니다.
 
+## MCP
+
+같은 실행 파일을 `tabhand mcp`로 실행하면 stdio MCP 서버로 동작합니다. Claude Code에는 다음과 같이 등록합니다.
+
+```powershell
+claude mcp add --scope user tabhand -- C:\Users\<사용자>\.tabhand\tabhand.exe mcp
+```
+
+도구는 `navigate`, `snapshot`, `click`, `type`, `press`, `scroll`, `wait`, `screenshot`, `eval`, `tabs`, `handoff`, `batch` 12개입니다.
+
+| 항목 | CLI | MCP |
+|---|---|---|
+| 명령 1회 시간 | 약 30ms(프로세스 생성 약 22ms 포함) | snapshot 평균 1.5ms |
+| 여러 동작 묶기 | 셸 한 줄에 명령 여러 개 | `batch` 도구(실패한 단계에서 멈춤) |
+| 스크린샷 | 파일 경로 출력 | 이미지를 바로 반환 |
+
+검증: `node tests/mcp-smoke.mjs <tabhand.exe 경로>` (크롬과 확장이 실행 중이어야 합니다. 시험 페이지 서버는 스크립트가 띄우고 닫습니다.)
+
 `snap` 출력 예:
 
 ```

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tabhand",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "에이전트가 사용자의 실제 크롬 프로필로 전용 창의 탭을 조작하도록 중계합니다.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArSWaqT5CdZYs4XneL3qQXRQtPMtutFtu8ORTzABfDD6ODtm9us9bDQ1P0s+tl9WwOFdQFTZuTyM9QGgjyiE2w5gMpgGWzuXO4mH/gB+d0JGZ20FA8rbKikXn2+O6YrWBgR8z+ljs2uq8ituBu9QXzZwWF8L1EMDMMWcV6w2LfJr1o27WjN3sUxhbAubOgmQGmbfFEhWbut/WniC8jgBpHOdKlhY7zgqODUJ6kcsv0BM2Tylsm/7e1MAyEmfpbUAP6sUZAHzUauRoV6b7y2hDwBw6HGbDy8xWduVJTV8K5G92sBxl9ELxjqXjoSqfwuvegszGG8cN2v/lAGKo9+5aawIDAQAB",
   "permissions": ["debugger", "nativeMessaging", "tabs", "storage", "system.display"],

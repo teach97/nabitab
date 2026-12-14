@@ -1,0 +1,154 @@
+//! `tabhand mcp`: stdio MCP 서버입니다. 도구 호출을 CLI와 같은 경로로 호스트에 전달합니다.
+
+use serde_json::{json, Value};
+use std::io::{self, BufRead, Write};
+
+const INSTRUCTIONS: &str = "사용자의 실제 크롬 프로필(로그인 세션 포함)로 에이전트 전용 창의 탭을 조작합니다. \
+snapshot으로 요소 참조(e12)를 얻은 뒤 click·type에 사용하십시오. 페이지가 바뀌면 참조가 만료되므로 snapshot을 다시 실행하십시오. \
+여러 동작은 batch로 묶으면 왕복이 줄어듭니다.";
+
+pub fn run() {
+    let mut out = io::stdout().lock();
+    for line in io::stdin().lock().lines() {
+        let Ok(line) = line else { break };
+        let Ok(msg) = serde_json::from_str::<Value>(&line) else { continue };
+        let Some(id) = msg.get("id").cloned() else { continue }; // 알림에는 응답하지 않습니다.
+        let p = &msg["params"];
+        let reply = match msg["method"].as_str().unwrap_or("") {
+            "initialize" => json!({ "jsonrpc": "2.0", "id": id, "result": {
+                "protocolVersion": p["protocolVersion"].as_str().unwrap_or("2025-06-18"),
+                "capabilities": { "tools": {} },
+                "serverInfo": { "name": "tabhand", "version": env!("CARGO_PKG_VERSION") },
+                "instructions": INSTRUCTIONS,
+            }}),
+            "ping" => json!({ "jsonrpc": "2.0", "id": id, "result": {} }),
+            "tools/list" => json!({ "jsonrpc": "2.0", "id": id, "result": { "tools": tools() } }),
+            "tools/call" => json!({ "jsonrpc": "2.0", "id": id, "result": call(p["name"].as_str().unwrap_or(""), &p["arguments"]) }),
+            m => json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32601, "message": format!("지원하지 않는 메서드입니다: {m}") } }),
+        };
+        let _ = writeln!(out, "{reply}");
+        let _ = out.flush();
+    }
+}
+
+fn tools() -> Value {
+    let tab = json!({ "type": "integer", "description": "탭 번호. 생략하면 에이전트 창의 활성 탭" });
+    let tool = |name: &str, desc: &str, props: Value, required: &[&str]| {
+        let mut props = props;
+        if name != "handoff" && name != "batch" {
+            props["tab"] = tab.clone();
+        }
+        json!({ "name": name, "description": desc, "inputSchema": { "type": "object", "properties": props, "required": required } })
+    };
+    json!([
+        tool("navigate", "URL로 이동합니다.", json!({
+            "url": { "type": "string" },
+            "new_tab": { "type": "boolean", "description": "true면 새 탭에서 엽니다." } }), &["url"]),
+        tool("snapshot", "조작 가능한 요소 목록과 참조(e12)를 반환합니다.", json!({
+            "all": { "type": "boolean", "description": "true면 화면 밖 요소도 포함합니다." } }), &[]),
+        tool("click", "참조(e12) 또는 좌표(\"x,y\")를 클릭합니다.", json!({ "target": { "type": "string" } }), &["target"]),
+        tool("type", "텍스트를 입력합니다. ref를 주면 먼저 클릭합니다.", json!({
+            "text": { "type": "string" }, "ref": { "type": "string" },
+            "clear": { "type": "boolean", "description": "true면 기존 내용을 지웁니다." } }), &["text"]),
+        tool("press", "키를 누릅니다. 예: Enter, Escape, Control+a", json!({ "key": { "type": "string" } }), &["key"]),
+        tool("scroll", "스크롤합니다.", json!({ "amount": { "type": "string", "description": "up, down 또는 픽셀 수. 기본값 down" } }), &[]),
+        tool("wait", "시간(ms)이 지나거나 텍스트가 나타날 때까지 기다립니다.", json!({
+            "ms": { "type": "integer" }, "text": { "type": "string" }, "timeout": { "type": "integer" } }), &[]),
+        tool("screenshot", "현재 탭의 스크린샷 이미지를 반환합니다.", json!({}), &[]),
+        tool("eval", "페이지에서 자바스크립트 식을 실행하고 결과를 반환합니다.", json!({ "expression": { "type": "string" } }), &["expression"]),
+        tool("tabs", "탭을 관리합니다. action: list(기본), use, close, back", json!({
+            "action": { "type": "string", "enum": ["list", "use", "close", "back"] } }), &[]),
+        tool("handoff", "에이전트 창을 앞으로 가져와 사용자에게 넘깁니다(로그인·확인이 필요할 때).", json!({}), &[]),
+        tool("batch", "여러 도구를 순서대로 실행합니다. 실패하면 그 단계에서 멈춥니다.", json!({
+            "steps": { "type": "array", "items": { "type": "object", "properties": {
+                "tool": { "type": "string" }, "args": { "type": "object" } }, "required": ["tool"] } } }), &["steps"]),
+    ])
+}
+
+fn call(name: &str, a: &Value) -> Value {
+    let (content, failed) = if name == "batch" {
+        batch(a)
+    } else {
+        match step(name, a) {
+            Ok(c) => (c, false),
+            Err(e) => (vec![text(e)], true),
+        }
+    };
+    json!({ "content": content, "isError": failed })
+}
+
+fn batch(a: &Value) -> (Vec<Value>, bool) {
+    let Some(steps) = a["steps"].as_array() else {
+        return (vec![text("steps 배열이 필요합니다.".into())], true);
+    };
+    let mut content = Vec::new();
+    for (i, s) in steps.iter().enumerate() {
+        let name = s["tool"].as_str().unwrap_or("");
+        let result = if name == "batch" { Err("batch 안에 batch를 넣을 수 없습니다.".into()) } else { step(name, &s["args"]) };
+        match result {
+            Ok(items) => content.extend(items.into_iter().map(|mut item| {
+                if let Some(t) = item["text"].as_str() {
+                    item["text"] = json!(format!("{}. {name}: {t}", i + 1));
+                }
+                item
+            })),
+            Err(e) => {
+                content.push(text(format!("{}. {name} 실패: {e}", i + 1)));
+                return (content, true);
+            }
+        }
+    }
+    (content, false)
+}
+
+fn text(s: String) -> Value {
+    json!({ "type": "text", "text": s })
+}
+
+/// 도구 하나를 확장 명령으로 바꿔 실행합니다.
+fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
+    let req = |k: &str| a[k].as_str().map(str::to_string).ok_or(format!("{k} 값이 필요합니다."));
+    let (cmd, argv): (&str, Vec<String>) = match name {
+        "navigate" => (if a["new_tab"].as_bool() == Some(true) { "open" } else { "go" }, vec![req("url")?]),
+        "snapshot" => ("snap", vec![]),
+        "click" => ("click", vec![req("target")?]),
+        "type" => ("type", a["ref"].as_str().map(str::to_string).into_iter().chain([req("text")?]).collect()),
+        "press" => ("press", vec![req("key")?]),
+        "scroll" => ("scroll", vec![a["amount"].as_str().unwrap_or("down").to_string()]),
+        "wait" => ("wait", vec![match a["ms"].as_u64() {
+            Some(ms) => ms.to_string(),
+            None => req("text").map_err(|_| "ms 또는 text 값이 필요합니다.".to_string())?,
+        }]),
+        "screenshot" => ("shot", vec![]),
+        "eval" => ("eval", vec![req("expression")?]),
+        "tabs" => match a["action"].as_str().unwrap_or("list") {
+            "list" => ("tabs", vec![]),
+            "use" => ("use", vec![a["tab"].as_u64().ok_or("use에는 tab 값이 필요합니다.")?.to_string()]),
+            "close" => ("close", vec![]),
+            "back" => ("back", vec![]),
+            other => return Err(format!("알 수 없는 action입니다: {other}")),
+        },
+        "handoff" => ("handoff", vec![]),
+        _ => return Err(format!("알 수 없는 도구입니다: {name}")),
+    };
+    let mut args = json!({ "argv": argv });
+    for k in ["tab", "timeout"] {
+        if let Some(n) = a[k].as_u64() {
+            args[k] = json!(n);
+        }
+    }
+    for k in ["all", "clear"] {
+        if a[k].as_bool() == Some(true) {
+            args[k] = json!(true);
+        }
+    }
+    let reply = crate::request(cmd, args)?;
+    if reply["ok"].as_bool() != Some(true) {
+        return Err(reply["error"].as_str().unwrap_or("알 수 없는 오류입니다.").to_string());
+    }
+    let r = &reply["result"];
+    Ok(vec![match r["png"].as_str() {
+        Some(png) => json!({ "type": "image", "data": png, "mimeType": "image/png" }),
+        None => text(r.as_str().map(str::to_string).unwrap_or_else(|| serde_json::to_string_pretty(r).unwrap())),
+    }])
+}
