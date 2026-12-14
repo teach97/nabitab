@@ -161,6 +161,18 @@ const el = await tool('screenshot', { target: 'css=#api' });
 const whole = await tool('screenshot', {});
 const pngSize = (r) => { const b = Buffer.from(r.content[0].data, 'base64'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 check('요소 스크린샷이 전체보다 작음', el.content?.[0]?.type === 'image' && pngSize(el)[0] < pngSize(whole)[0], `${pngSize(el)} / ${pngSize(whole)}`);
+// 창보다 넓고 높은 요소도 반복 없이 한 장에 찍혀야 합니다(줄무늬 색으로 반복 여부를 봅니다).
+await page("(() => { const d = document.createElement('div'); d.id = 'wide'; d.style.cssText = 'width:3000px;height:2400px;background:linear-gradient(90deg,#f00 0 50%,#00f 50% 100%)'; document.body.append(d); return 1 })()");
+const wide = await tool('screenshot', { target: 'css=#wide' });
+const zoom = Number(await page('devicePixelRatio'));
+const [ww, wh] = pngSize(wide);
+check('창보다 큰 요소 스크린샷', Math.abs(ww - 3000 * zoom) <= 2 && Math.abs(wh - 2400 * zoom) <= 2 && Number(await page('innerWidth')) < 3000, `${ww}x${wh}, 배율 ${zoom}`);
+// 오른쪽 끝(창 밖이던 부분)이 파란색이어야 반복이 아니라 실제 내용입니다.
+const px = await page(`new Promise((r) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); r([...g.getImageData(i.width * 0.9 | 0, i.height * 0.9 | 0, 1, 1).data].slice(0, 3).join(',')); }; i.src = 'data:image/png;base64,${wide.content[0].data}'; })`);
+const [pr, , pb] = px.replace(/"/g, '').split(',').map(Number); // 색 프로필에 따라 파란색 값이 조금 달라집니다.
+check('창 밖 부분도 실제 내용으로 찍힘', pr < 60 && pb > 150, px);
+check('스크린샷 뒤 화면 크기 복구', Number(await page('innerWidth')) < 3000);
+await page("document.getElementById('wide').remove(), 1");
 const pdfPath = join(tmpdir(), `tabhand-smoke-${process.pid}.pdf`);
 const pdf = await tool('pdf', { path: pdfPath });
 check('pdf 저장', !pdf.isError && readFileSync(pdfPath).subarray(0, 5).toString() === '%PDF-');

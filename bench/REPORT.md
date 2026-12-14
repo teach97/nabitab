@@ -6,6 +6,18 @@ Tabhand 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Asi
 
 요약 이미지는 Google Flow의 Nano Banana 3로 만들었습니다(오른쪽 아래 표시는 생성 이미지 워터마크).
 
+같은 결과를 표와 그래프로도 정리했습니다. 원본은 [report.html](report.html)이며, 이미지는 Tabhand의 요소 스크린샷으로 뽑았습니다.
+
+![벤치마크 표](benchmark-table.png)
+
+![종합 통과율과 작업 시간](benchmark-chart.png)
+
+종합 통과율은 로그인 3, 봇 차단 사이트 5, Reddit 1, 정확도 7을 합한 16항목 기준이고, 작업 시간은 첫 실행·폼 입력·무한 스크롤 수집·Reddit 읽기 시간의 합입니다(Playwright·agent-browser는 Reddit이 차단되어 해당 시간이 빠짐).
+
+![기능 비교](benchmark-features.png)
+
+기능 비교표의 ✓·–는 이번 측정과 각 도구의 공개 문서 기준이며, 확인하지 못한 칸은 ?로 두었습니다.
+
 | 원자료 | 내용 |
 |---|---|
 | `09-12-23` | **최종 비교**: 다섯 도구, Reddit·봇 차단 사이트 항목 포함 |

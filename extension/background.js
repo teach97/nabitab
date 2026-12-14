@@ -1837,20 +1837,37 @@ const COMMANDS = {
       }
       if (await isHidden(tabId)) throw new Error('에이전트 창이 다른 창에 가려져 있어 스크린샷을 찍을 수 없습니다. handoff로 창을 보이게 하십시오.');
     }
+    let resized = false;
     try {
       // 대상(참조·선택자)을 주면 그 요소만 찍습니다. 화면 가운데로 스크롤한 뒤 요소의 상자를 잘라냅니다.
       const target = (a.argv || [])[0];
       let clip;
       if (target && (isRef(target) || isSelector(target))) {
-        const loc = await locate(tabId, target, { timeout: a.timeout, hit: false });
+        let loc = await locate(tabId, target, { timeout: a.timeout, hit: false });
+        let m = await cdp(tabId, 'Page.getLayoutMetrics');
+        // 창에 보이는 크기보다 큰 요소는 창 밖 부분이 그려지지 않아 같은 화면이 반복되어 찍히므로,
+        // 잠시 화면 크기를 페이지 크기로 늘려 찍은 뒤 되돌립니다(창 자체의 크기는 바뀌지 않습니다).
+        const cv = m.cssVisualViewport;
+        if (loc.x - loc.w / 2 < 0 || loc.y - loc.h / 2 < 0 || loc.x + loc.w / 2 > cv.clientWidth || loc.y + loc.h / 2 > cv.clientHeight) {
+          const cs = m.cssContentSize;
+          await cdp(tabId, 'Emulation.setDeviceMetricsOverride', {
+            width: Math.ceil(Math.min(Math.max(cv.clientWidth, cs.width), 16384)),
+            height: Math.ceil(Math.min(Math.max(cv.clientHeight, cs.height), 16384)),
+            deviceScaleFactor: 0, mobile: false,
+          });
+          resized = true;
+          loc = await locate(tabId, target, { timeout: a.timeout, hit: false });
+          m = await cdp(tabId, 'Page.getLayoutMetrics');
+        }
         // clip은 CSS 픽셀에 배율(Windows 화면 배율 등, zoom)을 곱한 단위입니다.
-        const { cssVisualViewport: v } = await cdp(tabId, 'Page.getLayoutMetrics');
+        const v = m.cssVisualViewport;
         const z = v.zoom || 1;
         clip = { x: (v.pageX + loc.x - loc.w / 2) * z, y: (v.pageY + loc.y - loc.h / 2) * z, width: Math.max(1, loc.w * z), height: Math.max(1, loc.h * z), scale: 1 };
       }
       const { data } = await cdp(tabId, 'Page.captureScreenshot', { format: 'png', ...(clip && { clip, captureBeyondViewport: true }) });
       return { png: data };
     } finally {
+      if (resized) await cdp(tabId, 'Emulation.clearDeviceMetricsOverride').catch(() => {});
       if (reminimize != null) await chrome.windows.update(reminimize, { state: 'minimized' }).catch(() => {});
     }
   },
