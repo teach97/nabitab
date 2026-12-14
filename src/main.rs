@@ -39,6 +39,12 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   scroll [up|down|픽셀]   스크롤
   wait <조건> [--gone] [--timeout ms]   ms, 텍스트, 선택자, url=주소 일부가 나타날(--gone: 사라질) 때까지 대기
   dialog accept [입력값] | dialog dismiss   열린 alert·confirm·prompt 처리
+  dblclick <대상>         더블클릭
+  hover <대상>            마우스만 올리기
+  drag <끌 대상> <놓을 대상>   끌어 놓기 (HTML5 끌어놓기와 마우스 끌기 모두)
+  select <대상> <값...>   select에서 값·보이는 이름·#순번으로 선택 (multiple이면 여러 개)
+  upload <대상> <파일...> 파일 입력(숨겨져 있어도) 또는 파일 선택 창을 여는 버튼에 파일 넣기
+  downloads [--wait]      에이전트 탭이 받은 파일 (기본 다운로드 폴더\\tabhand, --wait: 끝날 때까지 대기)
   shot [파일.png] [--restore]   스크린샷 저장 후 경로 출력 (--restore: 최소화된 창을 잠시 복원)
   eval <자바스크립트>     페이지에서 실행하고 결과 출력
   handoff                 에이전트 창을 앞으로 가져와 사용자에게 넘김
@@ -168,7 +174,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
                 let n: u64 = it.next().and_then(|v| v.parse().ok()).ok_or(format!("{a} 뒤에 숫자가 필요합니다."))?;
                 opts.insert(a[2..].to_string(), json!(n));
             }
-            "--all" | "--clear" | "--restore" | "--gone" => {
+            "--all" | "--clear" | "--restore" | "--gone" | "--wait" => {
                 opts.insert(a[2..].to_string(), json!(true));
             }
             _ => pos.push(a),
@@ -191,6 +197,11 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
         _ => {}
     }
     let shot_path = (cmd == "shot").then(|| pos.get(1).cloned());
+    if cmd == "upload" && pos.len() > 2 {
+        let files = upload_paths(&pos[2..])?;
+        pos.truncate(2);
+        pos.extend(files);
+    }
     opts.insert("argv".into(), json!(pos[1..]));
     let reply = request(&cmd, Value::Object(opts))?;
     if reply["ok"].as_bool() != Some(true) {
@@ -218,6 +229,20 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
         println!("{}", serde_json::to_string_pretty(result).unwrap());
     }
     Ok(())
+}
+
+/// 업로드할 파일을 절대 경로로 바꾸고 있는지 확인합니다. 크롬은 절대 경로만 받습니다.
+fn upload_paths(files: &[String]) -> Result<Vec<String>, String> {
+    files
+        .iter()
+        .map(|f| {
+            let p = std::path::absolute(f).map_err(|e| format!("{f}: {e}"))?;
+            if !p.is_file() {
+                return Err(format!("파일이 없습니다: {}", p.display()));
+            }
+            Ok(p.display().to_string())
+        })
+        .collect()
 }
 
 fn request(cmd: &str, args: Value) -> Result<Value, String> {

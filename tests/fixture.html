@@ -23,6 +23,29 @@
     <button type="button" onclick="setTimeout(() => { const b = document.createElement('button'); b.textContent = '늦게 나타난 버튼'; b.onclick = () => b.textContent = '늦은 버튼 눌림'; document.getElementById('late').append(b); }, 1500)">지연 표시</button>
     <span id="late"></span>
   </div>
+  <div>
+    <label for="fruit">과일</label>
+    <select id="fruit" onchange="document.getElementById('s2').textContent = '선택: ' + this.value">
+      <option value="a">사과</option><option value="b">바나나</option><option value="c">체리</option>
+    </select>
+    <select id="many" multiple size="3" aria-label="여러 과일" onchange="document.getElementById('s2').textContent = '여러: ' + [...this.selectedOptions].map(o => o.value).join(',')">
+      <option value="x">수박</option><option value="y">포도</option><option value="z">귤</option>
+    </select>
+    <span id="s2"></span>
+  </div>
+  <div>
+    <input type="file" id="file" multiple aria-label="파일 입력" onchange="document.getElementById('files').textContent = [...this.files].map(f => f.name + ':' + f.size).join(',')">
+    <input type="file" id="hiddenFile" style="display: none" onchange="document.getElementById('files').textContent = '숨김: ' + [...this.files].map(f => f.name).join(',')">
+    <button type="button" onclick="document.getElementById('hiddenFile').click()">파일 고르기</button>
+    <span id="files"></span>
+    <a href="/download.txt" download>다운로드 받기</a>
+  </div>
+  <div>
+    <span id="hov" onmouseenter="this.textContent = '호버됨'" style="padding: 4px; border: 1px solid #888">호버 대상</span>
+    <span id="dbl" ondblclick="this.textContent = '더블클릭됨'" style="padding: 4px; border: 1px solid #888">더블클릭 대상</span>
+    <span id="drag" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', 'tabhand')" style="padding: 4px; border: 1px solid #888">끌 대상</span>
+    <span id="drop" ondragover="event.preventDefault()" ondrop="event.preventDefault(); this.textContent = '놓임: ' + event.dataTransfer.getData('text/plain')" style="padding: 4px 30px; border: 1px dashed #888">놓을 곳</span>
+  </div>
   <shadow-box></shadow-box>
   <iframe id="same" src="/frame.html" style="width: 320px; height: 70px"></iframe>
   <iframe id="cross" style="width: 320px; height: 70px"></iframe>

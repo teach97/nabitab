@@ -2,6 +2,9 @@
 // 크롬과 Tabhand 확장이 실행 중이어야 합니다. 시험 페이지 서버는 이 스크립트가 띄우고 닫습니다.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
+import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { startServer } from './server.mjs';
 
 const exe = process.argv[2];
@@ -38,7 +41,7 @@ check('initialize', init.result?.serverInfo?.name === 'tabhand');
 child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
 const list = await rpc('tools/list', {});
-check('tools/list', list.result.tools.length === 13, `${list.result.tools.length}개`);
+check('tools/list', list.result.tools.length === 18, `${list.result.tools.length}개`);
 
 const nav = await tool('navigate', { url, new_tab: true });
 check('navigate', !nav.isError, `${nav.ms}ms`);
@@ -109,6 +112,35 @@ const gone = await tool('wait', { selector: 'text=늦게 나타난 버튼', gone
 check('wait gone', !gone.isError);
 const miss = await tool('click', { target: 'text=없는 버튼', timeout: 800 });
 check('못 찾으면 시간 안에 실패', miss.isError && miss.ms < 3000, `${miss.ms}ms`);
+
+// ---- 2단계: select, 업로드, 호버·더블클릭·끌어놓기, 다운로드 ----
+await tool('select', { target: 'role=combobox[name="과일"]', values: ['체리'] });
+check('select 이름으로 선택', (await page("document.getElementById('s2').textContent")) === '선택: c');
+await tool('select', { target: 'css=#many', values: ['y', '#2'] });
+check('multiple select 값·순번', (await page("document.getElementById('s2').textContent")) === '여러: y,z');
+
+const tmp = mkdtempSync(join(tmpdir(), 'tabhand-smoke-'));
+const f1 = join(tmp, 'a.txt'), f2 = join(tmp, 'b.txt');
+writeFileSync(f1, 'abc');
+writeFileSync(f2, 'tabhand');
+await tool('upload', { target: 'css=#file', files: [f1, f2] });
+check('파일 입력에 업로드', (await page("document.getElementById('files').textContent")) === 'a.txt:3,b.txt:7');
+await tool('upload', { target: 'text=파일 고르기', files: [f1] });
+check('파일 선택 창 가로채 업로드', (await page("document.getElementById('files').textContent")) === '숨김: a.txt');
+const noFile = await tool('upload', { target: 'css=#file', files: [join(tmp, 'none.txt')] });
+check('없는 파일은 거부', noFile.isError);
+rmSync(tmp, { recursive: true });
+
+await tool('hover', { target: 'css=#hov' });
+await tool('click', { target: 'css=#dbl', double: true });
+await tool('drag', { from: 'css=#drag', to: 'css=#drop' });
+check('호버·더블클릭·끌어놓기', (await page('[hov.textContent, dbl.textContent, drop.textContent].join("|")')) === '호버됨|더블클릭됨|놓임: tabhand');
+
+await tool('click', { target: 'text=다운로드 받기' });
+const dl = textOf(await tool('downloads', { wait: true, timeout: 10000 }));
+const saved = /완료: tabhand-test\.txt -> (.+) \(35바이트\)/.exec(dl)?.[1];
+check('다운로드는 tabhand 하위 폴더에 저장', !!saved && /[\\/]tabhand[\\/]/.test(saved), saved || dl);
+if (saved && existsSync(saved)) rmSync(saved); // 시험으로 받은 파일을 지웁니다.
 
 const snapTimes = [];
 for (let i = 0; i < 10; i++) snapTimes.push((await tool('snapshot', {})).ms);

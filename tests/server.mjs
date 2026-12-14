@@ -10,6 +10,12 @@ const pages = {
 
 export function startServer(port = 0) {
   const server = createServer((req, res) => {
+    if (req.url === '/download.txt') {
+      res.setHeader('content-type', 'text/plain; charset=utf-8');
+      res.setHeader('content-disposition', 'attachment; filename="tabhand-test.txt"');
+      res.end('Tabhand 다운로드 시험 파일\n');
+      return;
+    }
     const file = pages[new URL(req.url, 'http://x').pathname];
     if (!file) { res.statusCode = 404; res.end(); return; }
     res.setHeader('content-type', 'text/html; charset=utf-8');

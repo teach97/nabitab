@@ -24,14 +24,18 @@ const IDLE_DETACH_MS = 30000;
 // 선택자·참조 대상이 나타나고 조작 가능해질 때까지 기다리는 기본 시간입니다.
 const DEFAULT_TIMEOUT = 5000;
 // 대화상자가 열려 있는 동안 실행할 수 있는 명령입니다. 나머지는 페이지가 멈춰 있으므로 먼저 대화상자를 처리해야 합니다.
-const DIALOG_OK = new Set(['status', 'tabs', 'use', 'close', 'dialog', 'shot', 'handoff', 'reload']);
+const DIALOG_OK = new Set(['status', 'tabs', 'use', 'close', 'dialog', 'shot', 'handoff', 'reload', 'downloads']);
 let inflight = 0;
 let idleTimer = null;
 const openedNotes = []; // 명령 사이에 새로 열린 탭 안내
 const dialogWaiters = new Set();
+const eventWaiters = new Set(); // { tabId, method, resolve }
+const downloads = []; // 에이전트 탭에서 시작된 다운로드
+let lastCommandAt = 0;
 
 async function onMessage(msg) {
   inflight++;
+  lastCommandAt = Date.now();
   clearTimeout(idleTimer);
   let reply;
   try {
@@ -71,6 +75,19 @@ async function detachAll() {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// 앞말의 받침에 맞춰 조사를 붙입니다(pair: '을/를', '이/가'). 끝 글자가 한글이나 숫자가 아니면
+// 읽는 법을 알 수 없으므로 '을(를)'처럼 함께 씁니다.
+function josa(word, pair) {
+  const [withFinal, withoutFinal] = pair.split('/');
+  const ch = String(word).replace(/[\s)"'\]]+$/, '').at(-1) || '';
+  const code = ch.charCodeAt(0);
+  let hasFinal;
+  if (code >= 0xac00 && code <= 0xd7a3) hasFinal = (code - 0xac00) % 28 !== 0;
+  else if (/\d/.test(ch)) hasFinal = '013678'.includes(ch); // 영·일·삼·육·칠·팔
+  else return `${word}${withFinal}(${withoutFinal})`;
+  return word + (hasFinal ? withFinal : withoutFinal);
+}
 
 // ---- 사용자 방해 줄이기: 음소거, 팝업 흡수, 포커스 복구 ----
 
@@ -250,8 +267,52 @@ chrome.debugger.onEvent.addListener((src, method, params) => {
     for (const w of dialogWaiters) w(s.dialog);
   } else if (method === 'Page.javascriptDialogClosed') {
     s.dialog = null;
+  } else if (method === 'Page.downloadWillBegin') {
+    // 에이전트 탭에서 시작된 다운로드라는 표시입니다. 상태와 저장 경로는 chrome.downloads로 추적합니다.
+    downloads.push({ tabId: src.tabId, url: params.url, name: params.suggestedFilename, state: 'inProgress', t: Date.now(), id: null, path: null, bytes: 0 });
+    if (downloads.length > 20) downloads.shift();
+    openedNotes.push(`다운로드가 시작되었습니다: ${params.suggestedFilename} (downloads --wait로 완료를 기다릴 수 있습니다)`);
+  }
+  for (const w of eventWaiters) {
+    if (w.tabId === src.tabId && w.method === method) { eventWaiters.delete(w); w.resolve({ params, sid: src.sessionId }); }
   }
 });
+
+// 에이전트 탭의 다운로드는 사용자 파일과 섞이지 않게 기본 다운로드 폴더 안의 tabhand 폴더에 저장합니다.
+// 확장 API는 기본 다운로드 폴더 밖의 경로를 지정할 수 없습니다.
+chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+  const match = () => downloads.find((d) => d.id == null && (d.url === item.url || d.url === item.finalUrl) && Date.now() - d.t < 15000);
+  const decide = (d) => {
+    if (!d) return suggest();
+    d.id = item.id;
+    suggest({ filename: `tabhand/${item.filename.split(/[\\/]/).pop()}`, conflictAction: 'uniquify' });
+  };
+  if (match()) return decide(match());
+  // 시작 이벤트가 조금 늦게 올 수 있으므로, 에이전트가 방금 명령을 실행했을 때만 잠깐(최대 0.5초) 기다립니다.
+  if (Date.now() - lastCommandAt > 15000) return suggest();
+  (async () => {
+    for (let i = 0; i < 10 && !match(); i++) await sleep(50);
+    decide(match());
+  })();
+  return true;
+});
+
+chrome.downloads.onChanged.addListener(async (delta) => {
+  const d = downloads.find((x) => x.id === delta.id);
+  if (!d || !delta.state) return;
+  d.state = { complete: 'completed', interrupted: 'canceled' }[delta.state.current] || 'inProgress';
+  const [item] = await chrome.downloads.search({ id: delta.id });
+  if (item) Object.assign(d, { path: item.filename, bytes: item.bytesReceived });
+});
+
+// 다음에 오는 CDP 이벤트를 기다립니다. 시간이 지나면 null을 돌려줍니다.
+function waitEvent(tabId, method, timeout) {
+  return new Promise((resolve) => {
+    const w = { tabId, method, resolve };
+    eventWaiters.add(w);
+    setTimeout(() => { if (eventWaiters.delete(w)) resolve(null); }, timeout);
+  });
+}
 
 async function send(tabId, sessionId, method, params = {}) {
   await ensureAttached(tabId);
@@ -326,7 +387,8 @@ async function frameOrigin(tabId, frames, frame, memo = new Map()) {
 
 // 프레임의 격리 월드에서 페이지 함수를 실행합니다. 페이지 스크립트는 이 월드를 볼 수 없습니다.
 // 같은 이름의 월드는 크롬이 재사용하므로, 디버거를 다시 붙여도 참조가 유지됩니다.
-async function evalIn(tabId, frame, fn, arg) {
+// handle이 true면 값 대신 원격 객체 id를 돌려줍니다(파일 입력에 파일을 넣을 때).
+async function evalIn(tabId, frame, fn, arg, handle = false) {
   const expression = `(${fn})((${pageLib})(), ${JSON.stringify(arg ?? null)})`;
   const key = `${tabId}|${frame.key}`;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -336,7 +398,10 @@ async function evalIn(tabId, frame, fn, arg) {
       worlds.set(key, ctx);
     }
     try {
-      return unwrap(await send(tabId, frame.sid, 'Runtime.evaluate', { expression, contextId: ctx, returnByValue: true, awaitPromise: true }));
+      // userGesture: 대체 경로의 클릭이 팝업·파일 선택 창을 열 수 있도록 사용자 동작으로 취급합니다.
+      const r = await send(tabId, frame.sid, 'Runtime.evaluate', { expression, contextId: ctx, returnByValue: !handle, awaitPromise: true, userGesture: true });
+      if (handle) { if (r.exceptionDetails) unwrap(r); return r.result.objectId; }
+      return unwrap(r);
     } catch (e) {
       if (attempt === 0 && /context/i.test(e.message)) { worlds.delete(key); continue; }
       throw e;
@@ -369,7 +434,7 @@ function pageLib() {
     const t = el.localName;
     if (t === 'a') return el.hasAttribute('href') ? 'link' : null;
     if (t === 'button' || t === 'summary') return 'button';
-    if (t === 'select') return 'combobox';
+    if (t === 'select') return el.multiple || el.size > 1 ? 'listbox' : 'combobox';
     if (t === 'textarea') return 'textbox';
     if (t === 'input') {
       if (el.type === 'hidden') return null;
@@ -409,7 +474,9 @@ function pageLib() {
   };
   // 선택자: text=문구(부분 일치) · text="문구"(정확히 일치) · role=역할[name="이름"] · role=역할[name*="이름 일부"]
   //         · css=선택자 또는 CSS 선택자. 끝에 >> nth=N을 붙이면 N번째(0부터, -1은 마지막) 요소만 고릅니다.
-  const query = (selector) => {
+  // any가 true면 숨겨진 요소도 고릅니다(파일 입력처럼 숨겨 두고 쓰는 요소).
+  const query = (selector, any = false) => {
+    const shown = (el) => any || visible(el);
     let sel = selector;
     let nth = null;
     const n = /\s*>>\s*nth=(-?\d+)\s*$/.exec(sel);
@@ -423,10 +490,9 @@ function pageLib() {
         const s = clean(el.innerText);
         return exact ? s === want : s.toLowerCase().includes(want);
       };
-      const rough = exact ? want : want;
       list = [];
       for (const el of walk()) {
-        if (!(el.textContent || '').toLowerCase().includes(rough.toLowerCase())) continue; // 빠른 거름
+        if (!(el.textContent || '').toLowerCase().includes(want.toLowerCase())) continue; // 빠른 거름
         if (!visible(el) || !matches(el)) continue;
         if ([...el.children].some((c) => visible(c) && matches(c))) continue; // 가장 안쪽 요소만
         list.push(el);
@@ -436,7 +502,7 @@ function pageLib() {
       if (!m) throw new Error(`role 선택자 형식이 잘못되었습니다: ${sel} (예: role=button[name="제출"])`);
       const [, role, partial, name] = m;
       list = [...walk()].filter((el) => {
-        if (roleOf(el) !== role || !visible(el)) return false;
+        if (roleOf(el) !== role || !shown(el)) return false;
         if (name === undefined) return true;
         const actual = fullName(el, role);
         return partial ? actual.toLowerCase().includes(name.toLowerCase()) : actual === name;
@@ -444,13 +510,18 @@ function pageLib() {
     } else {
       const css = sel.startsWith('css=') ? sel.slice(4) : sel;
       const roots = [document, ...[...walk()].filter((el) => el.shadowRoot).map((el) => el.shadowRoot)];
-      list = roots.flatMap((r) => [...r.querySelectorAll(css)]).filter(visible);
+      list = roots.flatMap((r) => [...r.querySelectorAll(css)]).filter(shown);
     }
     if (nth !== null) list = [list.at(nth)].filter(Boolean);
     return list;
   };
   const refs = () => globalThis.__tabhandRefs || (globalThis.__tabhandRefs = new Map());
-  return { ROLES, clean, cut, walk, roleOf, fullName, visible, describe, query, refs };
+  // 대상 { ref } · { selector } · { x, y } 에 해당하는 요소입니다.
+  const pick = (t) => {
+    const el = t.ref ? refs().get(t.ref) : t.selector ? query(t.selector, t.any)[0] : document.elementFromPoint(t.x, t.y);
+    return el?.isConnected ? el : null;
+  };
+  return { ROLES, clean, cut, walk, roleOf, fullName, visible, describe, query, refs, pick };
 }
 
 function pageSnapshot(L, o) {
@@ -473,8 +544,9 @@ function pageSnapshot(L, o) {
     refs.set(ref, el);
     let line = `[${ref}] ${role}`;
     if (name) line += ` "${name}"`;
-    const value = el.isContentEditable ? el.innerText : el.value;
-    if ((role === 'textbox' || role === 'searchbox' || role === 'combobox') && L.clean(value)) line += ` value="${L.cut(L.clean(value))}"`;
+    const value = el.localName === 'select' ? [...el.selectedOptions].map((op) => op.label).join(', ')
+      : el.isContentEditable ? el.innerText : el.value;
+    if (['textbox', 'searchbox', 'combobox', 'listbox'].includes(role) && L.clean(value)) line += ` value="${L.cut(L.clean(value))}"`;
     if (el.checked || el.getAttribute('aria-checked') === 'true') line += ' checked';
     if (el.hasAttribute('aria-expanded')) line += ` expanded=${el.getAttribute('aria-expanded')}`;
     if (el.disabled || el.getAttribute('aria-disabled') === 'true') line += ' disabled';
@@ -500,11 +572,12 @@ async function pageLocate(L, t) {
     if (!el || !el.isConnected) return { error: `${t.ref} 참조가 만료되었습니다. snap을 다시 실행하십시오.` };
   } else {
     let list;
-    try { list = L.query(t.selector); } catch (e) { return { error: `선택자를 해석할 수 없습니다: ${e.message}` }; }
+    try { list = L.query(t.selector, t.any); } catch (e) { return { error: `선택자를 해석할 수 없습니다: ${e.message}` }; }
     if (list.length !== 1) return { count: list.length, candidates: list.slice(0, 5).map(L.describe) };
     el = list[0];
   }
   const desc = L.describe(el);
+  if (t.any) return { count: 1, x: 0, y: 0, desc, covered: null, problem: null }; // 숨겨진 요소도 허용: 위치는 쓰지 않습니다.
   if (!L.visible(el)) return { count: 1, desc, problem: '보이지 않습니다' };
   if (el.disabled || el.getAttribute('aria-disabled') === 'true') return { count: 1, desc, problem: '비활성 상태입니다' };
   el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
@@ -516,10 +589,39 @@ async function pageLocate(L, t) {
     r = r2;
   }
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  if (t.hit === false) return { count: 1, x, y, desc, covered: null, problem: null }; // 마우스로 누르지 않는 동작(select·업로드)
   const root = el.getRootNode();
   const hit = (root.elementFromPoint ? root : document).elementFromPoint(x, y);
   const covered = hit && hit !== el && !el.contains(hit) && !hit.contains(el) ? L.describe(hit) : null;
   return { count: 1, x, y, desc, covered, problem: covered ? `${covered} 요소에 가려져 있습니다` : null };
+}
+
+function pageIsFileInput(L, t) {
+  const el = L.pick(t);
+  return el?.localName === 'input' && el.type === 'file';
+}
+
+function pageElement(L, t) {
+  return L.pick(t);
+}
+
+function pageSelect(L, t) {
+  const el = L.pick(t);
+  if (!el) return { error: '대상을 찾을 수 없습니다.' };
+  if (el.localName !== 'select') return { error: `select 요소가 아닙니다: ${L.describe(el)}. 사용자 정의 드롭다운은 click으로 열고 항목을 클릭하십시오.` };
+  const opts = [...el.options];
+  const picked = [];
+  for (const v of t.values) {
+    let op = opts.find((o) => o.value === v) || opts.find((o) => L.clean(o.label) === v);
+    if (!op && /^#\d+$/.test(v)) op = opts[Number(v.slice(1))];
+    if (!op) return { error: `"${v}"에 맞는 항목이 없습니다. 항목: ${opts.map((o) => `${o.value}(${L.clean(o.label)})`).join(', ')}` };
+    picked.push(op);
+  }
+  if (picked.length > 1 && !el.multiple) return { error: '여러 항목은 multiple select에서만 고를 수 있습니다.' };
+  for (const op of opts) op.selected = picked.includes(op);
+  el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  return { picked: picked.map((o) => L.clean(o.label)) };
 }
 
 function pageCount(L, selector) {
@@ -528,18 +630,59 @@ function pageCount(L, selector) {
 
 // 창이 가려져 페이지가 숨김 상태일 때 쓰는 DOM 이벤트 대체 경로입니다(isTrusted는 false가 됩니다).
 function pageDomClick(L, t) {
-  const el = t.ref ? L.refs().get(t.ref) : t.selector ? L.query(t.selector)[0] : document.elementFromPoint(t.x, t.y);
-  if (!el || !el.isConnected) return { error: '클릭할 요소를 찾을 수 없습니다.' };
+  const el = L.pick(t);
+  if (!el) return { error: '클릭할 요소를 찾을 수 없습니다.' };
   el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
   const r = el.getBoundingClientRect();
   const o = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 };
   const p = { ...o, pointerId: 1, pointerType: 'mouse', isPrimary: true };
-  el.dispatchEvent(new PointerEvent('pointerdown', { ...p, buttons: 1 }));
-  el.dispatchEvent(new MouseEvent('mousedown', { ...o, buttons: 1 }));
-  el.focus?.({ preventScroll: true });
-  el.dispatchEvent(new PointerEvent('pointerup', p));
-  el.dispatchEvent(new MouseEvent('mouseup', o));
-  el.click();
+  for (let i = 1; i <= (t.double ? 2 : 1); i++) {
+    el.dispatchEvent(new PointerEvent('pointerdown', { ...p, buttons: 1 }));
+    el.dispatchEvent(new MouseEvent('mousedown', { ...o, buttons: 1, detail: i }));
+    el.focus?.({ preventScroll: true });
+    el.dispatchEvent(new PointerEvent('pointerup', p));
+    el.dispatchEvent(new MouseEvent('mouseup', { ...o, detail: i }));
+    el.click();
+  }
+  if (t.double) el.dispatchEvent(new MouseEvent('dblclick', { ...o, detail: 2 }));
+  return {};
+}
+
+function pageDomHover(L, t) {
+  const el = L.pick(t);
+  if (!el) return { error: '호버할 요소를 찾을 수 없습니다.' };
+  el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+  const r = el.getBoundingClientRect();
+  const o = { bubbles: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+  const p = { ...o, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+  el.dispatchEvent(new PointerEvent('pointerover', p));
+  el.dispatchEvent(new PointerEvent('pointerenter', { ...p, bubbles: false }));
+  el.dispatchEvent(new MouseEvent('mouseover', o));
+  el.dispatchEvent(new MouseEvent('mouseenter', { ...o, bubbles: false }));
+  el.dispatchEvent(new PointerEvent('pointermove', p));
+  el.dispatchEvent(new MouseEvent('mousemove', o));
+  return {};
+}
+
+// HTML5 끌어놓기와 포인터 기반 끌기를 모두 흉내 냅니다. 두 요소가 같은 프레임에 있어야 합니다.
+function pageDomDrag(L, t) {
+  const src = L.pick(t.from), dst = L.pick(t.to);
+  if (!src || !dst) return { error: '끌 요소 또는 놓을 요소를 찾을 수 없습니다.' };
+  const at = (el) => { const r = el.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; };
+  const base = { bubbles: true, cancelable: true, composed: true };
+  const p = { pointerId: 1, pointerType: 'mouse', isPrimary: true };
+  const dt = new DataTransfer();
+  src.dispatchEvent(new PointerEvent('pointerdown', { ...base, ...p, ...at(src), buttons: 1 }));
+  src.dispatchEvent(new MouseEvent('mousedown', { ...base, ...at(src), buttons: 1 }));
+  src.dispatchEvent(new DragEvent('dragstart', { ...base, ...at(src), dataTransfer: dt }));
+  dst.dispatchEvent(new PointerEvent('pointermove', { ...base, ...p, ...at(dst), buttons: 1 }));
+  dst.dispatchEvent(new MouseEvent('mousemove', { ...base, ...at(dst), buttons: 1 }));
+  dst.dispatchEvent(new DragEvent('dragenter', { ...base, ...at(dst), dataTransfer: dt }));
+  dst.dispatchEvent(new DragEvent('dragover', { ...base, ...at(dst), dataTransfer: dt }));
+  dst.dispatchEvent(new DragEvent('drop', { ...base, ...at(dst), dataTransfer: dt }));
+  src.dispatchEvent(new DragEvent('dragend', { ...base, ...at(dst), dataTransfer: dt }));
+  dst.dispatchEvent(new PointerEvent('pointerup', { ...base, ...p, ...at(dst) }));
+  dst.dispatchEvent(new MouseEvent('mouseup', { ...base, ...at(dst) }));
   return {};
 }
 
@@ -597,7 +740,9 @@ const isSelector = (s) => /^(text|role|css)=/.test(s);
 // 참조나 선택자로 요소를 찾고, 보이고·활성 상태이고·멈춰 있을 때까지 기다린 뒤 최상위 화면 좌표를 돌려줍니다.
 // 선택자는 최상위 문서에서 먼저 찾고, 없으면 iframe에서 찾습니다. 여러 개가 맞으면 후보를 보여 주고 실패합니다.
 // 다른 요소에 가려진 경우는 최대 2초 기다린 뒤 경고와 함께 그대로 진행합니다.
-async function locate(tabId, target, timeout, stable) {
+// o: { timeout, stable(움직임 확인), hit(가려짐 확인, 기본 true), any(숨겨진 요소도 허용: 파일 입력) }
+async function locate(tabId, target, o = {}) {
+  const { timeout, stable = false, hit = true, any = false } = o;
   const s = st(tabId);
   const start = Date.now();
   const end = start + (timeout ?? DEFAULT_TIMEOUT);
@@ -607,7 +752,7 @@ async function locate(tabId, target, timeout, stable) {
     if (isRef(target)) {
       const frame = frames.find((f) => f.key === s.refFrames.get(target));
       if (!frame) throw new Error(`${target} 참조가 만료되었습니다. snap을 다시 실행하십시오.`);
-      const r = await evalIn(tabId, frame, pageLocate, { ref: target, stable });
+      const r = await evalIn(tabId, frame, pageLocate, { ref: target, stable, hit, any });
       if (r.error) throw new Error(r.error);
       found = { frame, r };
     } else {
@@ -615,7 +760,7 @@ async function locate(tabId, target, timeout, stable) {
       const hits = [];
       for (const frame of frames) {
         if (!frame.isMain && hits.length && hits[0].frame.isMain) break;
-        const r = await evalIn(tabId, frame, pageLocate, { selector: target, stable }).catch(() => null);
+        const r = await evalIn(tabId, frame, pageLocate, { selector: target, stable, hit, any }).catch(() => null);
         if (!r) continue;
         if (r.error) throw new Error(r.error);
         if (r.count > 0) hits.push({ frame, r });
@@ -634,41 +779,76 @@ async function locate(tabId, target, timeout, stable) {
       return { frame: found.frame, x: o.x + found.r.x, y: o.y + found.r.y, desc: found.r.desc, covered: found.r.covered };
     }
     if (now >= end) {
-      throw new Error(found ? `${target}(${found.r.desc})이 ${found.r.problem}.` : `"${target}"에 맞는 요소를 ${timeout ?? DEFAULT_TIMEOUT}ms 안에 찾지 못했습니다.`);
+      throw new Error(found ? `${josa(`${target}(${found.r.desc})`, '이/가')} ${found.r.problem}.` : `"${target}"에 맞는 요소를 ${timeout ?? DEFAULT_TIMEOUT}ms 안에 찾지 못했습니다.`);
     }
     await sleep(100);
   }
 }
 
-async function mouseClick(tabId, x, y) {
+const tgt = (target) => (isRef(target) ? { ref: target } : { selector: target });
+const COORD = /^(-?[\d.]+),(-?[\d.]+)$/;
+
+// kind: click · double(더블클릭) · hover(마우스만 올림)
+async function mouseAt(tabId, x, y, kind) {
   await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
-  await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
-  await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+  if (kind === 'hover') return;
+  for (let n = 1; n <= (kind === 'double' ? 2 : 1); n++) {
+    await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: n });
+    await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: n });
+  }
 }
 
-async function clickTarget(tabId, target, timeout) {
-  if (!target) throw new Error('클릭할 대상이 필요합니다. 참조(e12), 좌표(x,y), 선택자(text=…, role=…, css=…) 중 하나를 주십시오.');
+async function clickTarget(tabId, target, timeout, kind = 'click') {
+  const verb = { click: '클릭', double: '더블클릭', hover: '호버' }[kind];
+  if (!target) throw new Error(`${verb}할 대상이 필요합니다. 참조(e12), 좌표(x,y), 선택자(text=…, role=…, css=…) 중 하나를 주십시오.`);
   const hidden = await isHidden(tabId);
-  const m = /^(-?[\d.]+),(-?[\d.]+)$/.exec(target);
+  const fallback = (frame, t) => domFallback(tabId, frame, kind === 'hover' ? pageDomHover : pageDomClick, { ...t, double: kind === 'double' });
+  const m = COORD.exec(target);
   if (m) {
     const main = await mainFrame(tabId);
     st(tabId).focusFrameKey = main.key;
     if (hidden) {
-      await domFallback(tabId, main, pageDomClick, { x: +m[1], y: +m[2] });
-      return `(${m[1]}, ${m[2]})을 클릭했습니다.${HIDDEN_NOTE}`;
+      await fallback(main, { x: +m[1], y: +m[2] });
+      return `${josa(`(${m[1]}, ${m[2]})`, '을/를')} ${verb}했습니다.${HIDDEN_NOTE}`;
     }
-    await mouseClick(tabId, +m[1], +m[2]);
-    return `(${m[1]}, ${m[2]})을 클릭했습니다.`;
+    await mouseAt(tabId, +m[1], +m[2], kind);
+    return `${josa(`(${m[1]}, ${m[2]})`, '을/를')} ${verb}했습니다.`;
   }
-  const loc = await locate(tabId, target, timeout, !hidden);
+  const loc = await locate(tabId, target, { timeout, stable: !hidden });
   st(tabId).focusFrameKey = loc.frame.key;
   const label = isRef(target) ? target : `${target}(${loc.desc})`;
   if (hidden) {
-    await domFallback(tabId, loc.frame, pageDomClick, isRef(target) ? { ref: target } : { selector: target });
-    return `${label}을 클릭했습니다.${HIDDEN_NOTE}`;
+    await fallback(loc.frame, tgt(target));
+    return `${josa(label, '을/를')} ${verb}했습니다.${HIDDEN_NOTE}`;
   }
-  await mouseClick(tabId, loc.x, loc.y);
-  return `${label}을 클릭했습니다.` + (loc.covered ? ` 주의: 해당 위치를 ${loc.covered} 요소가 가리고 있습니다.` : '');
+  await mouseAt(tabId, loc.x, loc.y, kind);
+  return `${josa(label, '을/를')} ${verb}했습니다.` + (loc.covered ? ` 주의: 해당 위치를 ${loc.covered} 요소가 가리고 있습니다.` : '');
+}
+
+// 실제 마우스로 끌어놓습니다. HTML5 끌어놓기(draggable)는 크롬이 가로챈 끌기 데이터를 놓을 위치에 전달하고,
+// 포인터 이벤트로 구현한 끌기(정렬 목록 등)는 마우스 이동만으로 동작합니다.
+async function mouseDrag(tabId, from, to) {
+  await cdp(tabId, 'Input.setInterceptDrags', { enabled: true });
+  try {
+    const intercepted = waitEvent(tabId, 'Input.dragIntercepted', 1500);
+    await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y });
+    await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x: from.x, y: from.y, button: 'left', buttons: 1, clickCount: 1 });
+    const steps = 10;
+    for (let i = 1; i <= steps; i++) {
+      const x = from.x + ((to.x - from.x) * i) / steps, y = from.y + ((to.y - from.y) * i) / steps;
+      await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 });
+    }
+    const drag = await Promise.race([intercepted, sleep(300).then(() => null)]);
+    if (drag) {
+      for (const type of ['dragEnter', 'dragOver', 'drop']) {
+        await cdp(tabId, 'Input.dispatchDragEvent', { type, x: to.x, y: to.y, data: drag.params.data });
+      }
+    }
+    await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: to.x, y: to.y, button: 'left', buttons: 0, clickCount: 1 });
+    return drag ? 'HTML5 끌어놓기' : '마우스 끌기';
+  } finally {
+    await cdp(tabId, 'Input.setInterceptDrags', { enabled: false }).catch(() => {});
+  }
 }
 
 const NAMED_KEYS = { Enter: [13, '\r'], Tab: [9], Escape: [27], Backspace: [8], Delete: [46], ArrowUp: [38], ArrowDown: [40],
@@ -796,6 +976,88 @@ const COMMANDS = {
     return clickTarget(tabId, a.argv?.[0], a.timeout);
   },
 
+  async dblclick(a) {
+    const tabId = await resolveTab(a);
+    return clickTarget(tabId, a.argv?.[0], a.timeout, 'double');
+  },
+
+  async hover(a) {
+    const tabId = await resolveTab(a);
+    return clickTarget(tabId, a.argv?.[0], a.timeout, 'hover');
+  },
+
+  async drag(a) {
+    const tabId = await resolveTab(a);
+    const [from, to] = a.argv || [];
+    if (!from || !to) throw new Error('drag <끌 대상> <놓을 대상>으로 쓰십시오.');
+    const hidden = await isHidden(tabId);
+    const point = async (t) => {
+      const m = COORD.exec(t);
+      return m ? { x: +m[1], y: +m[2], frame: await mainFrame(tabId), t: { x: +m[1], y: +m[2] } } : { ...(await locate(tabId, t, { timeout: a.timeout, stable: !hidden })), t: tgt(t) };
+    };
+    const dst = await point(to);
+    const src = await point(from); // 놓을 곳을 먼저 화면에 들인 뒤 끌 대상을 찾아, 둘 다 보이는 위치에서 끕니다.
+    if (hidden) {
+      if (src.frame.key !== dst.frame.key) throw new Error('창이 가려진 상태에서는 같은 프레임 안에서만 끌 수 있습니다.');
+      await domFallback(tabId, src.frame, pageDomDrag, { from: src.t, to: dst.t });
+      return `${josa(from, '을/를')} ${to}에 끌어 놓았습니다.${HIDDEN_NOTE}`;
+    }
+    const how = await mouseDrag(tabId, src, dst);
+    return `${josa(from, '을/를')} ${to}에 끌어 놓았습니다(${how}).`;
+  },
+
+  // 값, 보이는 이름, #순번(0부터) 중 하나로 고릅니다. multiple select는 여러 개를 줄 수 있습니다.
+  async select(a) {
+    const tabId = await resolveTab(a);
+    const [target, ...values] = a.argv || [];
+    if (!target || !values.length) throw new Error('select <대상> <값 또는 이름...>으로 쓰십시오. 순번은 #0처럼 씁니다.');
+    const loc = await locate(tabId, target, { timeout: a.timeout, hit: false });
+    const r = await evalIn(tabId, loc.frame, pageSelect, { ...tgt(target), values });
+    if (r.error) throw new Error(r.error);
+    return `${isRef(target) ? target : `${target}(${loc.desc})`}에서 ${josa(r.picked.join(', '), '을/를')} 선택했습니다.`;
+  },
+
+  // 파일 입력(숨겨져 있어도)에는 파일을 바로 넣고, 파일 선택 창을 여는 버튼이면 창을 가로채 넣습니다.
+  async upload(a) {
+    const tabId = await resolveTab(a);
+    const [target, ...files] = a.argv || [];
+    if (!target || !files.length) throw new Error('upload <대상> <파일 경로...>로 쓰십시오.');
+    const loc = await locate(tabId, target, { timeout: a.timeout, any: true });
+    const t = { ...tgt(target), any: true };
+    const label = isRef(target) ? target : `${target}(${loc.desc})`;
+    if (await evalIn(tabId, loc.frame, pageIsFileInput, t)) {
+      const objectId = await evalIn(tabId, loc.frame, pageElement, t, true);
+      await send(tabId, loc.frame.sid, 'DOM.setFileInputFiles', { files, objectId });
+      return `${label}에 파일 ${files.length}개를 넣었습니다.`;
+    }
+    await send(tabId, loc.frame.sid, 'Page.setInterceptFileChooserDialog', { enabled: true });
+    try {
+      const chooser = waitEvent(tabId, 'Page.fileChooserOpened', (a.timeout ?? DEFAULT_TIMEOUT) + 2000);
+      await clickTarget(tabId, target, a.timeout);
+      const ev = await chooser;
+      if (!ev) throw new Error(`${josa(label, '을/를')} 눌렀지만 파일 선택 창이 열리지 않았습니다.`);
+      await send(tabId, ev.sid, 'DOM.setFileInputFiles', { files, backendNodeId: ev.params.backendNodeId });
+      return `${josa(label, '이/가')} 연 파일 선택 창에 파일 ${files.length}개를 넣었습니다.`;
+    } finally {
+      await send(tabId, loc.frame.sid, 'Page.setInterceptFileChooserDialog', { enabled: false }).catch(() => {});
+    }
+  },
+
+  // 에이전트 탭에서 받은 최근 파일입니다(기본 다운로드 폴더\tabhand). --wait면 진행 중인 다운로드가 끝날 때까지 기다립니다(기본 30초).
+  async downloads(a) {
+    if (a.wait) {
+      const end = Date.now() + (a.timeout ?? 30000);
+      // 클릭 직후에는 시작 이벤트가 아직 안 왔을 수 있으므로, 진행 중인 것이 없으면 새 다운로드를 최대 3초 기다립니다.
+      const before = downloads.length;
+      const startBy = Date.now() + 3000;
+      while (!downloads.some((d) => d.state === 'inProgress') && downloads.length === before && Date.now() < startBy) await sleep(100);
+      while (downloads.some((d) => d.state === 'inProgress') && Date.now() < end) await sleep(200);
+    }
+    if (!downloads.length) return '에이전트 탭에서 받은 파일이 없습니다.';
+    const label = { inProgress: '받는 중', completed: '완료', canceled: '취소됨' };
+    return downloads.slice(-10).map((d) => `${label[d.state] || d.state}: ${d.name}${d.path ? ` -> ${d.path} (${d.bytes}바이트)` : ''}`).join('\n');
+  },
+
   // 첫 인자가 참조나 선택자이면 먼저 클릭해 포커스를 옮긴 뒤 입력합니다.
   async type(a) {
     const tabId = await resolveTab(a);
@@ -823,7 +1085,7 @@ const COMMANDS = {
     const combo = a.argv?.[0];
     if (!combo) throw new Error('누를 키가 필요합니다. 예: Enter, Control+a');
     const fallback = await pressKey(tabId, combo);
-    return `${combo}를 눌렀습니다.` + (fallback ? HIDDEN_NOTE : '');
+    return `${josa(combo, '을/를')} 눌렀습니다.` + (fallback ? HIDDEN_NOTE : '');
   },
 
   async scroll(a) {
@@ -864,10 +1126,10 @@ const COMMANDS = {
       check = async () => evalMain(tabId, expr).catch(() => false);
     }
     while (Date.now() < end) {
-      if ((await check()) !== gone) return gone ? `"${v}"이 사라졌습니다.` : `"${v}"이 나타났습니다.`;
+      if ((await check()) !== gone) return `${josa(`"${v}"`, '이/가')} ${gone ? '사라졌습니다' : '나타났습니다'}.`;
       await sleep(200);
     }
-    throw new Error(`"${v}"이 ${timeout}ms 안에 ${gone ? '사라지지' : '나타나지'} 않았습니다.`);
+    throw new Error(`${josa(`"${v}"`, '이/가')} ${timeout}ms 안에 ${gone ? '사라지지' : '나타나지'} 않았습니다.`);
   },
 
   async dialog(a) {

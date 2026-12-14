@@ -49,7 +49,16 @@ fn tools() -> Value {
         tool("snapshot", "조작 가능한 요소 목록과 참조(e12)를 반환합니다. Shadow DOM과 iframe을 포함합니다.", json!({
             "all": { "type": "boolean", "description": "true면 화면 밖 요소도 포함합니다." } }), &[]),
         tool("click", "대상(참조, \"x,y\" 좌표, 선택자)을 클릭합니다.", json!({
-            "target": { "type": "string" }, "timeout": { "type": "integer", "description": "대기 시간(ms). 기본 5000" } }), &["target"]),
+            "target": { "type": "string" }, "double": { "type": "boolean", "description": "true면 더블클릭" },
+            "timeout": { "type": "integer", "description": "대기 시간(ms). 기본 5000" } }), &["target"]),
+        tool("hover", "대상에 마우스를 올립니다.", json!({ "target": { "type": "string" } }), &["target"]),
+        tool("drag", "from 대상을 to 대상에 끌어 놓습니다.", json!({ "from": { "type": "string" }, "to": { "type": "string" } }), &["from", "to"]),
+        tool("select", "select 요소에서 값·보이는 이름·#순번(0부터)으로 고릅니다. multiple이면 여러 개.", json!({
+            "target": { "type": "string" }, "values": { "type": "array", "items": { "type": "string" } } }), &["target", "values"]),
+        tool("upload", "파일 입력(숨겨져 있어도) 또는 파일 선택 창을 여는 버튼에 파일을 넣습니다.", json!({
+            "target": { "type": "string" }, "files": { "type": "array", "items": { "type": "string" }, "description": "파일 경로" } }), &["target", "files"]),
+        tool("downloads", "에이전트 탭이 받은 최근 파일과 저장 경로를 보여 줍니다.", json!({
+            "wait": { "type": "boolean", "description": "true면 진행 중인 다운로드가 끝날 때까지 기다립니다." }, "timeout": { "type": "integer" } }), &[]),
         tool("type", "텍스트를 입력합니다. ref(참조 또는 선택자)를 주면 먼저 클릭합니다.", json!({
             "text": { "type": "string" }, "ref": { "type": "string" },
             "clear": { "type": "boolean", "description": "true면 기존 내용을 지웁니다." }, "timeout": { "type": "integer" } }), &["text"]),
@@ -112,13 +121,22 @@ fn text(s: String) -> Value {
     json!({ "type": "text", "text": s })
 }
 
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array().into_iter().flatten().filter_map(|s| s.as_str().map(str::to_string)).collect()
+}
+
 /// 도구 하나를 확장 명령으로 바꿔 실행합니다.
 fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
     let req = |k: &str| a[k].as_str().map(str::to_string).ok_or(format!("{k} 값이 필요합니다."));
     let (cmd, argv): (&str, Vec<String>) = match name {
         "navigate" => (if a["new_tab"].as_bool() == Some(true) { "open" } else { "go" }, vec![req("url")?]),
         "snapshot" => ("snap", vec![]),
-        "click" => ("click", vec![req("target")?]),
+        "click" => (if a["double"].as_bool() == Some(true) { "dblclick" } else { "click" }, vec![req("target")?]),
+        "hover" => ("hover", vec![req("target")?]),
+        "drag" => ("drag", vec![req("from")?, req("to")?]),
+        "select" => ("select", [req("target")?].into_iter().chain(strings(&a["values"])).collect()),
+        "upload" => ("upload", [req("target")?].into_iter().chain(crate::upload_paths(&strings(&a["files"]))?).collect()),
+        "downloads" => ("downloads", vec![]),
         "type" => ("type", a["ref"].as_str().map(str::to_string).into_iter().chain([req("text")?]).collect()),
         "press" => ("press", vec![req("key")?]),
         "scroll" => ("scroll", vec![a["amount"].as_str().unwrap_or("down").to_string()]),
@@ -151,7 +169,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
             args[k] = json!(n);
         }
     }
-    for k in ["all", "clear", "restore", "gone"] {
+    for k in ["all", "clear", "restore", "gone", "wait"] {
         if a[k].as_bool() == Some(true) {
             args[k] = json!(true);
         }
