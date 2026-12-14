@@ -13,11 +13,34 @@
   <button type="button" onclick="window.open('/', 'popup', 'popup,width=420,height=320')">팝업 열기</button>
   <p id="out"></p>
   <p>isTrusted 확인: <span id="trusted"></span></p>
+  <div>
+    <button type="button" onclick="alert('알림 내용'); document.getElementById('dlg').textContent = 'alert 닫힘'">알림 띄우기</button>
+    <button type="button" onclick="document.getElementById('dlg').textContent = 'confirm: ' + confirm('계속할까요?')">확인 띄우기</button>
+    <button type="button" onclick="document.getElementById('dlg').textContent = 'prompt: ' + prompt('이름은?', '기본')">입력 띄우기</button>
+    <span id="dlg"></span>
+  </div>
+  <div>
+    <button type="button" onclick="setTimeout(() => { const b = document.createElement('button'); b.textContent = '늦게 나타난 버튼'; b.onclick = () => b.textContent = '늦은 버튼 눌림'; document.getElementById('late').append(b); }, 1500)">지연 표시</button>
+    <span id="late"></span>
+  </div>
+  <shadow-box></shadow-box>
+  <iframe id="same" src="/frame.html" style="width: 320px; height: 70px"></iframe>
+  <iframe id="cross" style="width: 320px; height: 70px"></iframe>
   <div style="height: 2000px"></div>
   <a href="#bottom" id="bottom">맨 아래 링크</a>
   <script>
     document.addEventListener('click', (e) => { document.getElementById('trusted').textContent = String(e.isTrusted); });
     window.pageProbe = 'page-world';
+    // 127.0.0.1과 localhost는 다른 사이트이므로 크롬이 별도 프로세스 iframe으로 띄웁니다.
+    document.getElementById('cross').src = 'http://localhost:' + location.port + '/frame.html';
+    customElements.define('shadow-box', class extends HTMLElement {
+      connectedCallback() {
+        const root = this.attachShadow({ mode: 'open' });
+        root.innerHTML = '<input placeholder="섀도 입력"> <button>섀도 버튼</button>';
+        const btn = root.querySelector('button');
+        btn.onclick = () => { btn.textContent = '섀도 눌림: ' + root.querySelector('input').value; };
+      }
+    });
   </script>
 </body>
 </html>

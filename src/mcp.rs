@@ -5,6 +5,8 @@ use std::io::{self, BufRead, Write};
 
 const INSTRUCTIONS: &str = "사용자의 실제 크롬 프로필(로그인 세션 포함)로 에이전트 전용 창의 탭을 조작합니다. \
 snapshot으로 요소 참조(e12)를 얻은 뒤 click·type에 사용하십시오. 페이지가 바뀌면 참조가 만료되므로 snapshot을 다시 실행하십시오. \
+대상에는 참조 대신 선택자도 쓸 수 있습니다: text=문구, text=\"정확한 문구\", role=button[name=\"이름\"], role=button[name*=\"일부\"], css=선택자, 끝에 >> nth=N. \
+click·type은 대상이 나타나고 조작 가능해질 때까지 기다립니다. alert·confirm·prompt가 열리면 결과에 표시되며 dialog로 처리해야 다음 동작이 됩니다. \
 여러 동작은 batch로 묶으면 왕복이 줄어듭니다.";
 
 pub fn run() {
@@ -44,16 +46,20 @@ fn tools() -> Value {
         tool("navigate", "URL로 이동합니다.", json!({
             "url": { "type": "string" },
             "new_tab": { "type": "boolean", "description": "true면 새 탭에서 엽니다." } }), &["url"]),
-        tool("snapshot", "조작 가능한 요소 목록과 참조(e12)를 반환합니다.", json!({
+        tool("snapshot", "조작 가능한 요소 목록과 참조(e12)를 반환합니다. Shadow DOM과 iframe을 포함합니다.", json!({
             "all": { "type": "boolean", "description": "true면 화면 밖 요소도 포함합니다." } }), &[]),
-        tool("click", "참조(e12) 또는 좌표(\"x,y\")를 클릭합니다.", json!({ "target": { "type": "string" } }), &["target"]),
-        tool("type", "텍스트를 입력합니다. ref를 주면 먼저 클릭합니다.", json!({
+        tool("click", "대상(참조, \"x,y\" 좌표, 선택자)을 클릭합니다.", json!({
+            "target": { "type": "string" }, "timeout": { "type": "integer", "description": "대기 시간(ms). 기본 5000" } }), &["target"]),
+        tool("type", "텍스트를 입력합니다. ref(참조 또는 선택자)를 주면 먼저 클릭합니다.", json!({
             "text": { "type": "string" }, "ref": { "type": "string" },
-            "clear": { "type": "boolean", "description": "true면 기존 내용을 지웁니다." } }), &["text"]),
+            "clear": { "type": "boolean", "description": "true면 기존 내용을 지웁니다." }, "timeout": { "type": "integer" } }), &["text"]),
         tool("press", "키를 누릅니다. 예: Enter, Escape, Control+a", json!({ "key": { "type": "string" } }), &["key"]),
         tool("scroll", "스크롤합니다.", json!({ "amount": { "type": "string", "description": "up, down 또는 픽셀 수. 기본값 down" } }), &[]),
-        tool("wait", "시간(ms)이 지나거나 텍스트가 나타날 때까지 기다립니다.", json!({
-            "ms": { "type": "integer" }, "text": { "type": "string" }, "timeout": { "type": "integer" } }), &[]),
+        tool("wait", "ms가 지나거나, text·selector·url(주소 일부)이 나타날(gone이면 사라질) 때까지 기다립니다. 하나만 주십시오.", json!({
+            "ms": { "type": "integer" }, "text": { "type": "string" }, "selector": { "type": "string" }, "url": { "type": "string" },
+            "gone": { "type": "boolean" }, "timeout": { "type": "integer", "description": "기본 10000" } }), &[]),
+        tool("dialog", "열린 alert·confirm·prompt를 처리합니다.", json!({
+            "action": { "type": "string", "enum": ["accept", "dismiss"] }, "text": { "type": "string", "description": "prompt에 넣을 값" } }), &["action"]),
         tool("screenshot", "현재 탭의 스크린샷 이미지를 반환합니다.", json!({
             "restore": { "type": "boolean", "description": "true면 최소화된 창을 잠시 복원해 찍습니다(사용자 화면에 잠시 나타남)." } }), &[]),
         tool("eval", "페이지에서 자바스크립트 식을 실행하고 결과를 반환합니다.", json!({ "expression": { "type": "string" } }), &["expression"]),
@@ -116,10 +122,17 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         "type" => ("type", a["ref"].as_str().map(str::to_string).into_iter().chain([req("text")?]).collect()),
         "press" => ("press", vec![req("key")?]),
         "scroll" => ("scroll", vec![a["amount"].as_str().unwrap_or("down").to_string()]),
-        "wait" => ("wait", vec![match a["ms"].as_u64() {
-            Some(ms) => ms.to_string(),
-            None => req("text").map_err(|_| "ms 또는 text 값이 필요합니다.".to_string())?,
+        "wait" => ("wait", vec![if let Some(ms) = a["ms"].as_u64() {
+            ms.to_string()
+        } else if let Some(sel) = a["selector"].as_str() {
+            // 접두어 없는 선택자는 CSS로 봅니다(접두어가 없으면 확장이 일반 텍스트로 해석합니다).
+            if ["text=", "role=", "css="].iter().any(|p| sel.starts_with(p)) { sel.to_string() } else { format!("css={sel}") }
+        } else if let Some(url) = a["url"].as_str() {
+            format!("url={url}")
+        } else {
+            req("text").map_err(|_| "ms, text, selector, url 중 하나가 필요합니다.".to_string())?
         }]),
+        "dialog" => ("dialog", [req("action")?].into_iter().chain(a["text"].as_str().map(str::to_string)).collect()),
         "screenshot" => ("shot", vec![]),
         "eval" => ("eval", vec![req("expression")?]),
         "tabs" => match a["action"].as_str().unwrap_or("list") {
@@ -138,10 +151,13 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
             args[k] = json!(n);
         }
     }
-    for k in ["all", "clear", "restore"] {
+    for k in ["all", "clear", "restore", "gone"] {
         if a[k].as_bool() == Some(true) {
             args[k] = json!(true);
         }
+    }
+    if name == "type" && a["ref"].is_string() {
+        args["has_target"] = json!(true);
     }
     let reply = crate::request(cmd, args)?;
     if reply["ok"].as_bool() != Some(true) {

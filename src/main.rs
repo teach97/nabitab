@@ -32,18 +32,24 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   back                    뒤로 가기
   use <탭 번호>           탭 활성화
   close                   탭 닫기
-  snap [--all]            조작 가능한 요소 목록과 참조(e12) 출력 (--all: 화면 밖 포함)
-  click <e12 | x,y>       참조 또는 좌표 클릭
-  type [e12] <텍스트> [--clear]   입력 (참조를 주면 먼저 클릭, --clear: 기존 내용 삭제)
+  snap [--all]            조작 가능한 요소와 참조(e12) 출력. Shadow DOM과 iframe 포함 (--all: 화면 밖 포함)
+  click <대상>            클릭. 대상이 나타나고 조작 가능해질 때까지 기다림 (--timeout ms, 기본 5000)
+  type [대상] <텍스트> [--clear]   입력 (대상을 주면 먼저 클릭, --clear: 기존 내용 삭제)
   press <키>              키 입력 (예: Enter, Escape, Control+a)
   scroll [up|down|픽셀]   스크롤
-  wait <ms | 텍스트> [--timeout ms]   시간 또는 텍스트가 나타날 때까지 대기
+  wait <조건> [--gone] [--timeout ms]   ms, 텍스트, 선택자, url=주소 일부가 나타날(--gone: 사라질) 때까지 대기
+  dialog accept [입력값] | dialog dismiss   열린 alert·confirm·prompt 처리
   shot [파일.png] [--restore]   스크린샷 저장 후 경로 출력 (--restore: 최소화된 창을 잠시 복원)
   eval <자바스크립트>     페이지에서 실행하고 결과 출력
   handoff                 에이전트 창을 앞으로 가져와 사용자에게 넘김
   reload                  확장 프로그램 다시 불러오기 (확장 코드 수정 후)
   mcp                     stdio MCP 서버로 실행
   install                 네이티브 호스트 등록 (최초 1회)
+
+대상: 참조(e12) · 좌표(x,y) · text=문구(부분 일치) · text=\"문구\"(정확히 일치)
+      · role=button[name=\"이름\"] · role=button[name*=\"이름 일부\"] · css=선택자
+      선택자 끝에 >> nth=N을 붙이면 N번째(0부터, -1은 마지막)를 고릅니다.
+      최상위 문서를 먼저 찾고, 없으면 iframe에서 찾습니다.
 ";
 
 fn state_dir() -> PathBuf {
@@ -162,7 +168,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
                 let n: u64 = it.next().and_then(|v| v.parse().ok()).ok_or(format!("{a} 뒤에 숫자가 필요합니다."))?;
                 opts.insert(a[2..].to_string(), json!(n));
             }
-            "--all" | "--clear" | "--restore" => {
+            "--all" | "--clear" | "--restore" | "--gone" => {
                 opts.insert(a[2..].to_string(), json!(true));
             }
             _ => pos.push(a),

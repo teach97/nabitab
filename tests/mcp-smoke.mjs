@@ -1,14 +1,11 @@
 // MCP 스모크 테스트: node tests/mcp-smoke.mjs <tabhand.exe 경로>
 // 크롬과 Tabhand 확장이 실행 중이어야 합니다. 시험 페이지 서버는 이 스크립트가 띄우고 닫습니다.
 import { spawn } from 'node:child_process';
-import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { startServer } from './server.mjs';
 
 const exe = process.argv[2];
-const html = readFileSync(new URL('./fixture.html', import.meta.url));
-const server = createServer((_, res) => { res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(html); });
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const server = await startServer();
 const url = `http://127.0.0.1:${server.address().port}/`;
 
 const child = spawn(exe, ['mcp'], { stdio: ['pipe', 'pipe', 'inherit'] });
@@ -41,7 +38,7 @@ check('initialize', init.result?.serverInfo?.name === 'tabhand');
 child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
 const list = await rpc('tools/list', {});
-check('tools/list', list.result.tools.length === 12, `${list.result.tools.length}개`);
+check('tools/list', list.result.tools.length === 13, `${list.result.tools.length}개`);
 
 const nav = await tool('navigate', { url, new_tab: true });
 check('navigate', !nav.isError, `${nav.ms}ms`);
@@ -60,13 +57,58 @@ check('batch 결과 반영', /"agree": true/.test(last), last.replace(/\s+/g, ' 
 
 const shot = await tool('screenshot', {});
 const img = shot.content[0];
-check('screenshot 이미지 반환', img.type === 'image' && img.mimeType === 'image/png' && img.data.length > 1000, `${shot.ms}ms, ${img.data?.length}자`);
+if (shot.isError && /가려져|최소화/.test(img.text)) {
+  console.log(`건너뜀: screenshot (에이전트 창이 가려져 있음: ${img.text})`);
+} else {
+  check('screenshot 이미지 반환', img.type === 'image' && img.mimeType === 'image/png' && img.data.length > 1000, `${shot.ms}ms, ${img.data?.length}자`);
+}
 
 const bad = await tool('click', { target: 'e999' });
 check('오류는 isError로 반환', bad.isError === true, bad.content[0].text);
 
 const badBatch = await tool('batch', { steps: [{ tool: 'snapshot' }, { tool: 'click', args: { target: 'e999' } }, { tool: 'snapshot' }] });
 check('batch는 실패 단계에서 멈춤', badBatch.isError && badBatch.content.length === 2);
+
+// ---- 1단계: Shadow DOM·iframe, 대화상자, 선택자·자동 대기 ----
+const textOf = (r) => r.content.map((c) => c.text).join('\n');
+const page = async (expr) => textOf(await tool('eval', { expression: expr }));
+
+const snap = textOf(await tool('snapshot', {}));
+const crossRef = /\[iframe\] http:\/\/localhost[^\n]*\n\s+\[(e\d+)\] textbox[^\n]*\n\s+\[(e\d+)\] button/.exec(snap);
+check('snapshot: Shadow DOM', /textbox "섀도 입력"/.test(snap));
+check('snapshot: 같은 출처 iframe', /\[iframe\] http:\/\/127\.0\.0\.1/.test(snap));
+check('snapshot: 다른 사이트 iframe', !!crossRef);
+
+const fr = await tool('batch', { steps: [
+  { tool: 'type', args: { ref: 'role=textbox[name="섀도 입력"]', text: '섀도MCP' } },
+  { tool: 'click', args: { target: 'text=섀도 버튼' } },
+  { tool: 'type', args: { ref: crossRef[1], text: '교차MCP' } },
+  { tool: 'click', args: { target: crossRef[2] } },
+  { tool: 'snapshot' },
+] });
+check('Shadow DOM 입력·클릭', !fr.isError && (await page("document.querySelector('shadow-box').shadowRoot.querySelector('button').textContent")) === '섀도 눌림: 섀도MCP');
+check('다른 사이트 iframe 입력·클릭', /button "프레임 눌림: 교차MCP"/.test(fr.content.at(-1).text));
+
+const amb = await tool('click', { target: 'text=프레임' });
+check('여러 iframe에 걸친 선택자는 후보 안내', amb.isError && /2개/.test(textOf(amb)));
+
+const opened = await tool('click', { target: 'text=확인 띄우기' });
+check('confirm 감지', /대화상자가 열렸습니다. confirm "계속할까요\?"/.test(textOf(opened)));
+const blocked = await tool('snapshot', {});
+check('대화상자가 열린 동안 다른 동작은 즉시 안내', blocked.isError && /대화상자가 열려 있어/.test(textOf(blocked)));
+await tool('dialog', { action: 'accept' });
+check('confirm 수락', (await page("document.getElementById('dlg').textContent")) === 'confirm: true');
+await tool('click', { target: 'text=입력 띄우기' });
+await tool('dialog', { action: 'accept', text: 'MCP값' });
+check('prompt 입력값', (await page("document.getElementById('dlg').textContent")) === 'prompt: MCP값');
+
+await tool('click', { target: 'text=지연 표시' });
+const late = await tool('click', { target: 'role=button[name="늦게 나타난 버튼"]' });
+check('늦게 나타나는 요소 자동 대기', !late.isError, `${late.ms}ms`);
+const gone = await tool('wait', { selector: 'text=늦게 나타난 버튼', gone: true, timeout: 3000 });
+check('wait gone', !gone.isError);
+const miss = await tool('click', { target: 'text=없는 버튼', timeout: 800 });
+check('못 찾으면 시간 안에 실패', miss.isError && miss.ms < 3000, `${miss.ms}ms`);
 
 const snapTimes = [];
 for (let i = 0; i < 10; i++) snapTimes.push((await tool('snapshot', {})).ms);

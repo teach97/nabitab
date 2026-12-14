@@ -49,11 +49,44 @@ tabhand snap                   # 조작 가능한 요소와 참조 출력
 tabhand click e5               # 참조 클릭
 tabhand type e11 "검색어" --clear
 tabhand press Enter
+tabhand click 'role=button[name="저장"]'      # 선택자로 클릭(나타날 때까지 대기)
+tabhand wait 'text=완료' --timeout 8000
+tabhand dialog accept                        # alert·confirm·prompt 처리
 tabhand shot                   # 스크린샷 경로 출력
 tabhand handoff                # 에이전트 창을 앞으로 가져와 사용자에게 넘김
 ```
 
 전체 명령은 `tabhand help`로 확인합니다. 확장 코드를 고친 뒤에는 `tabhand reload`로 다시 불러옵니다. 에이전트 창은 다시 불러온 뒤에도 유지됩니다.
+
+### 대상 지정과 자동 대기
+
+| 형식 | 뜻 |
+|---|---|
+| `e12` | `snap`이 준 참조 |
+| `x,y` | 최상위 화면 좌표 |
+| `text=문구` / `text="문구"` | 보이는 글자로 찾기(부분 일치 / 정확히 일치), 가장 안쪽 요소 |
+| `role=button[name="이름"]` / `[name*="일부"]` | 역할과 접근성 이름으로 찾기 |
+| `css=선택자` | CSS 선택자(열린 Shadow DOM 안까지) |
+| `… >> nth=N` | 여러 개 중 N번째(0부터, -1은 마지막) |
+
+- 최상위 문서에서 먼저 찾고, 없으면 iframe에서 찾습니다. 여러 개가 맞으면 후보를 보여 주고 실패합니다. 여러 iframe에 걸쳐 겹치면 `snap`의 참조를 쓰십시오.
+- `click`·`type`은 대상이 나타나고, 보이고, 활성 상태이고, 움직임이 멈출 때까지 기다립니다(기본 5초, `--timeout`). 다른 요소에 가려져 있으면 최대 2초 기다린 뒤 경고와 함께 클릭합니다.
+- `wait`는 시간(ms), 텍스트, 선택자, `url=주소 일부`를 기다리며 `--gone`이면 사라질 때까지 기다립니다.
+
+### Shadow DOM과 iframe
+
+`snap`은 열린 Shadow DOM과 화면에 보이는 iframe의 요소를 함께 보여 줍니다. 다른 사이트의 iframe(별도 프로세스)도 CDP 세션을 자동으로 붙여 읽고 조작합니다. iframe 안 요소를 클릭할 때는 iframe 위치를 더한 최상위 좌표로 실제 입력을 보냅니다.
+
+```
+[e12] button "섀도 버튼"
+[iframe] http://localhost:8765/frame.html
+  [e15] textbox "프레임 입력"
+  [e16] button "프레임 버튼"
+```
+
+### 대화상자
+
+alert·confirm·prompt가 열리면 그 순간 실행 중이던 명령이 `대화상자가 열렸습니다. confirm "…"`을 돌려줍니다. 대화상자가 열려 있는 동안 페이지를 다루는 명령은 기다리지 않고 바로 안내를 돌려주며, `dialog accept [입력값]` 또는 `dialog dismiss`로 처리합니다. 열린 대화상자가 있는 탭은 디버거 자동 해제에서 제외합니다.
 
 ## MCP
 
@@ -63,7 +96,7 @@ tabhand handoff                # 에이전트 창을 앞으로 가져와 사용�
 claude mcp add --scope user tabhand -- C:\Users\<사용자>\.tabhand\tabhand.exe mcp
 ```
 
-도구는 `navigate`, `snapshot`, `click`, `type`, `press`, `scroll`, `wait`, `screenshot`, `eval`, `tabs`, `handoff`, `batch` 12개입니다.
+도구는 `navigate`, `snapshot`, `click`, `type`, `press`, `scroll`, `wait`, `dialog`, `screenshot`, `eval`, `tabs`, `handoff`, `batch` 13개입니다.
 
 | 항목 | CLI | MCP |
 |---|---|---|
@@ -101,6 +134,6 @@ scroll: 0/0
 - **팝업의 순간 포커스**: 팝업이 뜨는 순간 포커스를 잠깐 가져가는 것은 막을 수 없습니다. 사용자가 크롬이 아닌 다른 앱을 쓰고 있었다면 그 앱으로는 포커스를 돌려줄 수 없습니다.
 - **계정 공유**: 에이전트의 동작은 사용자 계정에 그대로 남습니다(방문 기록, 메시지 읽음 표시, 추천 등).
 - **접근 불가 페이지**: `chrome://` 페이지, 크롬 웹스토어, 다른 확장 페이지는 조작할 수 없습니다.
-- **iframe·Shadow DOM**: 스냅샷은 최상위 문서의 일반 DOM만 읽습니다.
+- **닫힌 Shadow DOM**: `mode: 'closed'`인 Shadow DOM 안은 읽을 수 없습니다. `text=` 대기·`eval`은 최상위 문서만 봅니다.
 - **로컬 접근 권한**: 같은 Windows 사용자 권한으로 실행되는 프로그램은 `%USERPROFILE%\.tabhand\session.json`의 토큰으로 로그인된 크롬을 조작할 수 있습니다.
 - **사이트 약관**: 인스타그램 등은 허가 없는 자동화를 약관으로 금지합니다. 대량 반복 동작은 계정 제한으로 이어질 수 있으므로 사람 속도의 보조 작업에 사용하십시오.

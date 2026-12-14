@@ -1,0 +1,24 @@
+// 시험 페이지 서버입니다. 단독 실행: node tests/server.mjs [포트]
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const pages = {
+  '/': 'fixture.html',
+  '/frame.html': 'frame.html',
+};
+
+export function startServer(port = 0) {
+  const server = createServer((req, res) => {
+    const file = pages[new URL(req.url, 'http://x').pathname];
+    if (!file) { res.statusCode = 404; res.end(); return; }
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    res.end(readFileSync(new URL(`./${file}`, import.meta.url)));
+  });
+  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const server = await startServer(Number(process.argv[2] || 8765));
+  console.log(`listening ${server.address().port}`);
+}
