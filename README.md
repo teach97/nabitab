@@ -115,7 +115,9 @@ tabhand extract "css=article[data-testid=tweet]" 본문="[data-testid=tweetText]
 tabhand collect "css=main a[href*='/p/']" 주소=@href 설명=img@alt --limit 30
 ```
 
-**가려진 창의 제약**: 에이전트 창이 다른 창에 완전히 가려지면 크롬이 그 창의 화면 갱신을 멈춥니다. 이때 `scroll` 이벤트, `requestAnimationFrame`, `IntersectionObserver`가 모두 멈춰 무한 스크롤이 새 항목을 불러오지 못합니다. `collect`는 스크롤한 뒤 `scroll` 이벤트를 직접 보내므로 스크롤 이벤트로 불러오는 목록은 끝까지 모으지만, X처럼 화면 갱신에 기대는 피드는 몇 개만 모읍니다(결과에 안내합니다). 이 경우 에이전트 창이 완전히 가려지지 않게 두어야 합니다. CDP 화면 전송(`Page.startScreencast`)으로도 갱신이 재개되지 않음을 확인했습니다.
+**가려진 창의 제약**: 에이전트 창이 다른 창에 완전히 가려지면 크롬이 그 창의 화면 갱신을 멈춥니다. 이때 `scroll` 이벤트, `requestAnimationFrame`, `IntersectionObserver`가 모두 멈춰 무한 스크롤이 새 항목을 불러오지 못합니다. `collect`는 스크롤한 뒤 `scroll` 이벤트를 직접 보내므로 스크롤 이벤트로 불러오는 목록은 끝까지 모으지만, X처럼 화면 갱신에 기대는 피드는 몇 개만 모읍니다(결과에 안내합니다). CDP 화면 전송(`Page.startScreencast`)으로도 갱신이 재개되지 않음을 확인했습니다.
+
+**권장 설정**: 크롬을 `--disable-features=CalculateNativeWinOcclusion` 옵션으로 실행하면 Windows의 가림 판정이 꺼져, 가려진 에이전트 창도 화면 갱신을 계속합니다. 이때는 무한 스크롤 수집뿐 아니라 가려진 창에서의 입력도 DOM 대체 경로 대신 실제 입력(`isTrusted: true`)으로 동작하고, 스크린샷도 찍힙니다. 크롬 바로가기(작업 표시줄의 프로필별 바로가기 등)의 대상 뒤에 이 옵션을 붙이고 크롬을 완전히 종료했다가 다시 실행하십시오. 크롬은 처음 실행될 때의 옵션만 쓰므로, 옵션 없는 경로(시작 메뉴, 다른 앱의 링크)로 크롬이 먼저 켜지면 적용되지 않습니다. 가려진 크롬 창도 계속 그리므로 CPU 사용량이 조금 늘어납니다.
 
 인스타그램과 X의 약관은 허가 없는 자동 수집을 금지합니다. 개인적인 확인 범위에서 쓰십시오.
 

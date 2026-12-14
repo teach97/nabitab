@@ -90,6 +90,15 @@
 - 확인한 크롬 동작: 가려진 창에서는 `scroll` 이벤트, `requestAnimationFrame`, `IntersectionObserver`가 모두 멈춥니다. `Page.startScreencast`를 켜도 재개되지 않습니다. 그래서 X 홈의 collect는 가려진 창에서 4개만 모았습니다(동작 간격 제한으로 11.8초 대기 포함).
 - `tests/mcp-smoke.mjs`에 text·extract·collect를 추가해 모두 통과했습니다(도구 23개).
 
+### 가림 판정 끄기 시험 (2026-12-14, 코드 변경 없음)
+
+- 크롬 159의 `chrome.dll`에 `CalculateNativeWinOcclusion` 기능 이름이 있음을 확인했습니다(`chrome://flags` 항목은 없습니다).
+- 사용자 승인을 받아 작업 표시줄의 프로필별 바로가기 두 개(`티치` Profile 3, `티치 TEACH` Profile 1)에 `--disable-features=CalculateNativeWinOcclusion`을 붙였습니다. 원본은 `%USERPROFILE%\.tabhand\shortcut-backup\`에 있습니다. 시작 메뉴의 `Google Chrome.lnk`(ProgramData)는 관리자 권한이 필요해 바꾸지 못했습니다.
+- 검증: 포커스를 가져가지 않는 맨 위 창으로 에이전트 창을 완전히 덮은 상태(그 위치의 최상위 창이 덮개 창임을 확인)에서 `visibilityState`가 `visible`, `requestAnimationFrame`과 `IntersectionObserver`가 동작, 클릭이 `isTrusted: true`. 옵션 적용 뒤 X 홈 collect가 스크롤 12번에 15개(적용 전 가려진 창에서 4개).
+- 확인한 동작: 크롬을 완전히 종료했다가 다시 실행하면 Tabhand가 자동으로 다시 연결되고, 프로필 ID도 유지됩니다.
+- 알게 된 문제: 브라우저를 다시 시작하면 `chrome.storage.session`이 비워져 작업 공간 정보가 사라집니다. 세션 복원으로 되살아난 이전 에이전트 창은 사용자 창으로 취급되고, 다음 명령에서 새 에이전트 창이 생깁니다. 이번에는 이전 에이전트 창 두 개를 직접 닫았습니다.
+- 주의(재시작 방법): `taskkill`(강제 아님)은 창을 하나씩 닫으므로 먼저 닫힌 창이 "마지막 세션"에서 빠집니다. 이번에 사용자 Gmail 창이 그렇게 빠져서 `Ctrl+Shift+T`(닫은 창 다시 열기)로 되살렸습니다. 크롬을 다시 시작할 때는 모든 창을 한 번에 닫는 방법(크롬 메뉴의 종료 등)을 쓰십시오.
+
 ### 검증하지 않은 항목
 
 - Claude Code 새 세션에서 MCP 도구를 실제로 호출하는 것(이 세션에서는 등록 직후라 불러올 수 없었습니다)
@@ -101,16 +110,15 @@
 - 사용자가 크롬 설정에서 "다운로드 전에 저장 위치 묻기"를 켠 경우의 다운로드
 - Claude Code가 MCP 서버를 강제로 종료할 때 `release`가 실행되는지(실행되지 않으면 그 공간의 창이 남으므로 `spaces close`로 닫습니다)
 - 공간 창 여러 개가 같은 모니터에 겹칠 때 실제 입력과 DOM 대체 경로가 섞이는 상황
-- 에이전트 창이 보이는 상태에서 collect(마우스 휠 경로)와 X·인스타그램 피드 끝까지 모으기(사용자가 2번 모니터를 쓰고 있어 창을 보이게 할 수 없었습니다)
+- 인스타그램 피드 collect(가림 판정을 끈 상태)
 
 - 모니터가 1대인 환경에서의 창 배치
-- 크롬을 완전히 종료했다가 다시 실행했을 때의 자동 재연결
 - 실제 크롬 프로필 2개를 동시에 연결한 상태(가짜 호스트로만 시험했습니다)
 - 인스타그램에서 글 작성·DM 등 쓰기 동작(계정 위험 때문에 시험하지 않음)
 
 ## 다음 후보 작업
 
-- 가려진 창에서 화면 갱신이 멈추는 문제: 크롬 실행 옵션 `--disable-features=CalculateNativeWinOcclusion`으로 Windows의 가림 판정을 끄면 풀릴 것으로 보이나, 사용자 크롬의 실행 설정을 바꾸는 일이라 시험하지 않았습니다.
+- 브라우저 재시작 뒤 세션 복원으로 되살아난 에이전트 창을 작업 공간으로 다시 이어받기
 - 리치 편집기에서 전체 선택·지우기(`type --clear`) 보완
 
 ## 주의 사항
