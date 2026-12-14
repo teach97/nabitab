@@ -83,6 +83,8 @@ async function pace(a, scale = 1) {
 }
 
 async function onMessage(msg) {
+  let busySpace = null;
+  let busyTab = null;
   inflight++;
   lastCommandAt = Date.now();
   clearTimeout(idleTimer);
@@ -95,8 +97,15 @@ async function onMessage(msg) {
     await ready;
     const owned = spaces.get(space)?.userOwned;
     if (owned && !USER_OK.has(msg.cmd)) {
-      const why = owned === 'user' ? '사용자가 창을 직접 조작하기 시작했습니다' : 'handoff로 사용자에게 넘겼습니다';
+      const why = owned === 'user' ? '사용자가 창을 직접 조작하기 시작했습니다' : owned === 'stopped' ? '사용자가 창의 Stop 버튼으로 에이전트를 멈췄습니다' : 'handoff로 사용자에게 넘겼습니다';
       throw new Error(`${space} 작업 공간은 사용자가 쓰는 중입니다(${why}). 사용자가 끝났다고 하면 reclaim으로 되찾은 뒤 계속하십시오. 읽기 명령(snap, text, extract, shot, tabs)은 쓸 수 있습니다.`);
+    }
+    // 조작 명령이 도는 동안에는 창 표시를 '작업 중'으로 바꿔, 그사이 페이지에 들어오는 입력(Tabhand가 보낸 것)을 사용자 입력으로 세지 않게 합니다.
+    busySpace = !USER_OK.has(msg.cmd) && spaces.get(space);
+    if (busySpace) {
+      busySpace.busy = (busySpace.busy || 0) + 1;
+      busyTab = busySpace.currentTab;
+      await ensureUi(busyTab, space);
     }
     const args = { ...(msg.args || {}), space, __cmd: msg.cmd };
     const paced = PACED.has(msg.cmd) || ((msg.cmd === 'mouse' || msg.cmd === 'key') && args.argv?.[0] === 'down');
@@ -109,6 +118,7 @@ async function onMessage(msg) {
   } catch (e) {
     reply = { id: msg.id, ok: false, error: String(e?.message || e) };
   }
+  if (busySpace && !--busySpace.busy) for (const t of new Set([busyTab, busySpace.currentTab])) if (t != null) pushUi(t, { busy: false });
   port?.postMessage(reply);
   if (--inflight === 0) idleTimer = setTimeout(detachAll, IDLE_DETACH_MS);
 }
@@ -171,25 +181,67 @@ chrome.windows.onFocusChanged.addListener((id) => {
   if (id !== NONE && prev?.id === NONE && now - prev.t < 300) focusHistory.pop();
   focusHistory.push({ id, t: now });
   if (focusHistory.length > 5) focusHistory.shift();
-  noticeUserFocus(id, now);
+  noticeUserFocus(id);
 });
 
-// 사용자 개입 감지: 에이전트 창은 포커스 없이 만들고 조작하므로, 에이전트 창에 포커스가 오면 사용자가 직접 연 것입니다.
-// 그 작업 공간은 사용자에게 넘어가고, 에이전트는 reclaim으로 되찾기 전까지 조작 명령을 쓸 수 없습니다.
-// 방금 만든 창(팝업은 생성 직후 포커스를 받음), Tabhand가 창 상태를 바꾼 직후, 서비스 워커가 막 시작했을 때(크롬 시작 직후
-// 세션 복원으로 되살아난 에이전트 창이 포커스를 받는 경우), 재시작 뒤 막 이어받은 창은 사용자 개입으로 보지 않습니다.
-const winCreatedAt = new Map();
-let ownFocusUntil = Date.now() + 10000;
-chrome.windows.onCreated.addListener((w) => winCreatedAt.set(w.id, Date.now()));
-async function noticeUserFocus(id, now) {
-  if (id === NONE || now < ownFocusUntil || now - (winCreatedAt.get(id) ?? 0) < 2000) return;
+// 사용자 개입 감지: 포커스만으로는 판단하지 않습니다. 사용자가 쓰던 창이 닫히거나 최소화되면 Windows가 다음 창(에이전트 창일 수 있음)에
+// 포커스를 넘기기 때문입니다. 대신 에이전트 창의 페이지에 넣은 표시(overlay.js)가 에이전트 명령이 돌지 않을 때 들어온 실제 클릭·키 입력과
+// Stop 버튼을 알려 오면 그 작업 공간을 사용자에게 넘깁니다. 에이전트 창에 포커스가 오면 표시가 들어 있는지만 확인합니다.
+async function noticeUserFocus(id) {
+  if (id === NONE) return;
   await ready;
   const name = spaceOfWindow(id);
-  const s = name && spaces.get(name);
-  if (!s || s.userOwned) return;
-  s.userOwned = 'user';
-  await saveSpaces();
+  if (!name || spaces.get(name).userOwned) return;
+  const [tab] = await chrome.tabs.query({ windowId: id, active: true }).catch(() => []);
+  if (tab) ensureUi(tab.id, name);
 }
+
+// ---- 에이전트 창 표시(overlay.js) ----
+// 크롬 내부 페이지와 웹스토어에는 확장 스크립트를 넣을 수 없습니다.
+const UI_SKIP = /^(chrome|edge|about|devtools|chrome-extension|view-source):|^https:\/\/chromewebstore\.google\.com\//;
+function uiState(name) {
+  const s = spaces.get(name);
+  return { owned: s?.userOwned || false, busy: !!s?.busy };
+}
+// 대화상자가 열린 페이지나 멈춘 페이지는 답하지 않으므로, 표시 때문에 명령이 늦어지지 않게 짧게만 기다립니다.
+const UI_WAIT_MS = 300;
+async function pushUi(tabId, patch) {
+  if (st(tabId).dialog) return false;
+  const sent = chrome.tabs.sendMessage(tabId, { tabhandUi: patch }, { frameId: 0 }).catch(() => false);
+  return Promise.race([sent, sleep(UI_WAIT_MS).then(() => 'late')]);
+}
+// 탭에 표시가 없으면 넣고 현재 상태를 보냅니다.
+async function ensureUi(tabId, name) {
+  if (tabId == null) return;
+  if (await pushUi(tabId, uiState(name))) return;
+  if (st(tabId).dialog) return;
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (!tab || !tab.url || UI_SKIP.test(tab.url)) return;
+  const injected = chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: ['overlay.js'] }).catch(() => {});
+  if ((await Promise.race([injected, sleep(UI_WAIT_MS).then(() => 'late')])) === 'late') return;
+  await pushUi(tabId, uiState(name));
+}
+async function refreshSpaceUi(name) {
+  const s = spaces.get(name);
+  if (!s) return;
+  const tabs = await chrome.tabs.query({ windowId: s.winId }).catch(() => []);
+  await Promise.all(tabs.map((t) => ensureUi(t.id, name)));
+}
+chrome.runtime.onMessage.addListener((m, sender) => {
+  if (!m?.tabhandUi || !sender.tab) return;
+  (async () => {
+    await ready;
+    const name = spaceOfWindow(sender.tab.windowId);
+    const s = name && spaces.get(name);
+    if (!s) return;
+    if (m.tabhandUi === 'resume') s.userOwned = false;
+    else if (m.tabhandUi === 'stop') s.userOwned = 'stopped';
+    else if (m.tabhandUi === 'input' && !s.userOwned && !s.busy) s.userOwned = 'user';
+    else return;
+    await saveSpaces();
+    await refreshSpaceUi(name);
+  })();
+});
 
 // ---- 작업 공간 ----
 // 작업 공간마다 에이전트 전용 창이 하나씩 있습니다. 에이전트 여러 개가 서로의 탭을 건드리지 않고 동시에 일할 수 있습니다.
@@ -250,7 +302,6 @@ async function adoptRestored() {
     if (hits.length !== 1) continue;
     const w = hits[0];
     spaces.set(name, { winId: w.id, currentTab: w.tabs.find((t) => t.active)?.id ?? null, popupWins: [], notes: [], userOwned: false });
-    winCreatedAt.set(w.id, Date.now());
     for (const t of w.tabs) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
     changed = true;
   }
@@ -258,6 +309,10 @@ async function adoptRestored() {
 }
 chrome.tabs.onUpdated.addListener((id, info, tab) => {
   if (info.url && spaceOfWindow(tab.windowId)) saveSigsSoon();
+  if (info.status === 'complete') {
+    const name = spaceOfWindow(tab.windowId);
+    if (name) ensureUi(id, name);
+  }
 });
 chrome.tabs.onRemoved.addListener((id, info) => {
   if (!info.isWindowClosing && spaceOfWindow(info.windowId)) saveSigsSoon();
@@ -1823,7 +1878,6 @@ const COMMANDS = {
   },
 
   async shot(a) {
-    ownFocusUntil = Date.now() + 3000; // --restore로 창을 되살릴 때 생기는 포커스는 사용자 개입이 아닙니다.
     const tabId = await resolveTab(a);
     // 숨김 상태의 창은 화면을 그리지 않아 캡처가 끝나지 않으므로 먼저 확인합니다.
     // 최소화된 창은 restore 옵션이 있을 때만 잠시 복원했다가 다시 최소화합니다(화면에 잠시 나타납니다).
@@ -1865,9 +1919,11 @@ const COMMANDS = {
         const z = v.zoom || 1;
         clip = { x: (v.pageX + loc.x - loc.w / 2) * z, y: (v.pageY + loc.y - loc.h / 2) * z, width: Math.max(1, loc.w * z), height: Math.max(1, loc.h * z), scale: 1 };
       }
+      await pushUi(tabId, { hidden: true }); // 창 표시는 스크린샷에 넣지 않습니다.
       const { data } = await cdp(tabId, 'Page.captureScreenshot', { format: 'png', ...(clip && { clip, captureBeyondViewport: true }) });
       return { png: data };
     } finally {
+      pushUi(tabId, { hidden: false });
       if (resized) await cdp(tabId, 'Emulation.clearDeviceMetricsOverride').catch(() => {});
       if (reminimize != null) await chrome.windows.update(reminimize, { state: 'minimized' }).catch(() => {});
     }
@@ -1891,10 +1947,10 @@ const COMMANDS = {
 
   async handoff(a) {
     const winId = await spaceWindow(a.space);
-    ownFocusUntil = Date.now() + 3000;
     await chrome.windows.update(winId, { focused: true, drawAttention: true });
     spaces.get(a.space).userOwned = 'handoff'; // 조작 명령을 막고, release가 사용자가 쓰는 창을 닫지 않게 합니다.
     await saveSpaces();
+    await refreshSpaceUi(a.space);
     return `${a.space} 작업 공간의 창을 앞으로 가져왔습니다. 사용자가 작업을 이어받을 수 있습니다.`;
   },
 
@@ -1912,7 +1968,7 @@ const COMMANDS = {
     for (const [n, s] of spaces) {
       const tabs = await spaceTabs(n);
       const cur = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.active);
-      lines.push(`${n === a.space ? '*' : ' '} ${n}: 탭 ${tabs.length}개${s.userOwned === 'user' ? ', 사용자가 조작 중' : s.userOwned ? ', 사용자에게 넘김' : ''} — ${cur?.url || ''}`);
+      lines.push(`${n === a.space ? '*' : ' '} ${n}: 탭 ${tabs.length}개${s.userOwned === 'user' ? ', 사용자가 조작 중' : s.userOwned === 'stopped' ? ', 사용자가 멈춤' : s.userOwned ? ', 사용자에게 넘김' : ''} — ${cur?.url || ''}`);
     }
     return lines.join('\n');
   },
@@ -2060,8 +2116,13 @@ const COMMANDS = {
   // 현재 탭을 PDF로 만듭니다(배경 포함). 파일 저장은 CLI·MCP 서버가 합니다.
   async pdf(a) {
     const tabId = await resolveTab(a);
-    const { data } = await cdp(tabId, 'Page.printToPDF', { printBackground: true, transferMode: 'ReturnAsBase64' });
-    return { pdf: data };
+    await pushUi(tabId, { hidden: true });
+    try {
+      const { data } = await cdp(tabId, 'Page.printToPDF', { printBackground: true, transferMode: 'ReturnAsBase64' });
+      return { pdf: data };
+    } finally {
+      pushUi(tabId, { hidden: false });
+    }
   },
 
   // 사용자가 쓰던 작업 공간을 에이전트가 되찾습니다. 사용자가 끝났다고 확인한 뒤에만 쓰십시오.
@@ -2071,6 +2132,7 @@ const COMMANDS = {
     if (!s.userOwned) return `${a.space} 작업 공간은 이미 에이전트가 쓰고 있습니다.`;
     s.userOwned = false;
     await saveSpaces();
+    await refreshSpaceUi(a.space);
     return `${a.space} 작업 공간을 되찾았습니다. 사용자가 바꾼 내용이 있을 수 있으니 snap으로 다시 확인하십시오.`;
   },
 

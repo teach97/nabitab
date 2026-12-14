@@ -119,6 +119,16 @@ for (let i = 0; i < 8; i++) {
 }
 check('confirm 직후 열린 prompt 감지', chained === 8, `${chained}/8`);
 
+// 에이전트 창 표시: 페이지에 들어가 있고, 에이전트의 클릭·입력은 사용자 조작으로 세지 않으며, 읽기 결과에 섞이지 않아야 합니다.
+check('에이전트 창 표시', (await page("!!document.querySelector('tabhand-ui')")) === 'true');
+await tool('click', { target: 'text=확인 띄우기' });
+await tool('dialog', { action: 'dismiss' });
+await tool('press', { key: 'Tab' });
+const afterAgent = await tool('press', { key: 'Tab' });
+check('에이전트 입력은 사용자 조작으로 세지 않음', !afterAgent.isError, textOf(afterAgent).slice(0, 80));
+const pageText = textOf(await tool('text', {}));
+check('창 표시는 text에 섞이지 않음', !/Tabhand agent|Stop/.test(pageText));
+
 await tool('click', { target: 'text=지연 표시' });
 const late = await tool('click', { target: 'role=button[name="늦게 나타난 버튼"]' });
 check('늦게 나타나는 요소 자동 대기', !late.isError, `${late.ms}ms`);

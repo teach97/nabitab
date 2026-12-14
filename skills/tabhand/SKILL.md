@@ -26,7 +26,7 @@ Tabhand drives the user's real Chrome profile, logins included, in a dedicated a
 | Situation | Do this |
 |---|---|
 | Login page, CAPTCHA, or 2FA, including a result that contains `⚠ 인증 화면` | Do not type into it or bypass it. Run `handoff`, tell the user what to do, and stop. |
-| A tool returns `사용자가 쓰는 중입니다` ("the user is using it") | The user is working in the agent window. Do not retry or wait. Read tools (`snapshot`, `text`, `extract`, `screenshot`) still work. If you need to act, ask the user whether they are done. |
+| A tool returns `사용자가 쓰는 중입니다` ("the user is using it") | The user is working in the agent window or pressed its Stop button. Do not retry or wait. Read tools (`snapshot`, `text`, `extract`, `screenshot`) still work. If you need to act, ask the user whether they are done. |
 | The user says they are done | Only then run `reclaim`, and start again from `snapshot`. Never `reclaim` just to clean up. |
 
 ## Writing on social sites
