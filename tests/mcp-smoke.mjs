@@ -41,7 +41,7 @@ check('initialize', init.result?.serverInfo?.name === 'nabitab');
 child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
 const list = await rpc('tools/list', {});
-check('tools/list', list.result.tools.length === 29, `${list.result.tools.length}개`);
+check('tools/list', list.result.tools.length === 30, `${list.result.tools.length}개`);
 
 const nav = await tool('navigate', { url, new_tab: true });
 check('navigate', !nav.isError, `${nav.ms}ms`);
@@ -269,6 +269,11 @@ check('extract 필드', ex.count === 2 && ex.rows[0].제목 === '항목 1' && ex
 const col = await tool('collect', { items: 'css=article', fields: { 제목: 'h2' }, limit: 100, scrolls: 30 });
 const colRows = JSON.parse(textOf(col)).rows;
 check('collect 무한 스크롤 끝까지 중복 없이', colRows.length === 60 && new Set(colRows.map((r) => r.제목)).size === 60, `${colRows.length}개, ${col.ms}ms`);
+const cr = JSON.parse(textOf(await tool('crawl', { url, depth: 1, limit: 10, max: 100 })));
+const crUrls = cr.pages.map((p) => p.url);
+check('crawl 같은 사이트 링크 따라가기', crUrls[0] === url && crUrls.includes(url + 'list.html') && !crUrls.some((u) => u.includes('download.txt')) && cr.pages.every((p) => p.depth <= 1), `${cr.count}쪽, ${cr.seconds}초`);
+const crMatch = JSON.parse(textOf(await tool('crawl', { url: url + 'list.html', depth: 1, limit: 3, max: 50, match: '/item/' })));
+check('crawl match·limit', crMatch.count === 3 && crMatch.pages.slice(1).every((p) => p.url.includes('/item/')), crMatch.pages.map((p) => p.url).join(' '));
 
 // ---- 인증 화면 감지: 알리기만 하고 풀지 않습니다 ----
 const cap = async (kind) => textOf(await tool('navigate', { url: url + 'captcha.html?kind=' + kind }));

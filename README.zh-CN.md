@@ -97,7 +97,7 @@ nabitab handoff                     # 把窗口带到前台交给你
 | **不抢焦点** | 在独立窗口中工作,不会抢走焦点,智能体的标签页会被静音。智能体窗口边缘会发出柔光;按下窗口上的 **停止** 即可接管。 |
 | **目标定位与自动等待** | 支持引用(`e12`)、`text=`、`role=button[name="…"]`、`css=` 和 `>> nth=N`。点击和输入会等待元素可见、可用且静止。支持开放的 Shadow DOM 和跨源 iframe。 |
 | **真实输入** | 点击和按键通过 CDP 作为可信输入(`isTrusted: true`)发送,并支持 Lexical、ProseMirror、Draft.js 等富文本编辑器。 |
-| **内置数据抓取** | `text` 以文本读取页面,`extract` 把重复项提取为 JSON,`collect` 无重复地采集无限滚动信息流,`net` 读取 XHR 和 fetch 响应。 |
+| **内置数据抓取** | `text` 以文本读取页面,`extract` 把重复项提取为 JSON,`collect` 无重复地采集无限滚动信息流,`net` 读取 XHR 和 fetch 响应,`crawl` 沿着同一网站内的链接收集页面(包括需要登录的页面)。 |
 | **验证码检测** | 页面跳转后,会报告 reCAPTCHA、hCaptcha、Cloudflare、DataDome、PerimeterX 和 Arkose 页面,并提示智能体把控制权交给你。它不会破解或绕过验证码。 |
 | **账号保护** | 在 Instagram、X、Facebook 和 Threads 上,写入操作之间会自动间隔 1 到 3 秒。 |
 | **审批与禁止访问** | 在社交网站上(也可设为所有网站),智能体点击发送、发布、付款、删除、关注、点赞等按钮前,会在智能体窗口中请你允许或拒绝。被你禁止的网站无法打开、读取或操作。 |

@@ -150,6 +150,13 @@ fn tools() -> Value {
         tool("collect", "무한 스크롤 목록을 아래로 내리며 항목을 중복 없이 모읍니다. 새 항목이 두 번 연속 없거나 limit·scrolls에 이르면 멈춥니다. SNS에서는 스크롤 사이에도 동작 간격 제한이 적용됩니다.", json!({
             "items": { "type": "string" }, "fields": { "type": "object", "additionalProperties": { "type": "string" } },
             "limit": { "type": "integer", "description": "기본 50" }, "scrolls": { "type": "integer", "description": "최대 스크롤 횟수. 기본 10" } }), &["items"]),
+        tool("crawl", "같은 사이트 안에서 링크를 따라가며(너비 우선) 페이지마다 제목과 본문 텍스트를 모읍니다. 사용자 크롬의 로그인 상태로 읽으므로 로그인해야 보이는 페이지도 모을 수 있습니다. 동작 간격 규칙이 있는 사이트는 페이지 사이에 간격을 둡니다. 결과는 pages 목록(url, title, depth, text)입니다.", json!({
+            "url": { "type": "string", "description": "시작 주소" },
+            "depth": { "type": "integer", "description": "시작 페이지에서 따라갈 링크 단계. 기본 2" },
+            "limit": { "type": "integer", "description": "최대 페이지 수. 기본 20, 최대 200" },
+            "max": { "type": "integer", "description": "페이지마다 최대 글자 수. 기본 3000" },
+            "match": { "type": "string", "description": "이 문자열이 든 주소만 따라감. /정규식/ 형태도 가능" },
+            "timeout": { "type": "integer", "description": "전체 제한 시간(ms). 기본 120000" } }), &["url"]),
         tool("screenshot", "현재 탭(target을 주면 그 요소만)의 스크린샷 이미지를 반환합니다.", json!({
             "target": { "type": "string", "description": "찍을 요소: 참조(e12) 또는 선택자(text=…, role=…, css=…)" },
             "restore": { "type": "boolean", "description": "true면 최소화된 창을 잠시 복원해 찍습니다(사용자 화면에 잠시 나타남)." } }), &[]),
@@ -257,6 +264,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         "text" => ("text", a["target"].as_str().map(str::to_string).into_iter().collect()),
         "extract" | "collect" => (name, [req("items")?].into_iter().chain(
             a["fields"].as_object().into_iter().flatten().map(|(k, v)| format!("{k}={}", v.as_str().unwrap_or("")))).collect()),
+        "crawl" => ("crawl", vec![req("url")?]),
         "screenshot" => ("shot", a["target"].as_str().map(str::to_string).into_iter().collect()),
         "logs" => ("log", [req("action")?].into_iter().chain(a["level"].as_str().map(str::to_string)).collect()),
         "pdf" => ("pdf", vec![]),
@@ -294,7 +302,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         _ => return Err(format!("알 수 없는 도구입니다: {name}")),
     };
     let mut args = json!({ "argv": argv, "space": SPACE.get() });
-    for k in ["tab", "timeout", "limit", "scrolls", "max"] {
+    for k in ["tab", "timeout", "limit", "scrolls", "max", "depth"] {
         if let Some(n) = a[k].as_u64() {
             args[k] = json!(n);
         }
@@ -307,7 +315,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
     if (name == "type" || name == "paste") && a["ref"].is_string() {
         args["has_target"] = json!(true);
     }
-    for k in ["html", "button"] {
+    for k in ["html", "button", "match"] {
         if let Some(v) = a[k].as_str() {
             args[k] = json!(v);
         }

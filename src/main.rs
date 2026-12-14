@@ -53,6 +53,7 @@ Nabitab: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   text [대상] [--max N]   본문(또는 대상 요소)을 텍스트로 읽기 (제목 #, 목록 -, 링크 [글자](주소), 기본 20000자)
   extract <항목> [이름=하위CSS[@속성]...] [--limit N]   반복 항목을 JSON 목록으로 뽑기 (기본 100개)
   collect <항목> [필드...] [--limit N] [--scrolls N]   아래로 스크롤하며 중복 없이 모으기 (기본 50개, 10회)
+  crawl <주소> [--depth N] [--limit N] [--max N] [--match 패턴]   같은 사이트 안의 링크를 따라가며 페이지마다 본문 읽기 (기본 깊이 2, 20쪽, 쪽당 3000자, 120초)
   shot [대상] [파일.png] [--restore]   스크린샷(대상을 주면 그 요소만) 저장 후 경로 출력 (--restore: 최소화된 창을 잠시 복원)
   pdf [파일.pdf]          현재 탭을 PDF로 저장 후 경로 출력
   log start [--console] | log list [error|warning] [--limit N] | log clear | log stop
@@ -227,7 +228,9 @@ fn serve_client(stream: TcpStream, out: &Mutex<io::Stdout>, pending: &Pending, t
         let (tx, rx) = mpsc::channel();
         pending.lock().unwrap().insert(id, tx);
         write_native(out, &json!({ "id": id, "cmd": req["cmd"], "args": req["args"] }))?;
-        let wait = req["args"]["timeout"].as_u64().unwrap_or(30_000) + 5_000;
+        // crawl은 여러 페이지를 도므로 기본 제한 시간이 깁니다(확장도 같은 값을 씁니다).
+        let default_wait = if req["cmd"] == "crawl" { 120_000 } else { 30_000 };
+        let wait = req["args"]["timeout"].as_u64().unwrap_or(default_wait) + 5_000;
         let reply = rx.recv_timeout(Duration::from_millis(wait)).unwrap_or_else(|_| {
             pending.lock().unwrap().remove(&id);
             json!({ "ok": false, "error": "확장 프로그램이 시간 안에 응답하지 않았습니다." })
@@ -247,11 +250,11 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--space" | "--html" | "--profile" | "--button" => {
+            "--space" | "--html" | "--profile" | "--button" | "--match" => {
                 let v = it.next().ok_or(format!("{a} 뒤에 값이 필요합니다."))?;
                 opts.insert(a[2..].to_string(), json!(v));
             }
-            "--tab" | "--timeout" | "--limit" | "--scrolls" | "--max" => {
+            "--tab" | "--timeout" | "--limit" | "--scrolls" | "--max" | "--depth" => {
                 let n: u64 = it.next().and_then(|v| v.parse().ok()).ok_or(format!("{a} 뒤에 숫자가 필요합니다."))?;
                 opts.insert(a[2..].to_string(), json!(n));
             }

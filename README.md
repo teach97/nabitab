@@ -97,7 +97,7 @@ Run `nabitab help` for every command.
 | **Never steals your focus** | Works in a separate window without taking focus, and agent tabs are muted. A soft glow marks the agent window; press **Stop** on it to take over. |
 | **Targeting and auto-wait** | Refs (`e12`), `text=`, `role=button[name="…"]`, `css=`, and `>> nth=N`. Clicks and typing wait until the element is visible, enabled, and still. Open Shadow DOM and cross-origin iframes work. |
 | **Real input** | Clicks and keys go through CDP as trusted input (`isTrusted: true`). Rich editors such as Lexical, ProseMirror, and Draft.js work. |
-| **Built-in scraping** | `text` reads a page as text, `extract` pulls repeated items into JSON, `collect` scrolls infinite feeds without duplicates, and `net` reads XHR and fetch responses. |
+| **Built-in scraping** | `text` reads a page as text, `extract` pulls repeated items into JSON, `collect` scrolls infinite feeds without duplicates, and `net` reads XHR and fetch responses, and `crawl` follows links across a site (logged-in pages included). |
 | **CAPTCHA detection** | After navigation, reports reCAPTCHA, hCaptcha, Cloudflare, DataDome, PerimeterX, and Arkose screens and tells the agent to hand off to you. It never solves or bypasses them. |
 | **Account protection** | On Instagram, X, Facebook, and Threads, write actions are spaced 1 to 3 seconds apart automatically. |
 | **Approval and blocked sites** | Before the agent clicks Send, Post, Pay, Delete, Follow, or Like on social sites (or on every site, if you choose), the agent window asks you to allow or deny. Sites you block can't be opened, read, or touched. |

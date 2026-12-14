@@ -117,6 +117,7 @@ alert·confirm·prompt가 열리면 그 순간 실행 중이던 명령이 `대�
 | `text [대상] [--max N]` | 본문(대상이 없으면 `main`, 없으면 `body`)을 마크다운에 가까운 텍스트로 읽습니다. 제목은 `#`, 목록은 `-`, 링크는 `[글자](주소)`, 표는 `\|`로 나타냅니다. 화면 밖 내용도 읽고, 숨겨진 요소와(대상이 없을 때) `nav`·`footer`는 뺍니다. 기본 20000자입니다. |
 | `extract <항목> [이름=하위CSS[@속성]...] [--limit N]` | 항목 선택자에 맞는 요소마다 필드를 뽑아 JSON 목록으로 돌려줍니다(기본 100개). `@속성`은 속성 값(`href`·`src`는 절대 주소), 선택자 없이 `@속성`만 쓰면 항목 자신의 속성, 필드가 없으면 항목의 글자와 첫 링크입니다. |
 | `collect <항목> [필드...] [--limit N] [--scrolls N]` | 화면의 90%씩 아래로 스크롤하며 같은 필드로 모읍니다(기본 50개, 10회). 같은 항목은 한 번만 넣습니다. 스크롤한 뒤 목록이 바뀌면 바로 다음으로 넘어가고, 문서 끝에 닿으면 다음 묶음을 최대 3초 기다린 뒤 새 항목이 없으면 멈춥니다. 가상 목록(보이는 부분만 그리는 피드)도 조금씩 내려가며 모으므로 빠지지 않습니다. 동작 간격 제한 규칙이 있는 사이트에서는 다음 묶음을 불러올 수 있는 문서 끝 근처(남은 높이가 화면 2장 이하)에서만 그 간격의 40%를 둡니다. |
+| `crawl <주소> [--depth N] [--limit N] [--max N] [--match 패턴] [--timeout ms]` | 같은 호스트 안의 링크를 너비 우선으로 따라가며 페이지마다 제목과 본문을 읽습니다(기본 깊이 2, 20쪽(최대 200), 쪽당 3,000자, 120초). 사용자 크롬의 로그인 상태로 읽으므로 공개 크롤러가 못 보는 페이지도 모읍니다. `--match`를 주면 그 글자가 든 주소(또는 `/정규식/`에 맞는 주소)만 따라갑니다. 다운로드 링크와 파일 주소(이미지, PDF, 압축 파일 등)는 건너뛰고, 문서를 받은 뒤에 링크를 그리는 사이트는 링크가 나타날 때까지 기다립니다. 인증 화면, 손대지 못할 사이트, Stop 버튼을 만나면 멈추고, 동작 간격 규칙이 있는 사이트에서는 페이지 사이에 그 간격을 둡니다. 결과는 `{ count, left, seconds, note?, pages: [{ url, title, depth, text }] }`입니다. |
 
 예:
 
@@ -241,7 +242,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; C
 claude mcp add --scope user nabitab -- C:\Users\<사용자>\.nabitab\nabitab.exe mcp
 ```
 
-도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `text`, `extract`, `collect`, `tabs`(back·forward·refresh 포함), `network`, `logs`, `pdf`, `mouse`, `key`, `handoff`, `reclaim`, `batch` 29개입니다. `screenshot`은 `target`으로 요소 하나만 찍을 수 있습니다.
+도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `text`, `extract`, `collect`, `crawl`, `tabs`(back·forward·refresh 포함), `network`, `logs`, `pdf`, `mouse`, `key`, `handoff`, `reclaim`, `batch` 30개입니다. `screenshot`은 `target`으로 요소 하나만 찍을 수 있습니다.
 
 MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스 번호>` 작업 공간**을 씁니다. Claude 세션마다 MCP 서버가 따로 실행되므로, 세션 여러 개가 동시에 Nabitab을 써도 창이 나뉩니다. 클라이언트가 연결을 끊으면 그 공간의 창을 닫습니다(사용자에게 넘어간 경우는 제외). MCP 서버가 강제로 종료되어 창이 남으면, 다음에 MCP 서버가 시작될 때 프로세스가 없는 `mcp-<번호>` 공간을 찾아 닫습니다(번호가 다른 프로그램에 다시 쓰인 경우도 포함). 공간을 고정하려면 `nabitab mcp --space <이름>` 또는 `NABITAB_SPACE`를 쓰십시오.
 

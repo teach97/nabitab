@@ -216,7 +216,7 @@ async function onMessage(msg) {
     const args = { ...(msg.args || {}), space, __cmd: msg.cmd };
     if (spaces.has(space)) spaces.get(space).lastUsed = Date.now();
     // 설정의 '손대지 못할 사이트'는 이동도, 그 사이트 탭에서의 읽기·조작도 막습니다.
-    const blockedHost = ['open', 'go'].includes(msg.cmd) ? await blockedSite(normalizeUrl(args.argv?.[0] || '')) : !NO_TAB.has(msg.cmd) && spaces.has(space) && (await resolveTab(args).catch(() => null)) != null ? await blockedSite(args.__url) : null;
+    const blockedHost = ['open', 'go', 'crawl'].includes(msg.cmd) ? await blockedSite(normalizeUrl(args.argv?.[0] || '')) : !NO_TAB.has(msg.cmd) && spaces.has(space) && (await resolveTab(args).catch(() => null)) != null ? await blockedSite(args.__url) : null;
     // 에이전트가 Nabitab 설정 화면을 열어 안전 설정을 바꾸지 못하게 합니다.
     if (blockedHost === OWN_PAGES) throw new Error('Nabitab 팝업·설정 화면은 에이전트가 열거나 조작할 수 없습니다. 설정은 사용자가 직접 바꿔야 합니다.');
     if (blockedHost) throw new Error(`${blockedHost}는 사용자가 설정에서 에이전트 접근을 막은 사이트입니다. 이 사이트에서는 작업할 수 없습니다.`);
@@ -233,7 +233,7 @@ async function onMessage(msg) {
   }
   if (busySpace && !--busySpace.busy) for (const t of new Set([busyTab, busySpace.currentTab])) if (t != null) pushUi(t, { busy: false });
   port?.postMessage(reply);
-  logAction(msg, reply, Date.now() - started, ['open', 'go'].includes(msg.cmd) ? String(msg.args?.argv?.[0] || '') : msg.__url);
+  logAction(msg, reply, Date.now() - started, ['open', 'go', 'crawl'].includes(msg.cmd) ? String(msg.args?.argv?.[0] || '') : msg.__url);
   if (--inflight === 0) idleTimer = setTimeout(detachAll, IDLE_DETACH_MS);
 }
 
@@ -1795,6 +1795,75 @@ const COMMANDS = {
     const r = await evalIn(tabId, frame, pageText, { ...t, max: a.max });
     if (r.error) throw new Error(r.error);
     return `url: ${r.url}\ntitle: ${r.title}\n\n${r.text}`;
+  },
+
+  // 같은 사이트 안에서 링크를 따라가며 페이지마다 본문을 읽습니다(너비 우선).
+  // crawl <시작 주소> [--depth N] [--limit N] [--max N] [--match 패턴] [--timeout ms]
+  // 로그인한 상태 그대로 읽으므로 공개 크롤러가 못 보는 페이지도 모읍니다. 동작 간격 규칙이 있는 사이트는 페이지 사이에 그 간격을 둡니다.
+  async crawl(a) {
+    const start = normalizeUrl(a.argv?.[0]);
+    if (!/^https?:/i.test(start)) throw new Error('crawl은 http·https 주소만 받습니다.');
+    const depthMax = a.depth ?? 2;
+    const limit = Math.min(a.limit ?? 20, 200);
+    const max = a.max ?? 3000;
+    const budget = a.timeout ?? 120000;
+    let match = null;
+    if (a.match) {
+      const m = /^\/(.+)\/([a-z]*)$/.exec(a.match);
+      match = m ? new RegExp(m[1], m[2]) : { test: (u) => u.includes(a.match) };
+    }
+    const key = (u) => { const x = new URL(u); x.hash = ''; return x.href.replace(/\/$/, ''); };
+    const SKIP_EXT = /\.(pdf|zip|gz|rar|7z|exe|msi|dmg|apk|jpe?g|png|gif|webp|avif|svg|ico|mp[34]|mov|avi|webm|wav|woff2?|ttf|css|js|json|xml|rss|txt)$/i;
+    const tabId = await resolveTab(a).catch(async () => {
+      await COMMANDS.open({ ...a, argv: ['about:blank'] });
+      return resolveTab({ space: a.space, __cmd: 'crawl' });
+    });
+    const t0 = Date.now();
+    const queue = [{ url: start, depth: 0 }];
+    const seen = new Set([key(start)]);
+    const pages = [];
+    const notes = [];
+    let host = null;
+    let waited = 0;
+    while (queue.length && pages.length < limit) {
+      if (Date.now() - t0 > budget) { notes.push(`시간 제한(${budget / 1000}초)에 걸려 멈췄습니다. 남은 링크 ${queue.length}개는 읽지 않았습니다.`); break; }
+      if (spaces.get(a.space)?.userOwned) { notes.push('사용자가 창을 넘겨받아 멈췄습니다.'); break; }
+      const { url, depth } = queue.shift();
+      if (await blockedSite(url)) continue;
+      const w = await pace({ ...a, __tabId: tabId, __url: url });
+      if (w) waited += w.ms;
+      const t = await navigate(async () => { await chrome.tabs.update(tabId, { url }); return tabId; });
+      // 시작 주소가 리다이렉트되면(example.com → www.example.com) 도착한 호스트를 사이트 범위로 씁니다.
+      if (host == null) host = hostOf(t.url);
+      else if (hostOf(t.url) !== host) { notes.push(`${url}는 다른 사이트(${t.url})로 넘어가서 건너뛰었습니다.`); continue; }
+      const c = await challengeNote(tabId);
+      if (c) { notes.push(`${t.url}:${c}`); break; }
+      // 문서를 다 받은 뒤에 본문과 링크를 그리는 사이트(Next.js 등)가 많아, 링크 수와 본문 길이가 멈출 때까지 최대 3초 기다립니다.
+      // 링크 수만 봅니다(본문 길이는 시계·광고처럼 계속 바뀌는 사이트가 있어 기다림이 길어집니다).
+      let prev = -1;
+      for (const until = Date.now() + 3000; Date.now() < until;) {
+        const now = await evalMain(tabId, 'document.links.length').catch(() => 0);
+        if (now === prev && now > 0) break;
+        prev = now;
+        await sleep(100);
+      }
+      const r = await evalIn(tabId, await mainFrame(tabId), pageText, { max }).catch((e) => ({ error: e.message }));
+      pages.push({ url: t.url, title: t.title, depth, ...(r.error ? { error: r.error } : { text: r.text }) });
+      if (depth >= depthMax) continue;
+      const links = await evalMain(tabId, '[...document.querySelectorAll("a[href]:not([download])")].map((l) => l.href)').catch(() => []);
+      for (const l of links) {
+        let u;
+        try { u = new URL(l); } catch { continue; }
+        if (!/^https?:$/.test(u.protocol) || u.hostname !== host || SKIP_EXT.test(u.pathname)) continue;
+        const k = key(u.href);
+        if (seen.has(k) || (match && !match.test(u.href))) continue;
+        seen.add(k);
+        queue.push({ url: u.href.replace(/#.*$/, ''), depth: depth + 1 });
+      }
+    }
+    if (waited) notes.push(`동작 간격 제한으로 ${(waited / 1000).toFixed(1)}초 기다렸습니다.`);
+    const note = notes.length ? notes.join(' ') : undefined;
+    return { count: pages.length, left: queue.length, seconds: +((Date.now() - t0) / 1000).toFixed(1), ...(note && { note }), pages };
   },
 
   // 반복되는 항목(게시물, 검색 결과 등)을 목록으로 뽑습니다. extract <항목 선택자> [이름=하위CSS[@속성]...] [--limit N]

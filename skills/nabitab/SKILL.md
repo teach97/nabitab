@@ -16,7 +16,7 @@ Nabitab drives the user's real Chrome profile, logins included, in a dedicated a
 ## Basic flow
 
 1. Open with `navigate` (CLI `open`). Social feeds fill in after a few seconds, so `wait` for an item selector or text.
-2. To read, prefer `text`, `extract`, and `collect`. Use `screenshot` only when you need to see the page, and pass `target` to capture one element.
+2. To read, prefer `text`, `extract`, and `collect`. To read many pages of one site, use `crawl` (add `match` to stay in one section) instead of navigating page by page. Use `screenshot` only when you need to see the page, and pass `target` to capture one element.
 3. To act, use refs from `snapshot` (`e12`) or selectors (`text=`, `role=button[name="…"]`, `css=`). Refs expire when the page changes, so take a new `snapshot`.
 4. Check the result with `snapshot` or `text` before reporting.
 5. Close CLI workspaces with `release` when done, unless the user wants to see the result.
