@@ -52,7 +52,11 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   text [대상] [--max N]   본문(또는 대상 요소)을 텍스트로 읽기 (제목 #, 목록 -, 링크 [글자](주소), 기본 20000자)
   extract <항목> [이름=하위CSS[@속성]...] [--limit N]   반복 항목을 JSON 목록으로 뽑기 (기본 100개)
   collect <항목> [필드...] [--limit N] [--scrolls N]   아래로 스크롤하며 중복 없이 모으기 (기본 50개, 10회)
-  shot [파일.png] [--restore]   스크린샷 저장 후 경로 출력 (--restore: 최소화된 창을 잠시 복원)
+  shot [대상] [파일.png] [--restore]   스크린샷(대상을 주면 그 요소만) 저장 후 경로 출력 (--restore: 최소화된 창을 잠시 복원)
+  pdf [파일.pdf]          현재 탭을 PDF로 저장 후 경로 출력
+  log start [--console] | log list [error|warning] [--limit N] | log clear | log stop
+                          콘솔·오류 로그 기록·조회 (기본: 브라우저 메시지, --console: console.*·예외까지, 감지 위험 있음)
+  history [--limit N] [--space 이름]   Tabhand가 받은 명령 기록 (기본 최근 30개, 입력한 글자는 길이만 남김)
   eval <자바스크립트>     페이지에서 실행하고 결과 출력
   handoff                 작업 공간의 창을 앞으로 가져와 사용자에게 넘김
   spaces [close <이름>]   작업 공간 목록 (*는 현재 공간) 또는 공간 닫기
@@ -193,15 +197,18 @@ fn serve_client(stream: TcpStream, out: &Mutex<io::Stdout>, pending: &Pending, t
     let reply = if req["token"].as_str() != Some(token) {
         json!({ "ok": false, "error": "인증 토큰이 맞지 않습니다." })
     } else {
+        let started = std::time::Instant::now();
         let id = next_id.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = mpsc::channel();
         pending.lock().unwrap().insert(id, tx);
         write_native(out, &json!({ "id": id, "cmd": req["cmd"], "args": req["args"] }))?;
         let wait = req["args"]["timeout"].as_u64().unwrap_or(30_000) + 5_000;
-        rx.recv_timeout(Duration::from_millis(wait)).unwrap_or_else(|_| {
+        let reply = rx.recv_timeout(Duration::from_millis(wait)).unwrap_or_else(|_| {
             pending.lock().unwrap().remove(&id);
             json!({ "ok": false, "error": "확장 프로그램이 시간 안에 응답하지 않았습니다." })
-        })
+        });
+        record_history(&req, &reply, started.elapsed().as_millis());
+        reply
     };
     let mut stream = stream;
     stream.write_all(format!("{reply}\n").as_bytes())
@@ -223,7 +230,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
                 let n: u64 = it.next().and_then(|v| v.parse().ok()).ok_or(format!("{a} 뒤에 숫자가 필요합니다."))?;
                 opts.insert(a[2..].to_string(), json!(n));
             }
-            "--all" | "--clear" | "--restore" | "--gone" | "--wait" | "--fresh" => {
+            "--all" | "--clear" | "--restore" | "--gone" | "--wait" | "--fresh" | "--console" => {
                 opts.insert(a[2..].to_string(), json!(true));
             }
             _ => pos.push(a),
@@ -242,6 +249,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
             return Ok(());
         }
         "install" => return install(),
+        "history" => return show_history(&opts),
         "profiles" if pos.len() == 1 => return list_profiles(),
         "mcp" => {
             mcp::run(opts.get("space").and_then(|v| v.as_str()).map(str::to_string));
@@ -256,7 +264,21 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
     }
     // profiles name <이름>은 고른 프로필의 확장에 보내는 profile 명령입니다.
     let cmd = if cmd == "profiles" { "profile".to_string() } else { cmd };
-    let shot_path = (cmd == "shot").then(|| pos.get(1).cloned());
+    // shot [대상] [경로]: 첫 인자가 참조·선택자면 대상, 아니면 경로입니다. pdf [경로].
+    let save_path = match cmd.as_str() {
+        "shot" => Some(pos.get(if pos.get(1).is_some_and(|p| is_target(p)) { 2 } else { 1 }).cloned()),
+        "pdf" => Some(pos.get(1).cloned()),
+        _ => None,
+    };
+    if cmd == "shot" && pos.len() > 2 {
+        pos.truncate(2); // 경로는 확장에 보내지 않습니다.
+    }
+    if cmd == "shot" && pos.get(1).is_some_and(|p| !is_target(p)) {
+        pos.truncate(1);
+    }
+    if cmd == "pdf" {
+        pos.truncate(1);
+    }
     if cmd == "upload" && pos.len() > 2 {
         let files = upload_paths(&pos[2..])?;
         pos.truncate(2);
@@ -268,25 +290,103 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
         return Err(reply["error"].as_str().unwrap_or("알 수 없는 오류입니다.").to_string());
     }
     let result = &reply["result"];
-    if let Some(path) = shot_path {
-        let png = base64::engine::general_purpose::STANDARD
-            .decode(result["png"].as_str().unwrap_or_default())
-            .map_err(|e| format!("스크린샷 데이터를 해석할 수 없습니다: {e}"))?;
-        let path = match path {
-            Some(p) => PathBuf::from(p),
-            None => {
-                let dir = state_dir().join("shots");
-                std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-                let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
-                dir.join(format!("{ms}.png"))
-            }
-        };
-        std::fs::write(&path, png).map_err(|e| format!("{}에 저장할 수 없습니다: {e}", path.display()))?;
-        println!("{}", std::path::absolute(&path).unwrap_or(path).display());
+    if let Some(path) = save_path {
+        let (key, dir, ext) = if cmd == "pdf" { ("pdf", "pdf", "pdf") } else { ("png", "shots", "png") };
+        let saved = save_base64(result[key].as_str().unwrap_or_default(), path.map(PathBuf::from), dir, ext)?;
+        println!("{}", saved.display());
     } else if let Some(s) = result.as_str() {
         println!("{s}");
     } else {
         println!("{}", serde_json::to_string_pretty(result).unwrap());
+    }
+    Ok(())
+}
+
+/// 참조(e12)나 선택자(text=·role=·css=)인지 확인합니다. 확장의 isRef·isSelector와 같은 규칙입니다.
+pub fn is_target(s: &str) -> bool {
+    s.strip_prefix('e').is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        || ["text=", "role=", "css="].iter().any(|p| s.starts_with(p))
+}
+
+/// base64 데이터를 파일로 저장하고 절대 경로를 돌려줍니다. 경로를 주지 않으면 ~/.tabhand/<dir>/<밀리초>.<ext>에 저장합니다.
+pub fn save_base64(data: &str, path: Option<PathBuf>, dir: &str, ext: &str) -> Result<PathBuf, String> {
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data).map_err(|e| format!("받은 데이터를 해석할 수 없습니다: {e}"))?;
+    let path = match path {
+        Some(p) => p,
+        None => {
+            let dir = state_dir().join(dir);
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            dir.join(format!("{}.{ext}", now_ms()))
+        }
+    };
+    std::fs::write(&path, bytes).map_err(|e| format!("{}에 저장할 수 없습니다: {e}", path.display()))?;
+    Ok(std::path::absolute(&path).unwrap_or(path))
+}
+
+fn now_ms() -> u128 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis()
+}
+
+// ---------------- 동작 기록 ----------------
+// 호스트가 받은 모든 명령을 ~/.tabhand/history.jsonl에 한 줄씩 남깁니다(5MB가 넘으면 history.old.jsonl로 넘김).
+// 입력·붙여넣기한 글자는 길이만, 긴 인자는 앞부분만 남깁니다.
+
+static HISTORY_LOCK: Mutex<()> = Mutex::new(());
+
+fn record_history(req: &Value, reply: &Value, ms: u128) {
+    let cmd = req["cmd"].as_str().unwrap_or_default();
+    let args = &req["args"];
+    let argv: Vec<String> = args["argv"].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect();
+    let argv: Vec<String> = if cmd == "type" || cmd == "paste" {
+        let has_target = args["has_target"].as_bool() == Some(true) || argv.first().is_some_and(|a| is_target(a));
+        let (target, text) = if has_target && argv.len() > 1 { (argv.first().cloned(), argv[1..].join(" ")) } else { (None, argv.join(" ")) };
+        target.into_iter().chain([format!("<{}자>", text.chars().count())]).collect()
+    } else {
+        argv.into_iter().map(|a| if a.chars().count() > 200 { format!("{}…", a.chars().take(200).collect::<String>()) } else { a }).collect()
+    };
+    let ok = reply["ok"].as_bool() == Some(true);
+    let mut line = json!({ "t": now_ms() as u64, "space": args["space"].as_str().unwrap_or("default"), "cmd": cmd, "argv": argv, "ok": ok, "ms": ms as u64 });
+    if let Some(tab) = args["tab"].as_u64() {
+        line["tab"] = json!(tab);
+    }
+    if !ok {
+        line["error"] = json!(reply["error"].as_str().unwrap_or_default().chars().take(300).collect::<String>());
+    }
+    let _guard = HISTORY_LOCK.lock().unwrap();
+    let path = state_dir().join("history.jsonl");
+    if std::fs::metadata(&path).is_ok_and(|m| m.len() > 5 << 20) {
+        let _ = std::fs::rename(&path, state_dir().join("history.old.jsonl"));
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        let _ = writeln!(f, "{line}");
+    }
+}
+
+fn show_history(opts: &Map<String, Value>) -> Result<(), String> {
+    let limit = opts.get("limit").and_then(Value::as_u64).unwrap_or(30) as usize;
+    let space = opts.get("space").and_then(Value::as_str);
+    let text = std::fs::read_to_string(state_dir().join("history.jsonl")).unwrap_or_default();
+    let rows: Vec<Value> = text
+        .lines()
+        .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+        .filter(|v| space.is_none_or(|s| v["space"].as_str() == Some(s)))
+        .collect();
+    if rows.is_empty() {
+        println!("기록된 명령이 없습니다.");
+        return Ok(());
+    }
+    let now = now_ms() as u64;
+    for v in &rows[rows.len().saturating_sub(limit)..] {
+        let ago = now.saturating_sub(v["t"].as_u64().unwrap_or(now)) / 1000;
+        let ago = match ago {
+            0..=59 => format!("{ago}초 전"),
+            60..=3599 => format!("{}분 전", ago / 60),
+            3600..=86399 => format!("{}시간 전", ago / 3600),
+            _ => format!("{}일 전", ago / 86400),
+        };
+        let argv: Vec<&str> = v["argv"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+        let result = if v["ok"].as_bool() == Some(true) { "성공".to_string() } else { format!("오류: {}", v["error"].as_str().unwrap_or_default()) };
+        println!("{ago:>8} [{}] {} {} → {result} ({}ms)", v["space"].as_str().unwrap_or_default(), v["cmd"].as_str().unwrap_or_default(), argv.join(" "), v["ms"]);
     }
     Ok(())
 }

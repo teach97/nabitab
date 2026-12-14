@@ -4,7 +4,7 @@
 
 에이전트가 사용자의 실제 크롬 프로필(로그인 세션)을 그대로 사용해 웹사이트를 조작하게 합니다. Playwright(빈 프로필)와 ego lite(크롬과 동기화되지 않는 자체 프로필)의 한계를 해결하는 것이 목적입니다.
 
-## 현재 상태 (v0.9.1, 2026-12-14)
+## 현재 상태 (v0.10.0, 2026-12-14)
 
 크롬 확장(MV3)과 Rust 네이티브 호스트·CLI가 동작합니다. 사용 방법과 구조는 `README.md`를 참고하십시오.
 
@@ -123,6 +123,14 @@
 - 리치 편집기 지우기: `type --clear`가 `Control+a` 대신 편집 영역(contenteditable 최상위)의 자식 전체를 DOM 선택으로 고르고(입력란은 `select()`), 50ms 뒤 Backspace를 보냅니다. 가려진 창 경로도 같은 선택 뒤 `execCommand('delete')`. 검증: Lexical 플레이그라운드(883자), ProseMirror, Draft.js, textarea·input에서 창이 보일 때와 최소화했을 때 모두 전부 지워지고 새 내용만 남음.
 - MCP·프로필 스모크 테스트 모두 통과.
 
+### 로그·요소 스크린샷·PDF·동작 기록 (v0.10.0, 2026-12-14)
+
+- `log start [--console]|list [error|warning]|clear|stop`(MCP `logs`): 기본은 `Log.enable`(브라우저 메시지), `--console`은 `Runtime.enable`까지 켜서 `consoleAPICalled`·`exceptionThrown`을 받습니다. 기록 중에는 `detachAll`이 디버거를 떼지 않습니다. 최상위 프레임만.
+- `shot <대상>`(MCP `screenshot`의 `target`): `locate(hit: false)`로 요소를 가운데로 스크롤하고 `Page.captureScreenshot`의 `clip`으로 자릅니다. **`clip`은 CSS 픽셀에 `cssVisualViewport.zoom`(Windows 화면 배율 125%면 1.25)을 곱한 단위**입니다. 처음에는 곱하지 않아 위치가 어긋났습니다.
+- `pdf`(MCP `pdf`): `Page.printToPDF`가 확장 디버거에서도 동작합니다. 저장은 CLI·MCP 서버가 합니다.
+- `history`: 호스트(`serve_client`)가 응답 뒤 `~/.tabhand/history.jsonl`에 한 줄씩 남깁니다. CLI는 파일을 직접 읽어 "n분 전" 형식으로 보여 줍니다.
+- 검증: 404 네트워크 오류 기록, console.log·warn·잡히지 않은 예외 기록(`--console`), 요소 스크린샷(h1, 맨 아래로 스크롤한 버튼, 다른 사이트 iframe 안 입력란)을 이미지로 확인, PDF(`%PDF-`, 171KB), 기록에서 입력 글자가 남지 않음(파일 검색 0건). MCP 스모크(29개 도구)와 프로필 스모크 모두 통과.
+
 ### 검증하지 않은 항목
 
 - Claude Code 새 세션에서 MCP 도구를 실제로 호출하는 것(이 세션에서는 등록 직후라 불러올 수 없었습니다)
@@ -144,7 +152,7 @@
 
 ## 다음 후보 작업
 
-- 콘솔·오류 로그 읽기(`Log` 도메인), 요소 단위 스크린샷, PDF 저장, 동작 기록
+- 없음(새 요청 대기)
 
 ## 주의 사항
 

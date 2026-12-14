@@ -2,7 +2,7 @@
 // 크롬과 Tabhand 확장이 실행 중이어야 합니다. 시험 페이지 서버는 이 스크립트가 띄우고 닫습니다.
 import { spawn, execFileSync } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import fs, { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import fs, { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { startServer } from './server.mjs';
@@ -41,7 +41,7 @@ check('initialize', init.result?.serverInfo?.name === 'tabhand');
 child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
 const list = await rpc('tools/list', {});
-check('tools/list', list.result.tools.length === 27, `${list.result.tools.length}개`);
+check('tools/list', list.result.tools.length === 29, `${list.result.tools.length}개`);
 
 const nav = await tool('navigate', { url, new_tab: true });
 check('navigate', !nav.isError, `${nav.ms}ms`);
@@ -131,6 +131,26 @@ await tool('key', { action: 'down', key: 'Shift' });
 await tool('click', { target: 'css=#agree' });
 await tool('key', { action: 'up', key: 'Shift' });
 check('key down 수정 키 유지', (await page("document.getElementById('mods').textContent")) === 'shift:true');
+
+// ---- 로그·요소 스크린샷·PDF ----
+await tool('logs', { action: 'start' });
+await page("fetch('/nope-404').catch(() => 0)");
+await new Promise((r) => setTimeout(r, 500));
+check('logs 브라우저 메시지', /404/.test(textOf(await tool('logs', { action: 'list', level: 'error' }))));
+await tool('logs', { action: 'stop' });
+await tool('logs', { action: 'start', console: true });
+await page("console.warn('스모크 경고'); 1");
+await new Promise((r) => setTimeout(r, 300));
+check('logs console', /console\.warning: 스모크 경고/.test(textOf(await tool('logs', { action: 'list', level: 'warning' }))));
+await tool('logs', { action: 'stop' });
+const el = await tool('screenshot', { target: 'css=#api' });
+const whole = await tool('screenshot', {});
+const pngSize = (r) => { const b = Buffer.from(r.content[0].data, 'base64'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+check('요소 스크린샷이 전체보다 작음', el.content?.[0]?.type === 'image' && pngSize(el)[0] < pngSize(whole)[0], `${pngSize(el)} / ${pngSize(whole)}`);
+const pdfPath = join(tmpdir(), `tabhand-smoke-${process.pid}.pdf`);
+const pdf = await tool('pdf', { path: pdfPath });
+check('pdf 저장', !pdf.isError && readFileSync(pdfPath).subarray(0, 5).toString() === '%PDF-');
+rmSync(pdfPath, { force: true });
 
 // ---- 2단계: select, 업로드, 호버·더블클릭·끌어놓기, 다운로드 ----
 await tool('select', { target: 'role=combobox[name="과일"]', values: ['체리'] });

@@ -53,6 +53,9 @@ tabhand click 'role=button[name="저장"]'      # 선택자로 클릭(나타날 
 tabhand wait 'text=완료' --timeout 8000
 tabhand dialog accept                        # alert·confirm·prompt 처리
 tabhand shot                   # 스크린샷 경로 출력
+tabhand shot css=main          # 요소 하나만 찍기
+tabhand pdf                    # 현재 탭을 PDF로 저장
+tabhand history                # Tabhand가 받은 명령 기록
 tabhand handoff                # 에이전트 창을 앞으로 가져와 사용자에게 넘김
 ```
 
@@ -124,6 +127,26 @@ tabhand collect "css=main a[href*='/p/']" 주소=@href 설명=img@alt --limit 30
 
 인스타그램과 X의 약관은 허가 없는 자동 수집을 금지합니다. 개인적인 확인 범위에서 쓰십시오.
 
+### 콘솔·오류 로그
+
+```
+tabhand log start                # 브라우저 메시지(네트워크 실패, CSP, 사용 중단 경고 등) 기록 시작
+tabhand log start --console      # console.* 출력과 잡히지 않은 예외까지(Runtime.enable 사용)
+tabhand log list error           # error만(warning은 error·warning), --limit N(기본 50)
+tabhand log clear | log stop
+```
+
+- `--console`은 `Runtime.enable`을 쓰므로 사이트가 자동화를 알아챌 수 있습니다. 사용자의 웹앱을 디버깅할 때만 쓰십시오. 기본 모드는 잡히지 않은 자바스크립트 예외를 받지 않습니다.
+- 최상위 프레임만 기록하며, 탭마다 최근 500개까지 둡니다. 기록하는 동안에는 디버깅 안내 바가 계속 보입니다.
+
+### 스크린샷·PDF·동작 기록
+
+| 명령 | 동작 |
+|---|---|
+| `shot [대상] [파일.png]` | 대상(참조·선택자)을 주면 그 요소를 화면 가운데로 스크롤한 뒤 그 요소만 찍습니다(다른 사이트 iframe 안의 요소 포함). 화면 배율(예: Windows 125%)이 반영된 해상도로 저장합니다. |
+| `pdf [파일.pdf]` | 현재 탭을 배경 포함 PDF로 저장합니다(기본 `~/.tabhand/pdf/`). |
+| `history [--limit N] [--space 이름]` | 호스트가 받은 모든 명령(작업 공간, 명령, 인자, 성공·오류, 걸린 시간)을 `~/.tabhand/history.jsonl`에 남기고 보여 줍니다. `type`·`paste`의 글자는 길이만 남기고, 긴 인자는 앞 200자만 남깁니다. 5MB가 넘으면 `history.old.jsonl`로 넘깁니다. `eval`의 식과 방문한 주소는 그대로 남습니다. |
+
 ### 네트워크 응답 엿보기
 
 화면에 그리기 전에 페이지가 받는 데이터(JSON 등)를 그대로 읽습니다. 무한 스크롤 피드처럼 화면에서 뽑기 어려운 데이터에 씁니다.
@@ -179,7 +202,7 @@ tabhand net stop
 claude mcp add --scope user tabhand -- C:\Users\<사용자>\.tabhand\tabhand.exe mcp
 ```
 
-도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `text`, `extract`, `collect`, `tabs`(back·forward·refresh 포함), `network`, `mouse`, `key`, `handoff`, `reclaim`, `batch` 27개입니다.
+도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `text`, `extract`, `collect`, `tabs`(back·forward·refresh 포함), `network`, `logs`, `pdf`, `mouse`, `key`, `handoff`, `reclaim`, `batch` 29개입니다. `screenshot`은 `target`으로 요소 하나만 찍을 수 있습니다.
 
 MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스 번호>` 작업 공간**을 씁니다. Claude 세션마다 MCP 서버가 따로 실행되므로, 세션 여러 개가 동시에 Tabhand를 써도 창이 나뉩니다. 클라이언트가 연결을 끊으면 그 공간의 창을 닫습니다(사용자에게 넘어간 경우는 제외). MCP 서버가 강제로 종료되어 창이 남으면, 다음에 MCP 서버가 시작될 때 프로세스가 없는 `mcp-<번호>` 공간을 찾아 닫습니다(번호가 다른 프로그램에 다시 쓰인 경우도 포함). 공간을 고정하려면 `tabhand mcp --space <이름>` 또는 `TABHAND_SPACE`를 쓰십시오.
 

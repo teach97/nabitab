@@ -150,7 +150,8 @@ fn tools() -> Value {
         tool("collect", "무한 스크롤 목록을 아래로 내리며 항목을 중복 없이 모읍니다. 새 항목이 두 번 연속 없거나 limit·scrolls에 이르면 멈춥니다. SNS에서는 스크롤 사이에도 동작 간격 제한이 적용됩니다.", json!({
             "items": { "type": "string" }, "fields": { "type": "object", "additionalProperties": { "type": "string" } },
             "limit": { "type": "integer", "description": "기본 50" }, "scrolls": { "type": "integer", "description": "최대 스크롤 횟수. 기본 10" } }), &["items"]),
-        tool("screenshot", "현재 탭의 스크린샷 이미지를 반환합니다.", json!({
+        tool("screenshot", "현재 탭(target을 주면 그 요소만)의 스크린샷 이미지를 반환합니다.", json!({
+            "target": { "type": "string", "description": "찍을 요소: 참조(e12) 또는 선택자(text=…, role=…, css=…)" },
             "restore": { "type": "boolean", "description": "true면 최소화된 창을 잠시 복원해 찍습니다(사용자 화면에 잠시 나타남)." } }), &[]),
         tool("eval", "페이지에서 자바스크립트 식을 실행하고 결과를 반환합니다.", json!({ "expression": { "type": "string" } }), &["expression"]),
         tool("tabs", "탭을 관리합니다. action: list(기본), use, close, back, forward, refresh", json!({
@@ -165,6 +166,11 @@ fn tools() -> Value {
             "button": { "type": "string", "enum": ["left", "right", "middle"] }, "dy": { "type": "number", "description": "wheel 세로량(기본 100)" }, "dx": { "type": "number" } }), &["action", "x", "y"]),
         tool("key", "키를 누른 채로 두거나 뗍니다. 수정 키(Shift 등)를 누르고 있는 동안의 click·press에는 그 키가 함께 실립니다.", json!({
             "action": { "type": "string", "enum": ["down", "up"] }, "key": { "type": "string" } }), &["action", "key"]),
+        tool("logs", "콘솔·오류 로그를 기록하고 읽습니다. start → 동작 → list(level: error|warning). 기본은 브라우저 메시지(네트워크 실패, CSP 등)만 받습니다. console: true면 console.* 출력과 예외까지 받지만 사이트가 자동화를 알아챌 수 있으니 사용자의 웹앱 디버깅에만 쓰십시오. 끝나면 stop하십시오.", json!({
+            "action": { "type": "string", "enum": ["start", "list", "clear", "stop"] },
+            "console": { "type": "boolean" }, "level": { "type": "string", "enum": ["error", "warning"] }, "limit": { "type": "integer" } }), &["action"]),
+        tool("pdf", "현재 탭을 PDF로 저장하고 파일 경로를 반환합니다.", json!({
+            "path": { "type": "string", "description": "저장할 경로. 생략하면 ~/.tabhand/pdf/에 저장" } }), &[]),
         tool("reclaim", "사용자에게 넘어간 작업 공간을 되찾습니다. 사용자가 끝났다고 확인해 준 뒤에만 쓰십시오.", json!({}), &[]),
         tool("handoff", "에이전트 창을 앞으로 가져와 사용자에게 넘깁니다(로그인·확인이 필요할 때).", json!({}), &[]),
         tool("cdp", "원시 CDP 명령을 현재 탭에 보내고 결과를 반환합니다. 브라우저 수준 명령(Browser.*, Target.createTarget 등)은 크롬이 허용하지 않습니다. Runtime.enable은 자동화 감지에 걸릴 수 있으니 피하십시오.", json!({
@@ -251,7 +257,9 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         "text" => ("text", a["target"].as_str().map(str::to_string).into_iter().collect()),
         "extract" | "collect" => (name, [req("items")?].into_iter().chain(
             a["fields"].as_object().into_iter().flatten().map(|(k, v)| format!("{k}={}", v.as_str().unwrap_or("")))).collect()),
-        "screenshot" => ("shot", vec![]),
+        "screenshot" => ("shot", a["target"].as_str().map(str::to_string).into_iter().collect()),
+        "logs" => ("log", [req("action")?].into_iter().chain(a["level"].as_str().map(str::to_string)).collect()),
+        "pdf" => ("pdf", vec![]),
         "eval" => ("eval", vec![req("expression")?]),
         "tabs" => match a["action"].as_str().unwrap_or("list") {
             "list" => ("tabs", vec![]),
@@ -291,7 +299,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
             args[k] = json!(n);
         }
     }
-    for k in ["all", "clear", "restore", "gone", "wait"] {
+    for k in ["all", "clear", "restore", "gone", "wait", "console"] {
         if a[k].as_bool() == Some(true) {
             args[k] = json!(true);
         }
@@ -309,6 +317,10 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         return Err(reply["error"].as_str().unwrap_or("알 수 없는 오류입니다.").to_string());
     }
     let r = &reply["result"];
+    if let Some(pdf) = r["pdf"].as_str() {
+        let path = crate::save_base64(pdf, a["path"].as_str().map(std::path::PathBuf::from), "pdf", "pdf")?;
+        return Ok(vec![text(format!("PDF를 저장했습니다: {}", path.display()))]);
+    }
     Ok(vec![match r["png"].as_str() {
         Some(png) => json!({ "type": "image", "data": png, "mimeType": "image/png" }),
         None => text(r.as_str().map(str::to_string).unwrap_or_else(|| serde_json::to_string_pretty(r).unwrap())),

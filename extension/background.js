@@ -52,7 +52,7 @@ let lastCommandAt = 0;
 // 동작 간격 제한: SNS 계정 보호를 위해, 규칙에 맞는 사이트에서는 쓰기 동작 사이에 무작위 간격을 둡니다.
 // 사람이 낼 수 없는 연타(특히 batch)를 막는 것이 목적입니다. 규칙은 chrome.storage.local의 pace에 저장합니다.
 // 작업 공간을 사용자가 쓰는 동안에도 쓸 수 있는 명령(읽기와 관리)입니다.
-const USER_OK = new Set(['status', 'tabs', 'spaces', 'snap', 'text', 'extract', 'shot', 'downloads', 'net', 'profile', 'pace', 'release', 'reclaim', 'handoff', 'reload']);
+const USER_OK = new Set(['status', 'tabs', 'spaces', 'snap', 'text', 'extract', 'shot', 'downloads', 'net', 'log', 'pdf', 'profile', 'pace', 'release', 'reclaim', 'handoff', 'reload']);
 const PACED = new Set(['click', 'dblclick', 'drag', 'type', 'paste', 'press', 'select', 'upload']);
 const DEFAULT_PACE = { 'instagram.com': [1000, 3000], 'x.com': [1000, 3000], 'facebook.com': [1000, 3000], 'threads.com': [1000, 3000] };
 const paceLast = new Map(); // 규칙(호스트) -> 마지막 쓰기 동작 시각(예약된 시각 포함)
@@ -128,10 +128,15 @@ function dialogText(d) {
   return `${d.type} "${d.message}"${def} — dialog accept [입력값] 또는 dialog dismiss로 처리하십시오.`;
 }
 
+function addLog(log, level, source, text, where) {
+  log.entries.push({ n: ++log.seq, level, source, text: String(text).slice(0, 2000), where });
+  if (log.entries.length > 500) log.entries.shift();
+}
+
 async function detachAll() {
   for (const tabId of [...attached]) {
     if (tabState.get(tabId)?.dialog) continue; // 열린 대화상자를 계속 추적합니다.
-    if (tabState.get(tabId)?.net?.on) continue; // 네트워크 응답을 기록하는 중입니다.
+    if (tabState.get(tabId)?.net?.on || tabState.get(tabId)?.log?.on) continue; // 네트워크 응답·로그를 기록하는 중입니다.
     await chrome.debugger.detach({ tabId }).catch(() => {});
     onDetached(tabId);
   }
@@ -405,7 +410,7 @@ function normalizeUrl(u) {
 function st(tabId) {
   let s = tabState.get(tabId);
   // net: 네트워크 응답 기록, mods·buttons: key down·mouse down으로 누르고 있는 수정 키와 마우스 버튼
-  if (!s) tabState.set(tabId, (s = { sessions: new Map(), dialog: null, refFrames: new Map(), focusFrameKey: null, net: null, mods: 0, buttons: 0 }));
+  if (!s) tabState.set(tabId, (s = { sessions: new Map(), dialog: null, refFrames: new Map(), focusFrameKey: null, net: null, log: null, mods: 0, buttons: 0 }));
   return s;
 }
 
@@ -413,6 +418,8 @@ function onDetached(tabId) {
   attached.delete(tabId);
   const net = tabState.get(tabId)?.net;
   if (net) net.on = false; // 디버거가 떨어지면(사용자가 안내 바에서 취소 등) 기록도 끝납니다.
+  const log = tabState.get(tabId)?.log;
+  if (log) log.on = false;
   tabState.get(tabId)?.sessions.clear();
   for (const k of worlds.keys()) if (k.startsWith(`${tabId}|`)) worlds.delete(k);
 }
@@ -450,6 +457,17 @@ chrome.debugger.onEvent.addListener((src, method, params) => {
     for (const w of dialogWaiters) w(s.dialog);
   } else if (method === 'Page.javascriptDialogClosed') {
     s.dialog = null;
+  } else if (method === 'Log.entryAdded' && s.log?.on) {
+    const e = params.entry;
+    addLog(s.log, e.level, e.source, e.text, e.url ? `${e.url}${e.lineNumber != null ? `:${e.lineNumber + 1}` : ''}` : '');
+  } else if (method === 'Runtime.consoleAPICalled' && s.log?.console) {
+    const level = { warning: 'warning', error: 'error', assert: 'error', debug: 'verbose' }[params.type] || 'info';
+    const text = (params.args || []).map((v) => (v.type === 'string' ? v.value : v.unserializableValue ?? (v.value !== undefined ? JSON.stringify(v.value) : v.description ?? v.type))).join(' ');
+    const fr = params.stackTrace?.callFrames?.[0];
+    addLog(s.log, level, `console.${params.type}`, text, fr ? `${fr.url}:${fr.lineNumber + 1}` : '');
+  } else if (method === 'Runtime.exceptionThrown' && s.log?.console) {
+    const d = params.exceptionDetails;
+    addLog(s.log, 'error', 'exception', d.exception?.description || d.text, d.url ? `${d.url}:${d.lineNumber + 1}` : '');
   } else if (method === 'Network.responseReceived' && s.net?.on) {
     const r = params.response;
     if ((!s.net.filter || r.url.includes(s.net.filter)) && (s.net.all || params.type === 'XHR' || params.type === 'Fetch')) {
@@ -785,7 +803,7 @@ async function pageLocate(L, t) {
     r = r2;
   }
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
-  if (t.hit === false) return { count: 1, x, y, desc, covered: null, problem: null }; // 마우스로 누르지 않는 동작(select·업로드)
+  if (t.hit === false) return { count: 1, x, y, w: r.width, h: r.height, desc, covered: null, problem: null }; // 마우스로 누르지 않는 동작(select·업로드)
   const root = el.getRootNode();
   const hit = (root.elementFromPoint ? root : document).elementFromPoint(x, y);
   const covered = hit && hit !== el && !el.contains(hit) && !hit.contains(el) ? L.describe(hit) : null;
@@ -1094,7 +1112,7 @@ async function locate(tabId, target, o = {}) {
     const now = Date.now();
     if (found && (!found.r.problem || (found.r.covered && now - start > 2000))) {
       const o = await frameOrigin(tabId, frames, found.frame);
-      return { frame: found.frame, x: o.x + found.r.x, y: o.y + found.r.y, desc: found.r.desc, covered: found.r.covered };
+      return { frame: found.frame, x: o.x + found.r.x, y: o.y + found.r.y, w: found.r.w, h: found.r.h, desc: found.r.desc, covered: found.r.covered };
     }
     if (now >= end) {
       throw new Error(found ? `${josa(`${target}(${found.r.desc})`, '이/가')} ${found.r.problem}.` : `"${target}"에 맞는 요소를 ${timeout ?? DEFAULT_TIMEOUT}ms 안에 찾지 못했습니다.`);
@@ -1621,7 +1639,17 @@ const COMMANDS = {
       if (await isHidden(tabId)) throw new Error('에이전트 창이 다른 창에 가려져 있어 스크린샷을 찍을 수 없습니다. handoff로 창을 보이게 하십시오.');
     }
     try {
-      const { data } = await cdp(tabId, 'Page.captureScreenshot', { format: 'png' });
+      // 대상(참조·선택자)을 주면 그 요소만 찍습니다. 화면 가운데로 스크롤한 뒤 요소의 상자를 잘라냅니다.
+      const target = (a.argv || [])[0];
+      let clip;
+      if (target && (isRef(target) || isSelector(target))) {
+        const loc = await locate(tabId, target, { timeout: a.timeout, hit: false });
+        // clip은 CSS 픽셀에 배율(Windows 화면 배율 등, zoom)을 곱한 단위입니다.
+        const { cssVisualViewport: v } = await cdp(tabId, 'Page.getLayoutMetrics');
+        const z = v.zoom || 1;
+        clip = { x: (v.pageX + loc.x - loc.w / 2) * z, y: (v.pageY + loc.y - loc.h / 2) * z, width: Math.max(1, loc.w * z), height: Math.max(1, loc.h * z), scale: 1 };
+      }
+      const { data } = await cdp(tabId, 'Page.captureScreenshot', { format: 'png', ...(clip && { clip, captureBeyondViewport: true }) });
       return { png: data };
     } finally {
       if (reminimize != null) await chrome.windows.update(reminimize, { state: 'minimized' }).catch(() => {});
@@ -1778,6 +1806,47 @@ const COMMANDS = {
       return body.length > max ? `${body.slice(0, max)}\n… (이하 ${body.length - max}자 생략. --max로 늘릴 수 있습니다)` : body;
     }
     throw new Error('net start|list|wait|body|stop 중 하나를 쓰십시오.');
+  },
+
+  // 콘솔·오류 로그: log start [--console] · log list [error|warning] [--limit N] · log clear · log stop
+  // 기본은 브라우저가 남기는 메시지(네트워크 실패, CSP, 사용 중단 경고 등)만 받는 Log 도메인을 씁니다.
+  // --console은 console.* 호출과 잡히지 않은 예외까지 받지만 Runtime.enable을 쓰므로 사이트가 자동화를 알아챌 수 있습니다.
+  async log(a) {
+    const tabId = await resolveTab(a);
+    const s = st(tabId);
+    const [action = 'list', level] = a.argv || [];
+    if (action === 'start') {
+      await send(tabId, undefined, 'Log.enable');
+      if (a.console) await send(tabId, undefined, 'Runtime.enable');
+      s.log = { on: true, console: !!a.console, entries: [], seq: 0 };
+      return `로그 기록을 시작했습니다(${a.console ? '브라우저 메시지와 console·예외. 사이트가 자동화를 알아챌 수 있으니 디버깅에만 쓰십시오' : '브라우저 메시지. console.* 출력까지 보려면 --console'}). 기록하는 동안에는 디버깅 안내 바가 계속 보입니다.`;
+    }
+    if (action === 'stop') {
+      if (s.log?.on) {
+        await send(tabId, undefined, 'Log.disable').catch(() => {});
+        if (s.log.console) await send(tabId, undefined, 'Runtime.disable').catch(() => {});
+      }
+      s.log = null;
+      return '로그 기록을 멈췄습니다.';
+    }
+    if (!s.log) throw new Error('먼저 log start로 기록을 시작하십시오.');
+    if (action === 'clear') {
+      s.log.entries = [];
+      return '기록한 로그를 비웠습니다.';
+    }
+    if (action !== 'list') throw new Error('log start|list|clear|stop 중 하나를 쓰십시오.');
+    const want = { error: ['error'], warning: ['error', 'warning'] }[level];
+    if (level && !want) throw new Error('log list 뒤에는 error 또는 warning만 쓸 수 있습니다.');
+    const list = s.log.entries.filter((e) => !want || want.includes(e.level)).slice(-(a.limit ?? 50));
+    const stopped = s.log.on ? '' : '\n(디버거가 떨어져 기록이 멈췄습니다. log start로 다시 시작하십시오.)';
+    return (list.length ? list.map((e) => `#${e.n} [${e.level}] ${e.source}: ${e.text}${e.where ? ` (${e.where})` : ''}`).join('\n') : '기록된 로그가 없습니다.') + stopped;
+  },
+
+  // 현재 탭을 PDF로 만듭니다(배경 포함). 파일 저장은 CLI·MCP 서버가 합니다.
+  async pdf(a) {
+    const tabId = await resolveTab(a);
+    const { data } = await cdp(tabId, 'Page.printToPDF', { printBackground: true, transferMode: 'ReturnAsBase64' });
+    return { pdf: data };
   },
 
   // 사용자가 쓰던 작업 공간을 에이전트가 되찾습니다. 사용자가 끝났다고 확인한 뒤에만 쓰십시오.
