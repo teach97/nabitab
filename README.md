@@ -3,6 +3,10 @@
 에이전트가 **사용자의 실제 크롬 프로필**로 브라우저를 조작하게 하는 도구입니다.
 별도 브라우저나 별도 프로필을 쓰지 않으므로, 크롬에 로그인된 계정(SNS 등)을 그대로 사용하며 로그인 상태가 항상 실시간으로 일치합니다.
 
+![에이전트 작업 벤치마크](bench/agent/benchmark-agent.png)
+
+Claude 에이전트가 도구 하나로 실제 웹 작업 20개를 3번씩 수행한 결과입니다. 방법과 세부 결과는 [bench/agent/README.md](bench/agent/README.md)에 있습니다.
+
 ## 구조
 
 ```
@@ -198,7 +202,15 @@ tabhand net stop
 
 ## 비교 벤치마크
 
-Playwright CLI, agent-browser, ego lite와 같은 시나리오로 비교한 결과는 [bench/REPORT.md](bench/REPORT.md)에 있습니다. 다시 실행하려면 `node bench/run.mjs [tabhand] [playwright] [agent-browser] [ego]`를 씁니다(`BENCH_DEBUG=1`이면 명령마다 걸린 시간을 출력).
+Playwright CLI, agent-browser, ego lite, Aside와 같은 시나리오로 비교한 결과는 [bench/REPORT.md](bench/REPORT.md)에 있습니다.
+
+![벤치마크 표](bench/benchmark-table.png)
+
+![종합 통과율과 작업 시간](bench/benchmark-chart.png)
+
+![기능 비교](bench/benchmark-features.png)
+
+명령 단위 측정을 다시 실행하려면 `node bench/run.mjs [tabhand] [playwright] [agent-browser] [ego] [aside]`를 씁니다(`BENCH_DEBUG=1`이면 명령마다 걸린 시간을 출력).
 
 ## 에이전트용 스킬
 
