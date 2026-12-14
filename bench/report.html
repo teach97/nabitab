@@ -2,68 +2,86 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <title>Tabhand benchmark</title>
 <style>
-  :root { --bg: #000; --line: #262626; --text: #f2f2f2; --sub: #d6d6d6; --win: #1b3a70; --other: #333; }
+  :root { color-scheme: only light; --ink: #0f172a; --sub: #64748b; --line: #e5e7eb; --card: #fff; --bg: #f3f5f9; --accent: #3b5bfd; --accent2: #7b3ff2; --mebg: #f1f4ff; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; padding: 24px; }
-  #table { width: 1640px; border-collapse: collapse; }
-  #table th, #table td { text-align: left; padding: 22px 22px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  #table thead th { font-size: 23px; font-weight: 600; padding: 26px 22px; border-top: 1px solid var(--line); }
-  #table tbody th { width: 470px; }
-  .name { font-size: 23px; font-weight: 600; }
-  .desc { font-size: 17px; font-style: italic; font-weight: 600; margin-top: 12px; }
-  .v { font-size: 23px; }
-  .s { font-size: 23px; font-style: italic; color: var(--sub); margin-top: 14px; }
-  td.win { background: var(--win); }
-  td.win .v, td.win .s { font-weight: 600; color: #fff; }
-  td.other { background: var(--other); }
-  td.other .v, td.other .s { font-weight: 600; color: #fff; }
-  .note { width: 1640px; color: #8a8a8a; font-size: 15px; line-height: 1.6; margin-top: 14px; }
-  #chart { width: 780px; margin-top: 40px; border: 1px solid #333; border-radius: 16px; padding: 22px 22px 10px; background: #000; }
-  #chart h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; margin-bottom: 6px; }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  svg text { font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; }
-  #features { width: 1480px; margin-top: 40px; background: #ececec; border: 1px solid #ddd; border-radius: 10px; overflow: hidden; color: #111; }
-  #features table { width: 100%; border-collapse: collapse; }
-  #features th, #features td { border-bottom: 1px solid #dcdcdc; text-align: center; padding: 0 10px; height: 71px; }
-  #features thead th { height: 96px; background: #e6e6e6; font-size: 19px; font-weight: 500; }
-  #features thead th small { display: block; font-size: 12px; color: #777; font-weight: 400; margin-top: 4px; }
-  #features th:first-child, #features td:first-child { text-align: left; padding-left: 36px; width: 300px; font-size: 16px; font-weight: 400; }
-  #features thead th:first-child { font-size: 19px; }
-  #features .me { background: #cfdff0; }
-  #features thead .me { font-size: 21px; font-weight: 600; }
-  .ck { font-size: 24px; color: #b5b5b5; }
-  .me .ck { color: #0a6cff; font-weight: 700; }
-  .no { color: #c4c4c4; font-size: 14px; }
-  .unk { color: #a0a0a0; font-size: 15px; }
-  .part { color: #9a9a9a; font-size: 18px; }
-  #features tr:last-child td { border-bottom: 0; }
-  .fnote { width: 1480px; color: #8a8a8a; font-size: 14px; line-height: 1.6; margin-top: 12px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; padding: 32px; }
+  .shot { background: var(--bg); padding: 32px 36px 26px; margin-bottom: 40px; }
+  .eyebrow { font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  h2 { font-size: 30px; margin: 4px 0 4px; letter-spacing: -.01em; }
+  .lead { color: var(--sub); font-size: 15px; margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 6px 22px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .logo { width: 28px; height: 28px; object-fit: contain; border-radius: 6px; display: block; margin: 0 auto 6px; }
+  .caption { color: var(--sub); font-size: 13px; line-height: 1.6; margin-top: 14px; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  th, td { border-bottom: 1px solid var(--line); text-align: center; font-variant-numeric: tabular-nums; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+  thead th { font-size: 15px; font-weight: 700; color: #334155; padding: 16px 8px 12px; }
+  .me { background: var(--mebg); }
+
+  /* Results table */
+  #table { width: 1640px; }
+  #table th.row { text-align: left; width: 400px; padding: 16px 8px; }
+  #table thead th:first-child { text-align: left; vertical-align: bottom; color: var(--sub); }
+  .name { font-size: 17px; font-weight: 700; }
+  .desc { font-size: 13px; color: var(--sub); font-weight: 400; margin-top: 4px; }
+  #table td { padding: 14px 8px; }
+  .v { font-size: 20px; font-weight: 600; color: #334155; }
+  .s { font-size: 13px; color: var(--sub); margin-top: 3px; min-height: 17px; }
+  td.win .v { color: var(--accent); font-weight: 800; }
+  td.win { box-shadow: inset 0 -3px 0 var(--accent); }
+  td.other .v { color: var(--ink); font-weight: 800; }
+  td.other { box-shadow: inset 0 -3px 0 #94a3b8; }
+
+  /* Scatter chart */
+  #chart { width: 980px; }
+  #chart .card { padding: 18px 18px 6px; }
+  svg text { font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; }
+
+  /* Feature table */
+  #features { width: 1520px; }
+  #features td, #features th.row { height: 62px; }
+  #features th.row { text-align: left; width: 420px; font-size: 16px; font-weight: 500; padding-left: 8px; }
+  #features thead small { display: block; font-size: 12px; color: var(--sub); font-weight: 400; margin-top: 2px; }
+  .ck { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 99px; background: #e2e8f0; color: #475569; font-size: 17px; font-weight: 800; }
+  .me .ck { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .no { color: #cbd5e1; font-size: 22px; }
+  .unk { color: #94a3b8; font-size: 16px; font-weight: 600; }
+  .part { color: #b45309; font-size: 18px; font-weight: 700; }
 </style>
 </head>
 <body>
-<!-- 수치는 bench/results/2026-12-14T09-12-23-832Z.json에서 옮겼습니다. -->
-<table id="table">
-  <thead><tr><th>Benchmark</th><th>Tabhand</th><th>Playwright</th><th>agent-browser</th><th>ego lite</th><th>Aside</th></tr></thead>
-  <tbody></tbody>
-</table>
-<div class="note" id="note"></div>
-
-<div id="chart">
-  <h2>Overall pass rate vs. task time</h2>
-  <div class="legend" id="legend"></div>
-  <svg id="plot" width="736" height="470"></svg>
+<!-- 수치는 bench/results/2026-12-14T09-12-23-832Z.json에서 옮겼습니다. 캡처 대상: #table, #chart, #features -->
+<div class="shot" id="table">
+  <div class="eyebrow">Command-level benchmark</div>
+  <h2>Same scenarios, five browser tools</h2>
+  <p class="lead">Single run on 2026-12-14, Windows 11. Ordered by what users complain about most: logins, bot blocks, tokens, flaky actions, then speed.</p>
+  <div class="card"><table><thead><tr><th>Check</th></tr></thead><tbody></tbody></table></div>
+  <div class="caption">Blue underline: Tabhand is best. Gray underline: another tool is best. Flags = failed checks on bot.sannysoft.com. Playwright and agent-browser run headless and were blocked by Reddit.</div>
 </div>
 
-<div id="features"><table>
-  <thead><tr><th>Feature</th><th class="me">Tabhand<small>Chrome extension + local host</small></th><th>ego lite<small>AI browser</small></th><th>Aside<small>AI browser</small></th><th>Playwright CLI<small>Browser CLI</small></th><th>agent-browser<small>Browser CLI</small></th></tr></thead>
-  <tbody></tbody>
-</table></div>
-<div class="fnote">✓ supported · △ possible in a separate mode (Playwright MCP extension mode can attach to your Chrome, but the default CLI run in this comparison launches a fresh browser) · – not supported · ? not confirmed in public docs. Measured rows come from bench/REPORT.md (2026-12-14).</div>
+<div class="shot" id="chart">
+  <div class="eyebrow">Command-level benchmark</div>
+  <h2>Overall pass rate vs. task time</h2>
+  <p class="lead">Up and to the left is better.</p>
+  <div class="card"><svg id="plot" width="908" height="520"></svg></div>
+  <div class="caption">Pass rate counts 16 checks: 3 logins, 5 bot-protected sites, 1 Reddit thread, 7 accuracy checks. Task time is first launch + form fill + infinite-scroll scraping + Reddit read (missing for tools Reddit blocked).</div>
+</div>
+
+<div class="shot" id="features">
+  <div class="eyebrow">Feature comparison</div>
+  <h2>What each tool can do</h2>
+  <p class="lead">From this measurement and each tool's public documentation.</p>
+  <div class="card"><table><thead><tr><th class="row"></th></tr></thead><tbody></tbody></table></div>
+  <div class="caption">✓ supported · △ possible in a separate mode (Playwright MCP extension mode can attach to your Chrome, but the default CLI run in this comparison launches a fresh browser) · – not supported · ? not confirmed in public docs. Measured rows come from bench/REPORT.md (2026-12-14).</div>
+</div>
 
 <script>
+const LOGO = { 'Tabhand': 'logos/tabhand.png', 'Playwright': 'logos/playwright.svg', 'Playwright CLI': 'logos/playwright.svg', 'agent-browser': 'logos/agent-browser.png', 'ego lite': 'logos/ego-lite.svg', 'Aside': 'logos/aside.png' };
+const head = (name, sub) => `<img class="logo" src="${LOGO[name]}" alt="">${name}${sub ? `<small>${sub}</small>` : ''}`;
+
 // 기능 비교: 1 지원, 2 별도 모드로 가능, 0 미지원, null 확인 못 함. 순서: Tabhand, ego lite, Aside, Playwright CLI, agent-browser
 const FEATURES = [
   ['Works with any agent (Claude Code, Codex, …)', [1, 1, 1, 1, 1]],
@@ -78,13 +96,17 @@ const FEATURES = [
   ['Smallest default snapshot (fewer tokens)', [1, 0, 0, 0, 0]],
   ['Built-in scraping (text, lists, infinite scroll)', [1, null, null, 0, 0]],
 ];
+const FTOOLS = [['Tabhand', 'Chrome extension + local host'], ['ego lite', 'AI browser'], ['Aside', 'AI browser'], ['Playwright CLI', 'Browser CLI'], ['agent-browser', 'Browser CLI']];
+document.querySelector('#features thead tr').insertAdjacentHTML('beforeend', FTOOLS.map(([n, s], i) => `<th class="${i === 0 ? 'me' : ''}">${head(n, s)}</th>`).join(''));
 const ftbody = document.querySelector('#features tbody');
 for (const [name, vals] of FEATURES) {
-  ftbody.insertAdjacentHTML('beforeend', '<tr><td>' + name + '</td>' + vals.map((v, i) =>
+  ftbody.insertAdjacentHTML('beforeend', '<tr><th class="row">' + name + '</th>' + vals.map((v, i) =>
     `<td class="${i === 0 ? 'me' : ''}">${v === 1 ? '<span class="ck">✓</span>' : v === 2 ? '<span class="part">△</span>' : v === 0 ? '<span class="no">–</span>' : '<span class="unk">?</span>'}</td>`).join('') + '</tr>');
 }
+
 const TOOLS = ['Tabhand', 'Playwright', 'agent-browser', 'ego lite', 'Aside'];
-// 각 행: [이름, 설명, 칸 5개([주 값, 보조 값]), 강조할 칸 번호, 강조 종류]
+document.querySelector('#table thead tr').insertAdjacentHTML('beforeend', TOOLS.map((t, i) => `<th class="${i === 0 ? 'me' : ''}">${head(t)}</th>`).join(''));
+// 각 행: [이름, 설명, 칸 5개([주 값, 보조 값]), 가장 좋은 칸 번호]
 const ROWS = [
   ['Logged-in accounts', 'Instagram, X, Gmail with your Chrome account', [['3/3', 'live Chrome'], ['0/3', '—'], ['0/3', '—'], ['3/3', 'separate profile'], ['3/3', 'Chrome copy']], 0],
   ['Bot-protected sites passed', '5 sites: Cloudflare, DataDome, PerimeterX, …', [['5/5', '0 flags'], ['3/5', '3 flags'], ['3/5', '4 flags'], ['4/5', '0 flags'], ['4/5', '0 flags']], 0],
@@ -100,46 +122,41 @@ const ROWS = [
 const tbody = document.querySelector('#table tbody');
 for (const [name, desc, cells, best] of ROWS) {
   const tr = document.createElement('tr');
-  tr.innerHTML = `<th><div class="name">${name}</div><div class="desc">${desc}</div></th>` + cells.map(([v, s], i) =>
-    `<td class="${i === best ? (i === 0 ? 'win' : 'other') : ''}"><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></td>`).join('');
+  tr.innerHTML = `<th class="row"><div class="name">${name}</div><div class="desc">${desc}</div></th>` + cells.map(([v, s], i) =>
+    `<td class="${[i === 0 ? 'me' : '', i === best ? (i === 0 ? 'win' : 'other') : ''].join(' ')}"><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></td>`).join('');
   tbody.append(tr);
 }
-document.getElementById('note').textContent = 'Single run on 2026-12-14 (Windows 11). Blue cells: Tabhand is best. Gray cells: another tool is best. Flags = failed checks on bot.sannysoft.com. Playwright and agent-browser run headless and were blocked by Reddit.';
 
-// 산점도: 종합 통과율(로그인 3 + 봇 차단 5 + Reddit 1 + 정확도 7 = 16개) 대 작업 시간(첫 실행 + 폼 + 수집 + Reddit 읽기, 로그 눈금)
+// 산점도: 종합 통과율(로그인 3 + 봇 차단 5 + Reddit 1 + 정확도 7 = 16개) 대 작업 시간(첫 실행 + 폼 + 수집 + Reddit 읽기, 로그 눈금). 점 대신 로고를 놓습니다.
 const PTS = [
-  { t: 'Tabhand', pass: 16, sec: 3.57, color: '#5aa2ff', shape: 'star' },
-  { t: 'Aside', pass: 15, sec: 20.25, color: '#9a9a9a', shape: 'square' },
-  { t: 'ego lite', pass: 14, sec: 10.21, color: '#9a9a9a', shape: 'triangle' },
-  { t: 'Playwright', pass: 10, sec: 9.32, color: '#9a9a9a', shape: 'plus' },
-  { t: 'agent-browser', pass: 8, sec: 4.14, color: '#9a9a9a', shape: 'diamond' },
+  { t: 'Tabhand', pass: 16, sec: 3.57 },
+  { t: 'Aside', pass: 15, sec: 20.25 },
+  { t: 'ego lite', pass: 14, sec: 10.21 },
+  { t: 'Playwright', pass: 10, sec: 9.32 },
+  { t: 'agent-browser', pass: 8, sec: 4.14 },
 ];
-const W = 736, H = 470, L = 70, R = 20, T = 14, B = 64;
+const W = 908, H = 520, L = 76, R = 24, T = 44, B = 66;
 const xs = (sec) => L + (Math.log10(sec) - Math.log10(2)) / (Math.log10(30) - Math.log10(2)) * (W - L - R);
 const ys = (p) => T + (1 - (p - 40) / 60) * (H - T - B);
 const svg = document.getElementById('plot');
 const el = (tag, attrs, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.append(e); return e; };
-el('line', { x1: L, y1: T, x2: L, y2: H - B, stroke: '#ddd' });
-el('line', { x1: L, y1: H - B, x2: W - R, y2: H - B, stroke: '#ddd' });
-for (let p = 40; p <= 100; p += 10) { el('line', { x1: L - 5, y1: ys(p), x2: L, y2: ys(p), stroke: '#ddd' }); el('text', { x: L - 10, y: ys(p) + 4, fill: '#ddd', 'font-size': 12, 'text-anchor': 'end' }, p + '%'); }
-for (const s of [2, 3, 5, 10, 20, 30]) { el('line', { x1: xs(s), y1: H - B, x2: xs(s), y2: H - B + 5, stroke: '#ddd' }); el('text', { x: xs(s), y: H - B + 22, fill: '#ddd', 'font-size': 12, 'text-anchor': 'middle' }, s + 's'); }
-el('text', { x: (L + W - R) / 2, y: H - 14, fill: '#ddd', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600 }, 'Task time (first launch + form + scraping + thread read, log scale)');
-el('text', { x: 18, y: (T + H - B) / 2, fill: '#ddd', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600, transform: `rotate(-90 18 ${(T + H - B) / 2})` }, 'Overall pass rate (16 checks)');
-const mark = (shape, x, y, c, size = 8) => {
-  if (shape === 'star') { const pts = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? size * 0.45 : size * 1.25, a = Math.PI / 5 * i - Math.PI / 2; pts.push(`${x + r * Math.cos(a)},${y + r * Math.sin(a)}`); } return el('polygon', { points: pts.join(' '), fill: c }); }
-  if (shape === 'square') return el('rect', { x: x - 6, y: y - 6, width: 12, height: 12, fill: c });
-  if (shape === 'triangle') return el('polygon', { points: `${x},${y - 7} ${x + 7},${y + 6} ${x - 7},${y + 6}`, fill: c });
-  if (shape === 'diamond') return el('polygon', { points: `${x},${y - 8} ${x + 8},${y} ${x},${y + 8} ${x - 8},${y}`, fill: c });
-  return el('path', { d: `M${x - 7} ${y}H${x + 7}M${x} ${y - 7}V${y + 7}`, stroke: c, 'stroke-width': 4 });
-};
-const legend = document.getElementById('legend');
+svg.innerHTML = '<defs><linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b5bfd"/><stop offset="1" stop-color="#7b3ff2"/></linearGradient></defs>';
+el('rect', { x: L, y: T - 24, width: (xs(6) - L), height: ys(87.5) - T + 24, fill: '#f1f4ff', rx: 8 }); // 빠르고 잘 되는 구역
+el('text', { x: L + 12, y: ys(87.5) - 10, fill: '#3b5bfd', 'font-size': 13, 'font-weight': 700 }, 'Fast and reliable');
+for (let p = 40; p <= 100; p += 10) { el('line', { x1: L, y1: ys(p), x2: W - R, y2: ys(p), stroke: '#eef1f6' }); el('text', { x: L - 12, y: ys(p) + 4, fill: '#64748b', 'font-size': 13, 'text-anchor': 'end' }, p + '%'); }
+for (const s of [2, 3, 5, 10, 20, 30]) { el('line', { x1: xs(s), y1: T, x2: xs(s), y2: H - B, stroke: '#eef1f6' }); el('text', { x: xs(s), y: H - B + 22, fill: '#64748b', 'font-size': 13, 'text-anchor': 'middle' }, s + ' s'); }
+el('line', { x1: L, y1: H - B, x2: W - R, y2: H - B, stroke: '#cbd5e1' });
+el('line', { x1: L, y1: T, x2: L, y2: H - B, stroke: '#cbd5e1' });
+el('text', { x: (L + W - R) / 2, y: H - 16, fill: '#334155', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600 }, 'Task time (log scale)');
+el('text', { x: 20, y: (T + H - B) / 2, fill: '#334155', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600, transform: `rotate(-90 20 ${(T + H - B) / 2})` }, 'Overall pass rate (16 checks)');
 for (const p of PTS) {
-  const x = xs(p.sec), y = ys(p.pass / 16 * 100);
-  mark(p.shape, x, y, p.color, p.t === 'Tabhand' ? 10 : 8);
-  const right = x > W - 220; // 오른쪽 끝 점은 라벨을 왼쪽에 둡니다.
-  el('text', { x: right ? x - 12 : x + 12, y: y + 4, 'text-anchor': right ? 'end' : 'start', fill: p.t === 'Tabhand' ? '#5aa2ff' : '#bbb', 'font-size': 13, 'font-weight': p.t === 'Tabhand' ? 700 : 400 }, `${p.t} ${Math.round(p.pass / 16 * 1000) / 10}% · ${p.sec.toFixed(1)}s`);
-  const icon = { star: '★', square: '■', triangle: '▲', plus: '✚', diamond: '◆' }[p.shape];
-  legend.insertAdjacentHTML('beforeend', `<span><b style="color:${p.color}">${icon}</b>${p.t}</span>`);
+  const x = xs(p.sec), y = ys(p.pass / 16 * 100), me = p.t === 'Tabhand', r = me ? 26 : 20;
+  el('circle', { cx: x, cy: y, r: r + 4, fill: '#fff', stroke: me ? 'url(#acc)' : '#cbd5e1', 'stroke-width': me ? 4 : 2 });
+  el('image', { href: LOGO[p.t], x: x - r * 0.72, y: y - r * 0.72, width: r * 1.44, height: r * 1.44 });
+  const right = x > W - 260; // 오른쪽 끝 점은 라벨을 왼쪽에 둡니다.
+  const tx = right ? x - r - 14 : x + r + 14;
+  el('text', { x: tx, y: y - 2, 'text-anchor': right ? 'end' : 'start', fill: me ? '#3b5bfd' : '#0f172a', 'font-size': me ? 17 : 15, 'font-weight': me ? 800 : 700 }, p.t);
+  el('text', { x: tx, y: y + 17, 'text-anchor': right ? 'end' : 'start', fill: '#64748b', 'font-size': 13 }, `${Math.round(p.pass / 16 * 1000) / 10}% · ${p.sec.toFixed(1)} s`);
 }
 </script>
 </body>
