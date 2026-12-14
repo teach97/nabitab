@@ -71,7 +71,8 @@ tabhand handoff                # 에이전트 창을 앞으로 가져와 사용�
 
 - 최상위 문서에서 먼저 찾고, 없으면 iframe에서 찾습니다. 여러 개가 맞으면 후보를 보여 주고 실패합니다. 여러 iframe에 걸쳐 겹치면 `snap`의 참조를 쓰십시오.
 - `click`·`type`은 대상이 나타나고, 보이고, 활성 상태이고, 움직임이 멈출 때까지 기다립니다(기본 5초, `--timeout`). 다른 요소에 가려져 있으면 최대 2초 기다린 뒤 경고와 함께 클릭합니다.
-- `wait`는 시간(ms), 텍스트, 선택자, `url=주소 일부`를 기다리며 `--gone`이면 사라질 때까지 기다립니다.
+- `wait`는 시간(ms), 텍스트, 선택자, `url=주소 일부`, `js=식`(페이지에서 참이 될 때까지, Promise 가능)을 기다리며 `--gone`이면 반대가 될 때까지 기다립니다. 예: `wait 'js=window.app?.ready === true'`
+- `back`·`forward`·`refresh`는 이동이 끝날 때까지 기다린 뒤 현재 페이지를 출력합니다.
 
 ### Shadow DOM과 iframe
 
@@ -96,6 +97,8 @@ alert·confirm·prompt가 열리면 그 순간 실행 중이던 명령이 `대�
 | `drag <끌 대상> <놓을 대상>` | HTML5 끌어놓기(`draggable`)는 크롬이 가로챈 끌기 데이터를 놓을 위치에 전달하고, 포인터 이벤트로 만든 끌기는 마우스 이동으로 처리합니다. |
 | `select <대상> <값...>` | `<select>`에서 값, 보이는 이름, `#순번`(0부터)으로 고릅니다. multiple이면 여러 개를 줍니다. 사용자 정의 드롭다운은 `click`으로 다룹니다. |
 | `upload <대상> <파일...>` | 파일 입력에는(숨겨져 있어도) 바로 넣고, 파일 선택 창을 여는 버튼이면 창을 가로채 넣습니다. 경로는 CLI가 절대 경로로 바꾸고 파일이 있는지 확인합니다. |
+| `mouse move\|down\|up x,y [--button left\|right\|middle]` · `mouse wheel x,y [세로] [가로]` | 마우스를 단계별로 다룹니다(누른 채 끌기, 오른쪽 버튼, 특정 위치 휠). 누른 버튼은 `up` 전까지 이동에 함께 실립니다. 창이 가려져 있으면 크롬이 입력을 버리므로 오류로 알립니다. |
+| `key down\|up <키>` | 키를 누른 채로 두거나 뗍니다. 수정 키(Shift, Control, Alt, Meta)를 누르고 있는 동안의 `click`·`press`·`mouse`에는 그 키가 함께 실립니다(예: Shift+클릭으로 범위 선택). |
 | `downloads [--wait]` | 에이전트 탭에서 받은 파일과 저장 경로를 보여 줍니다. `--wait`는 시작을 최대 3초, 완료를 최대 30초 기다립니다. |
 
 에이전트 탭의 다운로드는 사용자 파일과 섞이지 않게 **크롬 기본 다운로드 폴더 안의 `tabhand` 폴더**에 저장합니다. 크롬이 확장에 기본 다운로드 폴더 밖의 경로 지정을 허용하지 않기 때문입니다(`Page.setDownloadBehavior`는 브라우저 수준 명령이라 확장에서 거부됩니다). 다운로드 표시줄에는 크롬이 평소처럼 표시합니다.
@@ -121,6 +124,23 @@ tabhand collect "css=main a[href*='/p/']" 주소=@href 설명=img@alt --limit 30
 
 인스타그램과 X의 약관은 허가 없는 자동 수집을 금지합니다. 개인적인 확인 범위에서 쓰십시오.
 
+### 네트워크 응답 엿보기
+
+화면에 그리기 전에 페이지가 받는 데이터(JSON 등)를 그대로 읽습니다. 무한 스크롤 피드처럼 화면에서 뽑기 어려운 데이터에 씁니다.
+
+```
+tabhand net start /api/          # 주소에 /api/가 들어간 XHR·fetch 응답 기록 시작(--all: 문서·이미지 등 모두)
+tabhand click e5                 # 데이터를 부르는 동작
+tabhand net wait /api/items      # 직전 wait 뒤에 들어온 응답 중 주소가 맞는 첫 응답을 기다림
+tabhand net list                 # 기록된 응답 목록(최근 50개)
+tabhand net body 3 --max 50000   # #3 응답 본문(기본 20000자)
+tabhand net stop
+```
+
+- 탭마다 최근 500개까지 기록합니다. 기록하는 동안에는 디버거를 떼지 않으므로 디버깅 안내 바가 계속 보입니다. 끝나면 `net stop`하십시오.
+- 사용자가 안내 바에서 디버깅을 취소하는 등으로 디버거가 떨어지면 기록이 멈추고, 결과에 그 사실을 표시합니다.
+- 바이너리 응답(이미지 등)은 본문 대신 형식과 크기만 알려 줍니다.
+
 ### 붙여넣기
 
 `paste [대상] <텍스트> [--html <HTML>]`(MCP: `paste`)는 포커스된 요소에 붙여넣기 이벤트를 보냅니다. 게시물·댓글 작성란 같은 리치 편집기(Draft.js, Lexical, ProseMirror 등)는 이 이벤트를 직접 처리하므로 서식(`--html`)과 편집기 고유 동작이 살아납니다. 이벤트를 처리하지 않는 일반 입력란에는 일반 입력으로 넣습니다. **사용자 클립보드는 읽지도 쓰지도 않습니다.** 붙여넣기 이벤트는 `isTrusted: false`이므로 이를 검사하는 편집기에서는 `type`을 쓰십시오.
@@ -140,13 +160,15 @@ tabhand collect "css=main a[href*='/p/']" 주소=@href 설명=img@alt --limit 30
 |---|---|
 | `--space <이름>` | 작업 공간을 고릅니다. 공간마다 전용 창이 하나씩 있어 에이전트 여러 개가 서로의 탭을 건드리지 않고 동시에 일합니다. 생략하면 환경 변수 `TABHAND_SPACE`, 그것도 없으면 `default`를 씁니다. 이름은 영문·숫자·`_.-` 40자까지입니다. |
 | `spaces [close <이름>]` | 작업 공간 목록(`*`는 현재 공간), 또는 공간의 창(팝업 포함)을 닫습니다. |
-| `release` | 현재 공간의 창을 닫습니다. `handoff`로 사용자에게 넘긴 공간은 닫지 않습니다. |
+| `release` | 현재 공간의 창을 닫습니다. 사용자에게 넘어간 공간은 닫지 않습니다. |
+| `reclaim` | 사용자에게 넘어간 공간을 되찾습니다. 사용자가 끝났다고 확인해 준 뒤에만 쓰십시오. |
 | `cdp <도메인.명령> [JSON]` | 원시 CDP 명령을 현재 탭에 보내고 결과를 그대로 출력합니다. 예: `cdp DOM.getDocument '{"depth":0}'` |
 
 - 탭, 팝업, 새 탭 안내, 다운로드 목록은 모두 공간별로 나뉩니다. 다른 공간의 탭 번호를 주면 오류가 납니다.
 - 공간 창은 다른 공간 창과 정확히 겹치지 않도록 40px씩 비켜 엽니다. 겹쳐 가려진 창은 DOM 대체 경로로 동작합니다.
 - 공간 창의 탭은 `Tabhand · <공간 이름>` 탭 그룹으로 묶여 있어 어느 창이 에이전트 창인지 알아볼 수 있습니다.
 - 확장을 다시 불러와도(`reload`) 모든 공간의 창을 이어받습니다. 크롬을 다시 시작해 세션 복원으로 창이 되살아나면, 창 번호가 바뀌어도 탭 그룹 이름으로 찾아 그 공간으로 이어받습니다(`reload --fresh`로 같은 상태를 만들어 확인할 수 있습니다). 사용자가 공간 창을 닫으면 다음 명령에서 새 창을 엽니다.
+- **사용자 개입 감지**: 에이전트 창은 포커스 없이 만들고 조작하므로, 에이전트 창에 포커스가 오면 사용자가 직접 연 것으로 봅니다. 그 공간은 사용자에게 넘어가고, 조작 명령은 이유와 함께 거부됩니다. 읽기 명령(`snap`, `text`, `extract`, `shot`, `tabs`, `net` 등)은 그대로 쓸 수 있습니다. `handoff`로 넘긴 공간도 같습니다. 사용자가 끝났다고 하면 `reclaim`으로 되찾습니다. 방금 만든 창(팝업)과 Tabhand가 창 상태를 바꾼 직후의 포커스는 사용자 개입으로 보지 않습니다.
 - `cdp`의 브라우저 수준 명령(`Browser.*` 등)은 크롬이 확장에 허용하지 않습니다. `Runtime.enable`은 자동화 감지에 걸릴 수 있으니 피하십시오.
 
 ## MCP
@@ -157,7 +179,7 @@ tabhand collect "css=main a[href*='/p/']" 주소=@href 설명=img@alt --limit 30
 claude mcp add --scope user tabhand -- C:\Users\<사용자>\.tabhand\tabhand.exe mcp
 ```
 
-도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `text`, `extract`, `collect`, `tabs`, `handoff`, `batch` 23개입니다.
+도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `text`, `extract`, `collect`, `tabs`(back·forward·refresh 포함), `network`, `mouse`, `key`, `handoff`, `reclaim`, `batch` 27개입니다.
 
 MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스 번호>` 작업 공간**을 씁니다. Claude 세션마다 MCP 서버가 따로 실행되므로, 세션 여러 개가 동시에 Tabhand를 써도 창이 나뉩니다. 클라이언트가 연결을 끊으면 그 공간의 창을 닫습니다(`handoff`로 사용자에게 넘긴 경우는 제외). 공간을 고정하려면 `tabhand mcp --space <이름>` 또는 `TABHAND_SPACE`를 쓰십시오.
 

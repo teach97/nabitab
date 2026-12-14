@@ -13,7 +13,8 @@ snapshot으로 요소 참조(e12)를 얻은 뒤 click·type에 사용하십시�
 click·type은 대상이 나타나고 조작 가능해질 때까지 기다립니다. alert·confirm·prompt가 열리면 결과에 표시되며 dialog로 처리해야 다음 동작이 됩니다. \
 여러 동작은 batch로 묶으면 왕복이 줄어듭니다. \
 이 서버는 전용 작업 공간(창)을 쓰므로 다른 에이전트의 탭과 섞이지 않습니다. 서버가 끝나면 그 창을 닫습니다(handoff로 사용자에게 넘긴 경우는 제외). \
-다른 도구로 안 되는 일은 cdp로 원시 CDP 명령을 보낼 수 있습니다.";
+다른 도구로 안 되는 일은 cdp로 원시 CDP 명령을 보낼 수 있습니다. \
+사용자가 에이전트 창을 직접 조작하거나 handoff하면 작업 공간이 사용자에게 넘어가 조작 도구가 거부됩니다. 사용자가 끝났다고 확인해 준 뒤에만 reclaim으로 되찾으십시오.";
 
 pub fn run(space: Option<String>) {
     let space = space
@@ -53,7 +54,7 @@ fn tools() -> Value {
     let tab = json!({ "type": "integer", "description": "탭 번호. 생략하면 에이전트 창의 활성 탭" });
     let tool = |name: &str, desc: &str, props: Value, required: &[&str]| {
         let mut props = props;
-        if name != "handoff" && name != "batch" {
+        if !["handoff", "batch", "reclaim"].contains(&name) {
             props["tab"] = tab.clone();
         }
         json!({ "name": name, "description": desc, "inputSchema": { "type": "object", "properties": props, "required": required } })
@@ -85,6 +86,7 @@ fn tools() -> Value {
         tool("scroll", "스크롤합니다.", json!({ "amount": { "type": "string", "description": "up, down 또는 픽셀 수. 기본값 down" } }), &[]),
         tool("wait", "ms가 지나거나, text·selector·url(주소 일부)이 나타날(gone이면 사라질) 때까지 기다립니다. 하나만 주십시오.", json!({
             "ms": { "type": "integer" }, "text": { "type": "string" }, "selector": { "type": "string" }, "url": { "type": "string" },
+            "js": { "type": "string", "description": "페이지에서 참이 될 때까지 기다릴 자바스크립트 식(Promise 가능)" },
             "gone": { "type": "boolean" }, "timeout": { "type": "integer", "description": "기본 10000" } }), &[]),
         tool("dialog", "열린 alert·confirm·prompt를 처리합니다.", json!({
             "action": { "type": "string", "enum": ["accept", "dismiss"] }, "text": { "type": "string", "description": "prompt에 넣을 값" } }), &["action"]),
@@ -100,8 +102,19 @@ fn tools() -> Value {
         tool("screenshot", "현재 탭의 스크린샷 이미지를 반환합니다.", json!({
             "restore": { "type": "boolean", "description": "true면 최소화된 창을 잠시 복원해 찍습니다(사용자 화면에 잠시 나타남)." } }), &[]),
         tool("eval", "페이지에서 자바스크립트 식을 실행하고 결과를 반환합니다.", json!({ "expression": { "type": "string" } }), &["expression"]),
-        tool("tabs", "탭을 관리합니다. action: list(기본), use, close, back", json!({
-            "action": { "type": "string", "enum": ["list", "use", "close", "back"] } }), &[]),
+        tool("tabs", "탭을 관리합니다. action: list(기본), use, close, back, forward, refresh", json!({
+            "action": { "type": "string", "enum": ["list", "use", "close", "back", "forward", "refresh"] } }), &[]),
+        tool("network", "네트워크 응답을 기록하고 읽습니다. start(filter: 주소 일부, all: 모든 종류) → 동작 → wait(filter) 또는 list → body(index). 화면에 그리기 전의 데이터(JSON 등)를 그대로 얻을 수 있습니다. 기록 중에는 디버깅 안내 바가 계속 보이므로 끝나면 stop하십시오.", json!({
+            "action": { "type": "string", "enum": ["start", "list", "wait", "body", "stop"] },
+            "filter": { "type": "string", "description": "주소에 들어갈 문자열" }, "index": { "type": "integer", "description": "body에 쓸 응답 번호(#N)" },
+            "all": { "type": "boolean", "description": "start에서 XHR·fetch 말고 모든 종류도 기록" },
+            "timeout": { "type": "integer" }, "max": { "type": "integer", "description": "body 최대 글자 수. 기본 20000" } }), &["action"]),
+        tool("mouse", "마우스를 단계별로 조작합니다(누른 채 끌기, 오른쪽 버튼, 특정 위치 휠 등). 좌표는 화면 기준 CSS 픽셀입니다.", json!({
+            "action": { "type": "string", "enum": ["move", "down", "up", "wheel"] }, "x": { "type": "number" }, "y": { "type": "number" },
+            "button": { "type": "string", "enum": ["left", "right", "middle"] }, "dy": { "type": "number", "description": "wheel 세로량(기본 100)" }, "dx": { "type": "number" } }), &["action", "x", "y"]),
+        tool("key", "키를 누른 채로 두거나 뗍니다. 수정 키(Shift 등)를 누르고 있는 동안의 click·press에는 그 키가 함께 실립니다.", json!({
+            "action": { "type": "string", "enum": ["down", "up"] }, "key": { "type": "string" } }), &["action", "key"]),
+        tool("reclaim", "사용자에게 넘어간 작업 공간을 되찾습니다. 사용자가 끝났다고 확인해 준 뒤에만 쓰십시오.", json!({}), &[]),
         tool("handoff", "에이전트 창을 앞으로 가져와 사용자에게 넘깁니다(로그인·확인이 필요할 때).", json!({}), &[]),
         tool("cdp", "원시 CDP 명령을 현재 탭에 보내고 결과를 반환합니다. 브라우저 수준 명령(Browser.*, Target.createTarget 등)은 크롬이 허용하지 않습니다. Runtime.enable은 자동화 감지에 걸릴 수 있으니 피하십시오.", json!({
             "method": { "type": "string", "description": "예: Page.getLayoutMetrics" }, "params": { "type": "object" } }), &["method"]),
@@ -178,6 +191,8 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
             if ["text=", "role=", "css="].iter().any(|p| sel.starts_with(p)) { sel.to_string() } else { format!("css={sel}") }
         } else if let Some(url) = a["url"].as_str() {
             format!("url={url}")
+        } else if let Some(js) = a["js"].as_str() {
+            format!("js={js}")
         } else {
             req("text").map_err(|_| "ms, text, selector, url 중 하나가 필요합니다.".to_string())?
         }]),
@@ -192,9 +207,30 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
             "use" => ("use", vec![a["tab"].as_u64().ok_or("use에는 tab 값이 필요합니다.")?.to_string()]),
             "close" => ("close", vec![]),
             "back" => ("back", vec![]),
+            "forward" => ("forward", vec![]),
+            "refresh" => ("refresh", vec![]),
             other => return Err(format!("알 수 없는 action입니다: {other}")),
         },
         "handoff" => ("handoff", vec![]),
+        "reclaim" => ("reclaim", vec![]),
+        "network" => {
+            let action = req("action")?;
+            let extra = match action.as_str() {
+                "body" => Some(a["index"].as_u64().ok_or("body에는 index가 필요합니다.")?.to_string()),
+                _ => a["filter"].as_str().map(str::to_string),
+            };
+            ("net", [action].into_iter().chain(extra).collect())
+        }
+        "mouse" => {
+            let at = format!("{},{}", a["x"].as_f64().ok_or("x가 필요합니다.")?, a["y"].as_f64().ok_or("y가 필요합니다.")?);
+            let mut v = vec![req("action")?, at];
+            if a["action"].as_str() == Some("wheel") {
+                v.push(a["dy"].as_f64().unwrap_or(100.0).to_string());
+                v.push(a["dx"].as_f64().unwrap_or(0.0).to_string());
+            }
+            ("mouse", v)
+        }
+        "key" => ("key", vec![req("action")?, req("key")?]),
         "cdp" => ("cdp", [req("method")?].into_iter().chain(a["params"].is_object().then(|| a["params"].to_string())).collect()),
         _ => return Err(format!("알 수 없는 도구입니다: {name}")),
     };
@@ -212,8 +248,10 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
     if (name == "type" || name == "paste") && a["ref"].is_string() {
         args["has_target"] = json!(true);
     }
-    if let Some(h) = a["html"].as_str() {
-        args["html"] = json!(h);
+    for k in ["html", "button"] {
+        if let Some(v) = a[k].as_str() {
+            args[k] = json!(v);
+        }
     }
     let reply = crate::request(cmd, args)?;
     if reply["ok"].as_bool() != Some(true) {

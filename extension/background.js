@@ -51,6 +51,8 @@ let lastCommandAt = 0;
 
 // 동작 간격 제한: SNS 계정 보호를 위해, 규칙에 맞는 사이트에서는 쓰기 동작 사이에 무작위 간격을 둡니다.
 // 사람이 낼 수 없는 연타(특히 batch)를 막는 것이 목적입니다. 규칙은 chrome.storage.local의 pace에 저장합니다.
+// 작업 공간을 사용자가 쓰는 동안에도 쓸 수 있는 명령(읽기와 관리)입니다.
+const USER_OK = new Set(['status', 'tabs', 'spaces', 'snap', 'text', 'extract', 'shot', 'downloads', 'net', 'profile', 'pace', 'release', 'reclaim', 'handoff', 'reload']);
 const PACED = new Set(['click', 'dblclick', 'drag', 'type', 'paste', 'press', 'select', 'upload']);
 const DEFAULT_PACE = { 'instagram.com': [1000, 3000], 'x.com': [1000, 3000], 'facebook.com': [1000, 3000], 'threads.com': [1000, 3000] };
 const paceLast = new Map(); // 규칙(호스트) -> 마지막 쓰기 동작 시각(예약된 시각 포함)
@@ -91,8 +93,14 @@ async function onMessage(msg) {
     const space = msg.args?.space || DEFAULT_SPACE;
     if (!SPACE_NAME.test(space)) throw new Error(`작업 공간 이름은 영문·숫자·_.-로 40자까지 쓸 수 있습니다: ${space}`);
     await ready;
+    const owned = spaces.get(space)?.userOwned;
+    if (owned && !USER_OK.has(msg.cmd)) {
+      const why = owned === 'user' ? '사용자가 창을 직접 조작하기 시작했습니다' : 'handoff로 사용자에게 넘겼습니다';
+      throw new Error(`${space} 작업 공간은 사용자가 쓰는 중입니다(${why}). 사용자가 끝났다고 하면 reclaim으로 되찾은 뒤 계속하십시오. 읽기 명령(snap, text, extract, shot, tabs)은 쓸 수 있습니다.`);
+    }
     const args = { ...(msg.args || {}), space, __cmd: msg.cmd };
-    const waited = PACED.has(msg.cmd) ? await pace(args) : null;
+    const paced = PACED.has(msg.cmd) || ((msg.cmd === 'mouse' || msg.cmd === 'key') && args.argv?.[0] === 'down');
+    const waited = paced ? await pace(args) : null;
     let result = await raceDialog(fn(args), msg.cmd);
     if (waited && typeof result === 'string') result += ` (동작 간격 제한: ${waited.rule}에서 ${(waited.ms / 1000).toFixed(1)}초 기다렸습니다)`;
     const notes = spaces.get(space)?.notes.splice(0) || [];
@@ -123,6 +131,7 @@ function dialogText(d) {
 async function detachAll() {
   for (const tabId of [...attached]) {
     if (tabState.get(tabId)?.dialog) continue; // 열린 대화상자를 계속 추적합니다.
+    if (tabState.get(tabId)?.net?.on) continue; // 네트워크 응답을 기록하는 중입니다.
     await chrome.debugger.detach({ tabId }).catch(() => {});
     onDetached(tabId);
   }
@@ -157,7 +166,24 @@ chrome.windows.onFocusChanged.addListener((id) => {
   if (id !== NONE && prev?.id === NONE && now - prev.t < 300) focusHistory.pop();
   focusHistory.push({ id, t: now });
   if (focusHistory.length > 5) focusHistory.shift();
+  noticeUserFocus(id, now);
 });
+
+// 사용자 개입 감지: 에이전트 창은 포커스 없이 만들고 조작하므로, 에이전트 창에 포커스가 오면 사용자가 직접 연 것입니다.
+// 그 작업 공간은 사용자에게 넘어가고, 에이전트는 reclaim으로 되찾기 전까지 조작 명령을 쓸 수 없습니다.
+// 방금 만든 창(팝업은 생성 직후 포커스를 받음)과 Tabhand가 창 상태를 바꾼 직후는 사용자 개입으로 보지 않습니다.
+const winCreatedAt = new Map();
+let ownFocusUntil = 0;
+chrome.windows.onCreated.addListener((w) => winCreatedAt.set(w.id, Date.now()));
+async function noticeUserFocus(id, now) {
+  if (id === NONE || now < ownFocusUntil || now - (winCreatedAt.get(id) ?? 0) < 2000) return;
+  await ready;
+  const name = spaceOfWindow(id);
+  const s = name && spaces.get(name);
+  if (!s || s.userOwned) return;
+  s.userOwned = 'user';
+  await saveSpaces();
+}
 
 // ---- 작업 공간 ----
 // 작업 공간마다 에이전트 전용 창이 하나씩 있습니다. 에이전트 여러 개가 서로의 탭을 건드리지 않고 동시에 일할 수 있습니다.
@@ -208,7 +234,7 @@ const ready = (async () => {
   const carried = local.reloadSpaces || (local.reloadWinId != null ? { [DEFAULT_SPACE]: { winId: local.reloadWinId } } : {});
   for (const [name, v] of Object.entries({ ...carried, ...saved })) {
     if (!(await chrome.windows.get(v.winId).catch(() => null))) continue;
-    spaces.set(name, { winId: v.winId, currentTab: v.currentTab ?? null, popupWins: v.popupWins || [], notes: [], userOwned: !!v.userOwned });
+    spaces.set(name, { winId: v.winId, currentTab: v.currentTab ?? null, popupWins: v.popupWins || [], notes: [], userOwned: v.userOwned || false });
     // 확장을 다시 불러오면 확장이 건 음소거가 풀리므로 다시 겁니다.
     if (carried[name]) {
       for (const t of await chrome.tabs.query({ windowId: v.winId })) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
@@ -358,7 +384,8 @@ async function resolveTab(a) {
 
 async function waitLoaded(tabId, timeout = 15000) {
   const end = Date.now() + timeout;
-  await sleep(200);
+  // 바로 확인하면 이전 페이지의 complete를 보고 끝날 수 있으므로, 이동이 시작될 때까지(최대 1초) 먼저 기다립니다.
+  for (let i = 0; i < 20 && (await chrome.tabs.get(tabId)).status === 'complete'; i++) await sleep(50);
   while (Date.now() < end) {
     if ((await chrome.tabs.get(tabId)).status === 'complete') break;
     await sleep(100);
@@ -375,12 +402,15 @@ function normalizeUrl(u) {
 
 function st(tabId) {
   let s = tabState.get(tabId);
-  if (!s) tabState.set(tabId, (s = { sessions: new Map(), dialog: null, refFrames: new Map(), focusFrameKey: null }));
+  // net: 네트워크 응답 기록, mods·buttons: key down·mouse down으로 누르고 있는 수정 키와 마우스 버튼
+  if (!s) tabState.set(tabId, (s = { sessions: new Map(), dialog: null, refFrames: new Map(), focusFrameKey: null, net: null, mods: 0, buttons: 0 }));
   return s;
 }
 
 function onDetached(tabId) {
   attached.delete(tabId);
+  const net = tabState.get(tabId)?.net;
+  if (net) net.on = false; // 디버거가 떨어지면(사용자가 안내 바에서 취소 등) 기록도 끝납니다.
   tabState.get(tabId)?.sessions.clear();
   for (const k of worlds.keys()) if (k.startsWith(`${tabId}|`)) worlds.delete(k);
 }
@@ -418,6 +448,15 @@ chrome.debugger.onEvent.addListener((src, method, params) => {
     for (const w of dialogWaiters) w(s.dialog);
   } else if (method === 'Page.javascriptDialogClosed') {
     s.dialog = null;
+  } else if (method === 'Network.responseReceived' && s.net?.on) {
+    const r = params.response;
+    if ((!s.net.filter || r.url.includes(s.net.filter)) && (s.net.all || params.type === 'XHR' || params.type === 'Fetch')) {
+      s.net.entries.push({ n: ++s.net.seq, id: params.requestId, sid: src.sessionId, url: r.url, status: r.status, mime: r.mimeType, type: params.type, done: false, failed: null });
+      if (s.net.entries.length > 500) s.net.entries.shift();
+    }
+  } else if ((method === 'Network.loadingFinished' || method === 'Network.loadingFailed') && s.net?.on) {
+    const e = s.net.entries.find((x) => x.id === params.requestId);
+    if (e) Object.assign(e, { done: true, failed: params.errorText || null });
   } else if (method === 'Page.downloadWillBegin') {
     // 에이전트 탭에서 시작된 다운로드라는 표시입니다. 상태와 저장 경로는 chrome.downloads로 추적합니다.
     const d = { tabId: src.tabId, space: null, url: params.url, name: params.suggestedFilename, state: 'inProgress', t: Date.now(), id: null, path: null, bytes: 0 };
@@ -1049,11 +1088,12 @@ const COORD = /^(-?[\d.]+),(-?[\d.]+)$/;
 
 // kind: click · double(더블클릭) · hover(마우스만 올림)
 async function mouseAt(tabId, x, y, kind) {
-  await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  const modifiers = st(tabId).mods; // key down Shift 뒤의 클릭은 Shift+클릭입니다.
+  await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, modifiers });
   if (kind === 'hover') return;
   for (let n = 1; n <= (kind === 'double' ? 2 : 1); n++) {
-    await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: n });
-    await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: n });
+    await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: n, modifiers });
+    await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: n, modifiers });
   }
 }
 
@@ -1113,28 +1153,30 @@ async function mouseDrag(tabId, from, to) {
 const NAMED_KEYS = { Enter: [13, '\r'], Tab: [9], Escape: [27], Backspace: [8], Delete: [46], ArrowUp: [38], ArrowDown: [40],
   ArrowLeft: [37], ArrowRight: [39], Home: [36], End: [35], PageUp: [33], PageDown: [34], Space: [32, ' '] };
 const MODS = { Alt: 1, Control: 2, Ctrl: 2, Meta: 4, Shift: 8 };
+const MOD_KEYS = { Shift: [16, 'ShiftLeft'], Control: [17, 'ControlLeft'], Ctrl: [17, 'ControlLeft'], Alt: [18, 'AltLeft'], Meta: [91, 'MetaLeft'] };
+
+function keyInfo(k) {
+  if (MOD_KEYS[k]) return { key: k === 'Ctrl' ? 'Control' : k, code: MOD_KEYS[k][1], vk: MOD_KEYS[k][0] };
+  if (NAMED_KEYS[k]) {
+    const [vk, text] = NAMED_KEYS[k];
+    return { key: k === 'Space' ? ' ' : k, code: k, vk, text };
+  }
+  if (k.length === 1) {
+    const up = k.toUpperCase();
+    return { key: k, code: /[A-Z]/.test(up) ? `Key${up}` : /\d/.test(k) ? `Digit${k}` : '', vk: up.charCodeAt(0), text: k };
+  }
+  throw new Error(`알 수 없는 키입니다: ${k}`);
+}
 
 async function pressKey(tabId, combo) {
   const parts = combo.split('+');
   const k = parts.pop();
-  let modifiers = 0;
+  let modifiers = st(tabId).mods; // key down으로 누르고 있는 수정 키
   for (const p of parts) {
     if (!MODS[p]) throw new Error(`알 수 없는 수정 키입니다: ${p}`);
     modifiers |= MODS[p];
   }
-  let vk, text, code, key = k;
-  if (NAMED_KEYS[k]) {
-    [vk, text] = NAMED_KEYS[k];
-    code = k;
-    if (k === 'Space') key = ' ';
-  } else if (k.length === 1) {
-    const up = k.toUpperCase();
-    vk = up.charCodeAt(0);
-    code = /[A-Z]/.test(up) ? `Key${up}` : /\d/.test(k) ? `Digit${k}` : '';
-    text = k;
-  } else {
-    throw new Error(`알 수 없는 키입니다: ${k}`);
-  }
+  let { vk, text, code, key } = keyInfo(k);
   if (modifiers & 7) text = undefined; // Alt·Ctrl·Meta 조합은 문자를 입력하지 않습니다.
   if (await isHidden(tabId)) {
     await domFallback(tabId, await focusFrame(tabId), pageDomPress, { key, code, modifiers });
@@ -1500,6 +1542,10 @@ const COMMANDS = {
     let check;
     if (v.startsWith('url=')) {
       check = async () => (await chrome.tabs.get(tabId)).url.includes(v.slice(4));
+    } else if (v.startsWith('js=')) {
+      // 페이지에서 식이 참이 될 때까지 기다립니다(Promise면 결과를 기다림, 오류는 거짓으로 봄).
+      const expr = `(async () => { try { return !!(await (${v.slice(3)})); } catch { return false; } })()`;
+      check = async () => evalMain(tabId, expr).catch(() => false);
     } else if (isSelector(v)) {
       check = async () => {
         let n = 0;
@@ -1511,10 +1557,10 @@ const COMMANDS = {
       check = async () => evalMain(tabId, expr).catch(() => false);
     }
     while (Date.now() < end) {
-      if ((await check()) !== gone) return `${josa(`"${v}"`, '이/가')} ${gone ? '사라졌습니다' : '나타났습니다'}.`;
+      if ((await check()) !== gone) return v.startsWith('js=') ? `조건이 ${gone ? '거짓' : '참'}이 되었습니다: ${v.slice(3)}` : `${josa(`"${v}"`, '이/가')} ${gone ? '사라졌습니다' : '나타났습니다'}.`;
       await sleep(200);
     }
-    throw new Error(`${josa(`"${v}"`, '이/가')} ${timeout}ms 안에 ${gone ? '사라지지' : '나타나지'} 않았습니다.`);
+    throw new Error(v.startsWith('js=') ? `조건이 ${timeout}ms 안에 ${gone ? '거짓' : '참'}이 되지 않았습니다: ${v.slice(3)}` : `${josa(`"${v}"`, '이/가')} ${timeout}ms 안에 ${gone ? '사라지지' : '나타나지'} 않았습니다.`);
   },
 
   async dialog(a) {
@@ -1532,6 +1578,7 @@ const COMMANDS = {
   },
 
   async shot(a) {
+    ownFocusUntil = Date.now() + 3000; // --restore로 창을 되살릴 때 생기는 포커스는 사용자 개입이 아닙니다.
     const tabId = await resolveTab(a);
     // 숨김 상태의 창은 화면을 그리지 않아 캡처가 끝나지 않으므로 먼저 확인합니다.
     // 최소화된 창은 restore 옵션이 있을 때만 잠시 복원했다가 다시 최소화합니다(화면에 잠시 나타납니다).
@@ -1572,8 +1619,9 @@ const COMMANDS = {
 
   async handoff(a) {
     const winId = await spaceWindow(a.space);
+    ownFocusUntil = Date.now() + 3000;
     await chrome.windows.update(winId, { focused: true, drawAttention: true });
-    spaces.get(a.space).userOwned = true; // release가 사용자가 쓰는 창을 닫지 않게 합니다.
+    spaces.get(a.space).userOwned = 'handoff'; // 조작 명령을 막고, release가 사용자가 쓰는 창을 닫지 않게 합니다.
     await saveSpaces();
     return `${a.space} 작업 공간의 창을 앞으로 가져왔습니다. 사용자가 작업을 이어받을 수 있습니다.`;
   },
@@ -1592,9 +1640,127 @@ const COMMANDS = {
     for (const [n, s] of spaces) {
       const tabs = await spaceTabs(n);
       const cur = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.active);
-      lines.push(`${n === a.space ? '*' : ' '} ${n}: 탭 ${tabs.length}개${s.userOwned ? ', 사용자에게 넘김' : ''} — ${cur?.url || ''}`);
+      lines.push(`${n === a.space ? '*' : ' '} ${n}: 탭 ${tabs.length}개${s.userOwned === 'user' ? ', 사용자가 조작 중' : s.userOwned ? ', 사용자에게 넘김' : ''} — ${cur?.url || ''}`);
     }
     return lines.join('\n');
+  },
+
+  async refresh(a) {
+    const tabId = await resolveTab(a);
+    await chrome.tabs.reload(tabId);
+    const t = await waitLoaded(tabId);
+    return `[${t.id}] ${t.title} — ${t.url}`;
+  },
+
+  async forward(a) {
+    const tabId = await resolveTab(a);
+    await chrome.tabs.goForward(tabId);
+    const t = await waitLoaded(tabId);
+    return `[${t.id}] ${t.title} — ${t.url}`;
+  },
+
+  // 마우스를 단계별로 다룹니다: mouse move|down|up x,y [--button left|right|middle] · mouse wheel x,y [세로] [가로]
+  // 좌표는 최상위 화면 기준 CSS 픽셀입니다. 누른 버튼은 up 전까지 이동(move)에 함께 실립니다.
+  async mouse(a) {
+    const tabId = await resolveTab(a);
+    const [action, at, dy, dx] = a.argv || [];
+    const m = COORD.exec(at || '');
+    const type = { move: 'mouseMoved', down: 'mousePressed', up: 'mouseReleased', wheel: 'mouseWheel' }[action];
+    if (!type || !m) throw new Error('mouse move|down|up|wheel x,y ...로 쓰십시오. 예: mouse down 100,200');
+    if (await isHidden(tabId)) throw new Error('에이전트 창이 가려져 있어 크롬이 마우스 입력을 버립니다. 창이 보이게 하거나 click·drag를 쓰십시오.');
+    const s = st(tabId);
+    const button = a.button || 'left';
+    const bit = { left: 1, right: 2, middle: 4 }[button];
+    if (!bit) throw new Error('--button은 left, right, middle 중 하나입니다.');
+    if (action === 'down') s.buttons |= bit;
+    const p = { type, x: Number(m[1]), y: Number(m[2]), modifiers: s.mods, buttons: s.buttons };
+    if (action === 'down' || action === 'up') Object.assign(p, { button, clickCount: 1 });
+    if (action === 'move') p.button = s.buttons & 1 ? 'left' : s.buttons & 2 ? 'right' : s.buttons & 4 ? 'middle' : 'none';
+    if (action === 'wheel') Object.assign(p, { deltaY: Number(dy ?? 100), deltaX: Number(dx ?? 0) });
+    if (action === 'up') p.buttons = s.buttons & ~bit;
+    await cdp(tabId, 'Input.dispatchMouseEvent', p);
+    if (action === 'up') s.buttons &= ~bit;
+    return `마우스 ${action}: (${p.x}, ${p.y})${action === 'down' || action === 'up' ? ` ${button}` : ''}`;
+  },
+
+  // 키를 누른 채로 두거나 뗍니다: key down|up <키>. 수정 키(Shift 등)를 누르고 있는 동안의 click·press에는 그 키가 함께 실립니다.
+  async key(a) {
+    const tabId = await resolveTab(a);
+    const [action, k] = a.argv || [];
+    if (!['down', 'up'].includes(action) || !k) throw new Error('key down|up <키>로 쓰십시오. 예: key down Shift');
+    if (await isHidden(tabId)) throw new Error('에이전트 창이 가려져 있어 크롬이 키 입력을 버립니다. 창이 보이게 하거나 press를 쓰십시오.');
+    const s = st(tabId);
+    const info = keyInfo(k);
+    if (MODS[k] && action === 'down') s.mods |= MODS[k];
+    const text = s.mods & 7 ? undefined : info.text;
+    const base = { key: info.key, code: info.code, windowsVirtualKeyCode: info.vk, modifiers: s.mods };
+    await cdp(tabId, 'Input.dispatchKeyEvent', action === 'down' ? { ...base, type: text ? 'keyDown' : 'rawKeyDown', text, unmodifiedText: text } : { ...base, type: 'keyUp' });
+    if (MODS[k] && action === 'up') s.mods &= ~MODS[k];
+    return `${k} 키 ${action === 'down' ? '누름' : '뗌'}`;
+  },
+
+  // 네트워크 응답 엿보기: net start [주소 일부] [--all] · net list [주소 일부] · net wait <주소 일부> · net body <번호> [--max N] · net stop
+  // 기본은 XHR·fetch 응답만 기록합니다(--all: 문서·이미지 등 모두). 기록하는 동안에는 디버거를 떼지 않으므로 안내 바가 계속 보입니다.
+  async net(a) {
+    const tabId = await resolveTab(a);
+    const s = st(tabId);
+    const [action = 'list', arg] = a.argv || [];
+    const line = (e) => `#${e.n} ${e.status} ${e.type} ${e.done ? '' : '(받는 중) '}${e.failed ? `(실패: ${e.failed}) ` : ''}${e.url}`;
+    if (action === 'start') {
+      await send(tabId, undefined, 'Network.enable', { maxTotalBufferSize: 50e6, maxResourceBufferSize: 10e6 });
+      s.net = { on: true, filter: arg || '', all: !!a.all, entries: [], seq: 0, mark: 0 };
+      return `네트워크 응답 기록을 시작했습니다(${arg ? `주소에 "${arg}" 포함` : '모든 주소'}, ${a.all ? '모든 종류' : 'XHR·fetch'}). 기록하는 동안에는 디버깅 안내 바가 계속 보입니다.`;
+    }
+    if (action === 'stop') {
+      if (s.net?.on) await send(tabId, undefined, 'Network.disable').catch(() => {});
+      s.net = null;
+      return '네트워크 응답 기록을 멈췄습니다.';
+    }
+    if (!s.net) throw new Error('먼저 net start로 기록을 시작하십시오.');
+    const stopped = s.net.on ? '' : '\n(디버거가 떨어져 기록이 멈췄습니다. net start로 다시 시작하십시오.)';
+    if (action === 'list') {
+      const list = s.net.entries.filter((e) => !arg || e.url.includes(arg)).slice(-50);
+      return (list.length ? list.map(line).join('\n') : '기록된 응답이 없습니다.') + stopped;
+    }
+    if (action === 'wait') {
+      // 직전 net wait(또는 start) 뒤에 들어온 응답 중 주소가 맞고 다 받은 것을 기다립니다.
+      if (!arg) throw new Error('net wait <주소 일부>로 쓰십시오.');
+      const end = Date.now() + (a.timeout ?? 10000);
+      while (Date.now() < end) {
+        const e = s.net.entries.find((x) => x.n > s.net.mark && x.done && x.url.includes(arg));
+        if (e) {
+          s.net.mark = e.n;
+          return line(e);
+        }
+        await sleep(100);
+      }
+      throw new Error(`주소에 "${arg}"가 들어간 응답이 ${a.timeout ?? 10000}ms 안에 오지 않았습니다.${stopped}`);
+    }
+    if (action === 'body') {
+      const n = Number(String(arg).replace('#', ''));
+      const e = s.net.entries.find((x) => x.n === n);
+      if (!e) throw new Error(`#${arg} 응답이 없습니다. net list로 번호를 확인하십시오.`);
+      if (!e.done) throw new Error(`#${n} 응답을 아직 받는 중입니다.`);
+      const r = await send(tabId, e.sid, 'Network.getResponseBody', { requestId: e.id });
+      let body = r.body;
+      if (r.base64Encoded) {
+        if (!/json|text|javascript|xml|html/.test(e.mime)) return `#${n}은 ${e.mime} 바이너리 응답입니다(base64 ${r.body.length}자).`;
+        body = new TextDecoder().decode(Uint8Array.from(atob(r.body), (c) => c.charCodeAt(0)));
+      }
+      const max = a.max ?? 20000;
+      return body.length > max ? `${body.slice(0, max)}\n… (이하 ${body.length - max}자 생략. --max로 늘릴 수 있습니다)` : body;
+    }
+    throw new Error('net start|list|wait|body|stop 중 하나를 쓰십시오.');
+  },
+
+  // 사용자가 쓰던 작업 공간을 에이전트가 되찾습니다. 사용자가 끝났다고 확인한 뒤에만 쓰십시오.
+  async reclaim(a) {
+    const s = spaces.get(a.space);
+    if (!s) throw new Error(`${a.space} 작업 공간이 없습니다.`);
+    if (!s.userOwned) return `${a.space} 작업 공간은 이미 에이전트가 쓰고 있습니다.`;
+    s.userOwned = false;
+    await saveSpaces();
+    return `${a.space} 작업 공간을 되찾았습니다. 사용자가 바꾼 내용이 있을 수 있으니 snap으로 다시 확인하십시오.`;
   },
 
   // 작업을 마친 에이전트가 자기 작업 공간을 정리합니다. handoff로 사용자에게 넘긴 공간은 닫지 않습니다.

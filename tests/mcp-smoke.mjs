@@ -41,7 +41,7 @@ check('initialize', init.result?.serverInfo?.name === 'tabhand');
 child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
 const list = await rpc('tools/list', {});
-check('tools/list', list.result.tools.length === 23, `${list.result.tools.length}개`);
+check('tools/list', list.result.tools.length === 27, `${list.result.tools.length}개`);
 
 const nav = await tool('navigate', { url, new_tab: true });
 check('navigate', !nav.isError, `${nav.ms}ms`);
@@ -116,6 +116,21 @@ const gone = await tool('wait', { selector: 'text=늦게 나타난 버튼', gone
 check('wait gone', !gone.isError);
 const miss = await tool('click', { target: 'text=없는 버튼', timeout: 800 });
 check('못 찾으면 시간 안에 실패', miss.isError && miss.ms < 3000, `${miss.ms}ms`);
+
+// ---- 네트워크 응답·JS 조건 대기·키 누름 유지 ----
+await tool('network', { action: 'start', filter: '/api/' });
+await tool('click', { target: 'css=#api' });
+const got = await tool('network', { action: 'wait', filter: '/api/data' });
+check('network wait', !got.isError && /#1 200 Fetch/.test(textOf(got)), textOf(got));
+const netBody = await tool('network', { action: 'body', index: 1 });
+check('network body', JSON.parse(textOf(netBody)).message === '안녕 API');
+await tool('network', { action: 'stop' });
+check('wait js', !(await tool('wait', { js: "document.getElementById('apiout').textContent === '안녕 API'" })).isError);
+check('wait js 시간 초과', (await tool('wait', { js: 'false', timeout: 300 })).isError);
+await tool('key', { action: 'down', key: 'Shift' });
+await tool('click', { target: 'css=#agree' });
+await tool('key', { action: 'up', key: 'Shift' });
+check('key down 수정 키 유지', (await page("document.getElementById('mods').textContent")) === 'shift:true');
 
 // ---- 2단계: select, 업로드, 호버·더블클릭·끌어놓기, 다운로드 ----
 await tool('select', { target: 'role=combobox[name="과일"]', values: ['체리'] });

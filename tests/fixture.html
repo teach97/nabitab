@@ -52,13 +52,21 @@
       onpaste="event.preventDefault(); const h = event.clipboardData.getData('text/html'); document.getElementById('pasted').textContent = h ? 'html:' + h : 'text:' + event.clipboardData.getData('text/plain')"></div>
     <span id="pasted"></span>
   </div>
+  <div>
+    <button id="api" onclick="fetch('/api/data?n=1').then((r) => r.json()).then((j) => { document.getElementById('apiout').textContent = j.message; })">API 호출</button>
+    <span id="apiout"></span> <span id="mods"></span> <span id="ctx"></span>
+  </div>
   <shadow-box></shadow-box>
   <iframe id="same" src="/frame.html" style="width: 320px; height: 70px"></iframe>
   <iframe id="cross" style="width: 320px; height: 70px"></iframe>
   <div style="height: 2000px"></div>
   <a href="#bottom" id="bottom">맨 아래 링크</a>
   <script>
-    document.addEventListener('click', (e) => { document.getElementById('trusted').textContent = String(e.isTrusted); });
+    document.addEventListener('click', (e) => {
+      document.getElementById('trusted').textContent = String(e.isTrusted);
+      document.getElementById('mods').textContent = 'shift:' + e.shiftKey;
+    });
+    document.addEventListener('contextmenu', (e) => { e.preventDefault(); document.getElementById('ctx').textContent = 'context:' + e.button; });
     window.pageProbe = 'page-world';
     // 127.0.0.1과 localhost는 다른 사이트이므로 크롬이 별도 프로세스 iframe으로 띄웁니다.
     document.getElementById('cross').src = 'http://localhost:' + location.port + '/frame.html';

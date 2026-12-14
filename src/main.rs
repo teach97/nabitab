@@ -29,7 +29,8 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   tabs                    작업 공간의 탭 목록 (*는 활성 탭)
   open <url>              새 탭에서 열기
   go <url>                현재 탭에서 이동
-  back                    뒤로 가기
+  back | forward          뒤로·앞으로 가기
+  refresh                 현재 탭 새로고침
   use <탭 번호>           탭 활성화
   close                   탭 닫기
   snap [--all]            조작 가능한 요소와 참조(e12) 출력. Shadow DOM과 iframe 포함 (--all: 화면 밖 포함)
@@ -37,8 +38,10 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   type [대상] <텍스트> [--clear]   입력 (대상을 주면 먼저 클릭, --clear: 기존 내용 삭제)
   paste [대상] <텍스트> [--html <HTML>]   붙여넣기 (리치 편집기는 붙여넣기 이벤트로, 그 밖에는 일반 입력. 클립보드는 쓰지 않음)
   press <키>              키 입력 (예: Enter, Escape, Control+a)
+  key down|up <키>        키를 누른 채로 두기·떼기 (수정 키는 그동안의 click·press에 함께 실림)
+  mouse move|down|up x,y [--button left|right|middle] | mouse wheel x,y [세로] [가로]   마우스 단계별 조작
   scroll [up|down|픽셀]   스크롤
-  wait <조건> [--gone] [--timeout ms]   ms, 텍스트, 선택자, url=주소 일부가 나타날(--gone: 사라질) 때까지 대기
+  wait <조건> [--gone] [--timeout ms]   ms, 텍스트, 선택자, url=주소 일부, js=식이 나타날·참이 될(--gone: 반대) 때까지 대기
   dialog accept [입력값] | dialog dismiss   열린 alert·confirm·prompt 처리
   dblclick <대상>         더블클릭
   hover <대상>            마우스만 올리기
@@ -53,7 +56,10 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   eval <자바스크립트>     페이지에서 실행하고 결과 출력
   handoff                 작업 공간의 창을 앞으로 가져와 사용자에게 넘김
   spaces [close <이름>]   작업 공간 목록 (*는 현재 공간) 또는 공간 닫기
-  release                 현재 작업 공간의 창 닫기 (handoff로 넘긴 공간은 닫지 않음)
+  release                 현재 작업 공간의 창 닫기 (사용자에게 넘어간 공간은 닫지 않음)
+  reclaim                 사용자에게 넘어간 작업 공간 되찾기 (사용자가 창을 직접 조작하거나 handoff하면 넘어감)
+  net start [주소 일부] [--all] | net list [주소 일부] | net wait <주소 일부> | net body <번호> [--max N] | net stop
+                          네트워크 응답(기본 XHR·fetch) 기록·조회. 기록 중에는 디버깅 안내 바가 계속 보임
   cdp <도메인.명령> [JSON] 원시 CDP 명령을 현재 탭에 보내고 결과 출력 (예: cdp Page.getLayoutMetrics)
   pace [<사이트> <최소>-<최대>|off] | pace reset   쓰기 동작 사이 간격(ms) 규칙 보기·바꾸기
   profiles [name <이름>]  연결된 크롬 프로필 목록, 또는 고른 프로필에 이름 붙이기 (-는 이름 지우기)
@@ -209,7 +215,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--space" | "--html" | "--profile" => {
+            "--space" | "--html" | "--profile" | "--button" => {
                 let v = it.next().ok_or(format!("{a} 뒤에 값이 필요합니다."))?;
                 opts.insert(a[2..].to_string(), json!(v));
             }
