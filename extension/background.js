@@ -100,7 +100,7 @@ async function onMessage(msg) {
       const why = owned === 'user' ? '사용자가 창을 직접 조작하기 시작했습니다' : owned === 'stopped' ? '사용자가 창의 Stop 버튼으로 에이전트를 멈췄습니다' : 'handoff로 사용자에게 넘겼습니다';
       throw new Error(`${space} 작업 공간은 사용자가 쓰는 중입니다(${why}). 사용자가 끝났다고 하면 reclaim으로 되찾은 뒤 계속하십시오. 읽기 명령(snap, text, extract, shot, tabs)은 쓸 수 있습니다.`);
     }
-    // 조작 명령이 도는 동안에는 창 표시를 '작업 중'으로 바꿔, 그사이 페이지에 들어오는 입력(Tabhand가 보낸 것)을 사용자 입력으로 세지 않게 합니다.
+    // 조작 명령이 도는 동안에는 창 표시를 '작업 중'으로 바꿉니다. 그동안 Stop 버튼은 눌리지 않아 에이전트의 클릭이 버튼에 걸리지 않습니다.
     busySpace = !USER_OK.has(msg.cmd) && spaces.get(space);
     if (busySpace) {
       busySpace.busy = (busySpace.busy || 0) + 1;
@@ -184,9 +184,9 @@ chrome.windows.onFocusChanged.addListener((id) => {
   noticeUserFocus(id);
 });
 
-// 사용자 개입 감지: 포커스만으로는 판단하지 않습니다. 사용자가 쓰던 창이 닫히거나 최소화되면 Windows가 다음 창(에이전트 창일 수 있음)에
-// 포커스를 넘기기 때문입니다. 대신 에이전트 창의 페이지에 넣은 표시(overlay.js)가 에이전트 명령이 돌지 않을 때 들어온 실제 클릭·키 입력과
-// Stop 버튼을 알려 오면 그 작업 공간을 사용자에게 넘깁니다. 에이전트 창에 포커스가 오면 표시가 들어 있는지만 확인합니다.
+// 사용자 개입: 에이전트 창의 표시(overlay.js)에서 사용자가 Stop 버튼을 눌렀을 때만 그 작업 공간을 사용자에게 넘깁니다.
+// 포커스로는 판단하지 않습니다. 사용자가 쓰던 창이 닫히거나 최소화되면 Windows가 다음 창(에이전트 창일 수 있음)에 포커스를 넘기기 때문입니다.
+// 에이전트 창에 포커스가 오면 표시가 들어 있는지만 확인합니다.
 async function noticeUserFocus(id) {
   if (id === NONE) return;
   await ready;
@@ -236,7 +236,6 @@ chrome.runtime.onMessage.addListener((m, sender) => {
     if (!s) return;
     if (m.tabhandUi === 'resume') s.userOwned = false;
     else if (m.tabhandUi === 'stop') s.userOwned = 'stopped';
-    else if (m.tabhandUi === 'input' && !s.userOwned && !s.busy) s.userOwned = 'user';
     else return;
     await saveSpaces();
     await refreshSpaceUi(name);

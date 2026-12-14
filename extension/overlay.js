@@ -1,6 +1,5 @@
 // 에이전트 창 표시: 에이전트 작업 공간의 탭에만 넣습니다(확장의 격리 월드에서 실행되어 페이지 스크립트와 섞이지 않습니다).
 // - 창 테두리와 상태 표시로 에이전트가 이 창을 쓰고 있음을 알리고, Stop·Resume 버튼으로 사용자가 제어를 가져가거나 돌려줍니다.
-// - 에이전트 명령이 실행 중이 아닐 때 들어온 실제 클릭·키 입력은 사용자가 직접 조작한 것으로 보고 알립니다.
 (() => {
   const prev = globalThis.__tabhandUi;
   if (prev) {
@@ -48,13 +47,6 @@
     e.stopPropagation();
     send(state.owned ? 'resume' : 'stop');
   });
-  // 에이전트 명령이 실행 중일 때 들어오는 입력은 Tabhand가 보낸 것이므로 세지 않습니다.
-  for (const type of ['pointerdown', 'keydown']) {
-    addEventListener(type, (e) => {
-      if (!e.isTrusted || state.busy || state.owned || e.composedPath().includes(host)) return;
-      send('input');
-    }, true);
-  }
   chrome.runtime.onMessage.addListener((m, _sender, reply) => {
     if (!m || !m.tabhandUi) return;
     state = { ...state, ...m.tabhandUi };
