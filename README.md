@@ -100,6 +100,25 @@ alert·confirm·prompt가 열리면 그 순간 실행 중이던 명령이 `대�
 
 에이전트 탭의 다운로드는 사용자 파일과 섞이지 않게 **크롬 기본 다운로드 폴더 안의 `tabhand` 폴더**에 저장합니다. 크롬이 확장에 기본 다운로드 폴더 밖의 경로 지정을 허용하지 않기 때문입니다(`Page.setDownloadBehavior`는 브라우저 수준 명령이라 확장에서 거부됩니다). 다운로드 표시줄에는 크롬이 평소처럼 표시합니다.
 
+### 크롤링
+
+| 명령 | 동작 |
+|---|---|
+| `text [대상] [--max N]` | 본문(대상이 없으면 `main`, 없으면 `body`)을 마크다운에 가까운 텍스트로 읽습니다. 제목은 `#`, 목록은 `-`, 링크는 `[글자](주소)`, 표는 `\|`로 나타냅니다. 화면 밖 내용도 읽고, 숨겨진 요소와(대상이 없을 때) `nav`·`footer`는 뺍니다. 기본 20000자입니다. |
+| `extract <항목> [이름=하위CSS[@속성]...] [--limit N]` | 항목 선택자에 맞는 요소마다 필드를 뽑아 JSON 목록으로 돌려줍니다(기본 100개). `@속성`은 속성 값(`href`·`src`는 절대 주소), 선택자 없이 `@속성`만 쓰면 항목 자신의 속성, 필드가 없으면 항목의 글자와 첫 링크입니다. |
+| `collect <항목> [필드...] [--limit N] [--scrolls N]` | 화면의 90%씩 아래로 스크롤하며 같은 필드로 모읍니다(기본 50개, 10회). 같은 항목은 한 번만 넣고, 문서 끝에서 새 항목이 두 번 연속 없으면 멈춥니다. 가상 목록(보이는 부분만 그리는 피드)도 조금씩 내려가며 모으므로 빠지지 않습니다. 동작 간격 제한 규칙이 있는 사이트에서는 스크롤 사이에도 그 간격을 둡니다. |
+
+예:
+
+```powershell
+tabhand extract "css=article[data-testid=tweet]" 본문="[data-testid=tweetText]" 주소="a[href*='/status/']@href"
+tabhand collect "css=main a[href*='/p/']" 주소=@href 설명=img@alt --limit 30
+```
+
+**가려진 창의 제약**: 에이전트 창이 다른 창에 완전히 가려지면 크롬이 그 창의 화면 갱신을 멈춥니다. 이때 `scroll` 이벤트, `requestAnimationFrame`, `IntersectionObserver`가 모두 멈춰 무한 스크롤이 새 항목을 불러오지 못합니다. `collect`는 스크롤한 뒤 `scroll` 이벤트를 직접 보내므로 스크롤 이벤트로 불러오는 목록은 끝까지 모으지만, X처럼 화면 갱신에 기대는 피드는 몇 개만 모읍니다(결과에 안내합니다). 이 경우 에이전트 창이 완전히 가려지지 않게 두어야 합니다. CDP 화면 전송(`Page.startScreencast`)으로도 갱신이 재개되지 않음을 확인했습니다.
+
+인스타그램과 X의 약관은 허가 없는 자동 수집을 금지합니다. 개인적인 확인 범위에서 쓰십시오.
+
 ### 붙여넣기
 
 `paste [대상] <텍스트> [--html <HTML>]`(MCP: `paste`)는 포커스된 요소에 붙여넣기 이벤트를 보냅니다. 게시물·댓글 작성란 같은 리치 편집기(Draft.js, Lexical, ProseMirror 등)는 이 이벤트를 직접 처리하므로 서식(`--html`)과 편집기 고유 동작이 살아납니다. 이벤트를 처리하지 않는 일반 입력란에는 일반 입력으로 넣습니다. **사용자 클립보드는 읽지도 쓰지도 않습니다.** 붙여넣기 이벤트는 `isTrusted: false`이므로 이를 검사하는 편집기에서는 `type`을 쓰십시오.
@@ -135,7 +154,7 @@ alert·confirm·prompt가 열리면 그 순간 실행 중이던 명령이 `대�
 claude mcp add --scope user tabhand -- C:\Users\<사용자>\.tabhand\tabhand.exe mcp
 ```
 
-도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `tabs`, `handoff`, `batch` 20개입니다.
+도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `text`, `extract`, `collect`, `tabs`, `handoff`, `batch` 23개입니다.
 
 MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스 번호>` 작업 공간**을 씁니다. Claude 세션마다 MCP 서버가 따로 실행되므로, 세션 여러 개가 동시에 Tabhand를 써도 창이 나뉩니다. 클라이언트가 연결을 끊으면 그 공간의 창을 닫습니다(`handoff`로 사용자에게 넘긴 경우는 제외). 공간을 고정하려면 `tabhand mcp --space <이름>` 또는 `TABHAND_SPACE`를 쓰십시오.
 

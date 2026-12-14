@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>Tabhand 목록 시험</title>
+</head>
+<body>
+  <nav><a href="/">메뉴 링크</a></nav>
+  <main>
+    <h1>목록 시험</h1>
+    <p>무한 스크롤로 항목이 <b>20개씩</b> 늘어납니다.</p>
+    <ul><li>첫째 줄</li><li>둘째 줄</li></ul>
+    <table><tr><th>이름</th><th>값</th></tr><tr><td>가</td><td>1</td></tr></table>
+    <p style="display: none">숨겨진 문단</p>
+    <div id="feed"></div>
+    <p id="end"></p>
+  </main>
+  <footer>바닥글</footer>
+  <script>
+    // 화면 아래에 가까워지면 항목 20개를 더 붙입니다(최대 60개). 실제 SNS 피드처럼 조금 늦게 그립니다.
+    let n = 0;
+    function more() {
+      for (let i = 0; i < 20 && n < 60; i++) {
+        n++;
+        const a = document.createElement('article');
+        a.style.height = '120px';
+        a.innerHTML = `<h2>항목 ${n}</h2><a href="/item/${n}">자세히</a> <time datetime="2026-12-${String((n % 28) + 1).padStart(2, '0')}">날짜</time>`;
+        document.getElementById('feed').append(a);
+      }
+      if (n >= 60) document.getElementById('end').textContent = '끝';
+    }
+    more();
+    let busy = false;
+    addEventListener('scroll', () => {
+      if (busy || innerHeight + scrollY < document.body.scrollHeight - 300) return;
+      busy = true;
+      setTimeout(() => { more(); busy = false; }, 300);
+    });
+  </script>
+</body>
+</html>

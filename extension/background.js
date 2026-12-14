@@ -734,6 +734,95 @@ function pageSelect(L, t) {
   return { picked: picked.map((o) => L.clean(o.label)) };
 }
 
+// 본문을 마크다운에 가까운 텍스트(제목 #, 목록 -, 링크 [글자](주소), 표 |)로 바꿉니다.
+// 대상이 없으면 main(없으면 body)을 읽고 nav·footer는 뺍니다. 화면 밖 내용도 포함하고, 숨겨진 요소는 뺍니다.
+function pageText(L, t) {
+  let root = document.querySelector('main, [role=main]') || document.body;
+  if (t.target) {
+    root = L.pick(t);
+    if (!root) return { error: '대상을 찾지 못했습니다. snap을 다시 실행하십시오.' };
+  }
+  const SKIP = /^(script|style|noscript|template|svg|canvas|iframe|button|select|input|textarea)$/;
+  const BLOCK = /^(p|div|section|article|header|aside|main|ul|ol|li|h[1-6]|tr|table|blockquote|pre|figure|figcaption|dl|dt|dd|form|fieldset|details|summary|hr)$/;
+  const lines = [];
+  let cur = '';
+  let prefix = '';
+  const flush = () => {
+    const s = cur.replace(/\s+/g, ' ').trim();
+    if (s) {
+      lines.push(prefix + s);
+      prefix = '';
+    }
+    cur = '';
+  };
+  const hidden = (el) => el.checkVisibility && !el.checkVisibility({ visibilityProperty: true }) && getComputedStyle(el).display !== 'contents';
+  const walk = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) { cur += node.data; return; }
+    if (node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) { node.childNodes.forEach(walk); return; }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    const el = node;
+    const tag = el.localName;
+    if (SKIP.test(tag) || (!t.target && /^(nav|footer)$/.test(tag)) || hidden(el)) return;
+    if (tag === 'br') { flush(); return; }
+    if (/^h[1-6]$/.test(tag)) {
+      flush();
+      const s = L.clean(el.innerText);
+      if (s) lines.push(`${'#'.repeat(Number(tag[1]))} ${s}`);
+      return;
+    }
+    if (tag === 'pre') { flush(); lines.push(el.innerText); return; }
+    if (tag === 'a' && el.hasAttribute('href')) {
+      const s = L.clean(el.innerText) || el.getAttribute('aria-label') || el.querySelector('img[alt]')?.alt || '';
+      if (s) cur += el.href.startsWith('javascript:') ? ` ${s} ` : ` [${s}](${el.href}) `;
+      return;
+    }
+    const block = BLOCK.test(tag);
+    if (block) flush();
+    if (tag === 'li') prefix = '- ';
+    const kids = el.shadowRoot ? el.shadowRoot.childNodes : tag === 'slot' ? el.assignedNodes({ flatten: true }) : el.childNodes;
+    kids.forEach(walk);
+    if (tag === 'td' || tag === 'th') cur += ' | ';
+    if (block) flush();
+  };
+  walk(root);
+  flush();
+  let text = lines.join('\n');
+  const max = t.max || 20000;
+  if (text.length > max) text = `${text.slice(0, max)}\n… (이하 ${text.length - max}자 생략. --max로 늘릴 수 있습니다)`;
+  return { url: location.href, title: document.title, text };
+}
+
+// 항목 선택자에 맞는 요소마다 필드 값을 뽑습니다(화면 밖 항목 포함).
+// 필드 { 이름: '하위 CSS[@속성]' }: ''는 항목 자신의 글자, '@속성'은 항목 자신의 속성입니다.
+// href·src는 절대 주소로 돌려줍니다. 필드가 없으면 항목의 글자와 첫 링크를 뽑습니다.
+function pageExtract(L, t) {
+  let items;
+  try { items = L.query(t.items); } catch (e) { return { error: `항목 선택자를 해석할 수 없습니다: ${e.message}` }; }
+  const value = (el, spec) => {
+    const m = /^(.*?)(?:@([\w-]+))?$/.exec(spec.trim());
+    const sel = m[1].trim();
+    const target = sel ? el.querySelector(sel) : el;
+    if (!target) return null;
+    if (!m[2]) return L.clean(target.innerText || target.textContent).slice(0, 1000);
+    if (m[2] === 'href' || m[2] === 'src') return target[m[2]] || target.getAttribute(m[2]);
+    return target.getAttribute(m[2]);
+  };
+  const entries = Object.entries(t.fields || {});
+  const rows = [];
+  try {
+    for (const el of items.slice(0, t.limit ?? 100)) {
+      rows.push(entries.length
+        ? Object.fromEntries(entries.map(([k, spec]) => [k, value(el, spec)]))
+        : { text: L.clean(el.innerText).slice(0, 300), link: (el.closest('a[href]') || el.querySelector('a[href]'))?.href || null });
+    }
+  } catch (e) {
+    return { error: `필드 선택자를 해석할 수 없습니다: ${e.message}` };
+  }
+  const root = document.scrollingElement || document.documentElement;
+  // gap: 문서 끝까지 남은 높이. collect가 끝에 닿았는지 판단합니다.
+  return { total: items.length, rows, height: root.scrollHeight, gap: root.scrollHeight - root.scrollTop - innerHeight, vh: innerHeight };
+}
+
 function pageCount(L, selector) {
   return L.query(selector).length;
 }
@@ -1015,6 +1104,17 @@ async function pressKey(tabId, combo) {
 
 // ---- 명령 ----
 
+// CLI 인자 "이름=하위CSS[@속성]"들을 필드 객체로 바꿉니다.
+function parseFields(args) {
+  const fields = {};
+  for (const arg of args) {
+    const i = arg.indexOf('=');
+    if (i < 1) throw new Error(`필드는 이름=하위CSS[@속성]으로 쓰십시오: ${arg}`);
+    fields[arg.slice(0, i)] = arg.slice(i + 1);
+  }
+  return fields;
+}
+
 const COMMANDS = {
   async status(a) {
     const tabs = await spaceTabs(a.space);
@@ -1095,6 +1195,95 @@ const COMMANDS = {
     }
     s.refFrames = refFrames;
     return out.join('\n');
+  },
+
+  // 페이지 본문(또는 대상 요소)을 텍스트로 읽습니다. --max로 글자 수 상한을 바꿉니다(기본 20000).
+  async text(a) {
+    const tabId = await resolveTab(a);
+    const target = a.argv?.[0];
+    let frame = await mainFrame(tabId);
+    let t = {};
+    if (target) {
+      const loc = await locate(tabId, target, { timeout: a.timeout, hit: false });
+      frame = loc.frame;
+      t = { ...tgt(target), target: true };
+    }
+    const r = await evalIn(tabId, frame, pageText, { ...t, max: a.max });
+    if (r.error) throw new Error(r.error);
+    return `url: ${r.url}\ntitle: ${r.title}\n\n${r.text}`;
+  },
+
+  // 반복되는 항목(게시물, 검색 결과 등)을 목록으로 뽑습니다. extract <항목 선택자> [이름=하위CSS[@속성]...] [--limit N]
+  async extract(a) {
+    const tabId = await resolveTab(a);
+    const [items, ...rest] = a.argv || [];
+    if (!items) throw new Error('extract <항목 선택자> [이름=하위CSS[@속성]...]로 쓰십시오. 예: extract css=article link=a@href 글=h2');
+    const r = await evalIn(tabId, await mainFrame(tabId), pageExtract, { items, fields: parseFields(rest), limit: a.limit ?? 100 });
+    if (r.error) throw new Error(r.error);
+    return { count: r.rows.length, total: r.total, rows: r.rows };
+  },
+
+  // 무한 스크롤 목록을 아래로 내리며 모읍니다. 같은 항목은 한 번만 넣고, 새 항목이 두 번 연속 없으면 멈춥니다.
+  // collect <항목 선택자> [필드...] [--limit N(기본 50)] [--scrolls N(기본 10)]
+  // 동작 간격 제한 규칙이 있는 사이트(SNS)에서는 스크롤 사이에도 그 간격을 둡니다.
+  async collect(a) {
+    const tabId = await resolveTab(a);
+    const [items, ...rest] = a.argv || [];
+    if (!items) throw new Error('collect <항목 선택자> [이름=하위CSS[@속성]...]로 쓰십시오.');
+    const fields = parseFields(rest);
+    const limit = a.limit ?? 50;
+    const scrolls = a.scrolls ?? 10;
+    const frame = await mainFrame(tabId);
+    const seen = new Set();
+    const rows = [];
+    let idle = 0;
+    let done = 0;
+    let waited = 0;
+    let hiddenSeen = false;
+    for (;;) {
+      const r = await evalIn(tabId, frame, pageExtract, { items, fields, limit: 1000 });
+      if (r.error) throw new Error(r.error);
+      let added = 0;
+      for (const row of r.rows) {
+        const key = JSON.stringify(row);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        rows.push(row);
+        added++;
+        if (rows.length >= limit) break;
+      }
+      if (rows.length >= limit || done >= scrolls) break;
+      // 문서 끝에 닿았는데도 새 항목이 없으면 두 번까지 더 기다려 본 뒤 멈춥니다(중간 구간에서는 새 항목이 없는 것이 정상입니다).
+      idle = added || r.gap > 50 ? 0 : idle + 1;
+      if (idle >= 2) break;
+      const p = await pace(a);
+      if (p) waited += p.ms;
+      // 가려진 창은 크롬이 화면 갱신을 멈춰 scroll 이벤트가 나지 않으므로, 스크롤한 뒤 이벤트를 직접 보냅니다.
+      if (await isHidden(tabId)) {
+        hiddenSeen = true;
+        await evalMain(tabId, "scrollBy(0, innerHeight * 0.9); dispatchEvent(new Event('scroll')); document.dispatchEvent(new Event('scroll'))");
+      } else {
+        const { w, h } = await evalMain(tabId, '({ w: innerWidth, h: innerHeight })');
+        await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseWheel', x: w / 2, y: h / 2, deltaX: 0, deltaY: h * 0.9 });
+      }
+      done++;
+      // 끝에서 멀면 그려질 시간만 잠깐 주고, 끝 근처면 다음 묶음이 붙을 때까지(최대 3초) 기다립니다.
+      if (r.gap > r.vh * 2) await sleep(300);
+      else {
+        for (let i = 0; i < 30; i++) {
+          await sleep(100);
+          const now = await evalIn(tabId, frame, pageExtract, { items, limit: 0 });
+          if (now.total !== r.total || now.height !== r.height) break;
+        }
+      }
+    }
+    const notes = [];
+    if (waited) notes.push(`동작 간격 제한으로 ${(waited / 1000).toFixed(1)}초 기다렸습니다.`);
+    if (hiddenSeen && rows.length < limit) {
+      notes.push('에이전트 창이 가려져 크롬이 화면 갱신을 멈춘 상태였습니다. 목록이 실제로 끝났을 수도 있지만, IntersectionObserver로 새 항목을 불러오는 사이트라면 더 오지 않은 것일 수 있습니다. 그때는 에이전트 창이 다른 창에 완전히 가려지지 않게 두고 다시 실행하십시오.');
+    }
+    const note = notes.length ? notes.join(' ') : undefined;
+    return { count: rows.length, scrolls: done, ...(note && { note }), rows };
   },
 
   async click(a) {

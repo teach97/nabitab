@@ -46,6 +46,9 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   select <대상> <값...>   select에서 값·보이는 이름·#순번으로 선택 (multiple이면 여러 개)
   upload <대상> <파일...> 파일 입력(숨겨져 있어도) 또는 파일 선택 창을 여는 버튼에 파일 넣기
   downloads [--wait]      에이전트 탭이 받은 파일 (기본 다운로드 폴더\\tabhand, --wait: 끝날 때까지 대기)
+  text [대상] [--max N]   본문(또는 대상 요소)을 텍스트로 읽기 (제목 #, 목록 -, 링크 [글자](주소), 기본 20000자)
+  extract <항목> [이름=하위CSS[@속성]...] [--limit N]   반복 항목을 JSON 목록으로 뽑기 (기본 100개)
+  collect <항목> [필드...] [--limit N] [--scrolls N]   아래로 스크롤하며 중복 없이 모으기 (기본 50개, 10회)
   shot [파일.png] [--restore]   스크린샷 저장 후 경로 출력 (--restore: 최소화된 창을 잠시 복원)
   eval <자바스크립트>     페이지에서 실행하고 결과 출력
   handoff                 작업 공간의 창을 앞으로 가져와 사용자에게 넘김
@@ -62,6 +65,10 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
       · role=button[name=\"이름\"] · role=button[name*=\"이름 일부\"] · css=선택자
       선택자 끝에 >> nth=N을 붙이면 N번째(0부터, -1은 마지막)를 고릅니다.
       최상위 문서를 먼저 찾고, 없으면 iframe에서 찾습니다.
+
+필드: 항목 안에서 찾는 CSS 선택자입니다. 끝에 @속성을 붙이면 속성 값(href·src는 절대 주소)을,
+      없으면 글자를 뽑습니다. 선택자 없이 @속성만 쓰면 항목 자신의 속성입니다.
+      예: extract css=article 작성자=\"header a\" 주소=\"a[href*=/p/]@href\" 시각=time@datetime
 
 작업 공간: 공간마다 전용 창이 하나씩 있어 에이전트 여러 개가 동시에 일할 수 있습니다.
       --space를 주지 않으면 환경 변수 TABHAND_SPACE, 그것도 없으면 default를 씁니다.
@@ -206,7 +213,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
                 let v = it.next().ok_or(format!("{a} 뒤에 값이 필요합니다."))?;
                 opts.insert(a[2..].to_string(), json!(v));
             }
-            "--tab" | "--timeout" => {
+            "--tab" | "--timeout" | "--limit" | "--scrolls" | "--max" => {
                 let n: u64 = it.next().and_then(|v| v.parse().ok()).ok_or(format!("{a} 뒤에 숫자가 필요합니다."))?;
                 opts.insert(a[2..].to_string(), json!(n));
             }

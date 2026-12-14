@@ -41,7 +41,7 @@ check('initialize', init.result?.serverInfo?.name === 'tabhand');
 child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
 const list = await rpc('tools/list', {});
-check('tools/list', list.result.tools.length === 20, `${list.result.tools.length}개`);
+check('tools/list', list.result.tools.length === 23, `${list.result.tools.length}개`);
 
 const nav = await tool('navigate', { url, new_tab: true });
 check('navigate', !nav.isError, `${nav.ms}ms`);
@@ -177,6 +177,17 @@ const doc = await tool('cdp', { method: 'DOM.getDocument', params: { depth: 0 } 
 check('cdp 인자 전달', /"nodeName": "#document"/.test(textOf(doc)));
 const denied = await tool('cdp', { method: 'Browser.getVersion' });
 check('cdp 브라우저 수준 명령은 오류', denied.isError, textOf(denied));
+
+// ---- 크롤링: 본문 텍스트, 목록 뽑기, 무한 스크롤 모으기 ----
+await tool('navigate', { url: url + 'list.html' });
+const body = textOf(await tool('text', {}));
+check('text 본문 구조', body.includes('# 목록 시험') && body.includes('- 첫째 줄') && body.includes('[자세히](' + url + 'item/1)'));
+check('text는 숨김·nav·footer 제외', !body.includes('숨겨진 문단') && !body.includes('바닥글') && !body.includes('메뉴 링크'));
+const ex = JSON.parse(textOf(await tool('extract', { items: 'css=article', fields: { 제목: 'h2', 주소: 'a@href', 날짜: 'time@datetime' }, limit: 2 })));
+check('extract 필드', ex.count === 2 && ex.rows[0].제목 === '항목 1' && ex.rows[0].주소 === url + 'item/1' && ex.rows[0].날짜 === '2026-12-02', JSON.stringify(ex.rows[0]));
+const col = await tool('collect', { items: 'css=article', fields: { 제목: 'h2' }, limit: 100, scrolls: 30 });
+const colRows = JSON.parse(textOf(col)).rows;
+check('collect 무한 스크롤 끝까지 중복 없이', colRows.length === 60 && new Set(colRows.map((r) => r.제목)).size === 60, `${colRows.length}개, ${col.ms}ms`);
 
 const snapTimes = [];
 for (let i = 0; i < 10; i++) snapTimes.push((await tool('snapshot', {})).ms);

@@ -88,6 +88,15 @@ fn tools() -> Value {
             "gone": { "type": "boolean" }, "timeout": { "type": "integer", "description": "기본 10000" } }), &[]),
         tool("dialog", "열린 alert·confirm·prompt를 처리합니다.", json!({
             "action": { "type": "string", "enum": ["accept", "dismiss"] }, "text": { "type": "string", "description": "prompt에 넣을 값" } }), &["action"]),
+        tool("text", "페이지 본문(또는 target 요소)을 텍스트로 읽습니다. 제목은 #, 목록은 -, 링크는 [글자](주소)로 표시합니다. 화면 밖 내용도 포함합니다.", json!({
+            "target": { "type": "string", "description": "생략하면 main 또는 body" }, "max": { "type": "integer", "description": "최대 글자 수. 기본 20000" } }), &[]),
+        tool("extract", "반복되는 항목(게시물, 검색 결과 등)마다 필드 값을 뽑아 JSON 목록으로 반환합니다. fields를 생략하면 항목의 글자와 첫 링크를 뽑습니다.", json!({
+            "items": { "type": "string", "description": "항목 선택자(css=article 등)" },
+            "fields": { "type": "object", "additionalProperties": { "type": "string" }, "description": "이름: 항목 안의 CSS 선택자. 끝에 @속성(href·src는 절대 주소), 선택자 없이 @속성이면 항목 자신의 속성, 빈 문자열이면 항목의 글자" },
+            "limit": { "type": "integer", "description": "기본 100" } }), &["items"]),
+        tool("collect", "무한 스크롤 목록을 아래로 내리며 항목을 중복 없이 모읍니다. 새 항목이 두 번 연속 없거나 limit·scrolls에 이르면 멈춥니다. SNS에서는 스크롤 사이에도 동작 간격 제한이 적용됩니다.", json!({
+            "items": { "type": "string" }, "fields": { "type": "object", "additionalProperties": { "type": "string" } },
+            "limit": { "type": "integer", "description": "기본 50" }, "scrolls": { "type": "integer", "description": "최대 스크롤 횟수. 기본 10" } }), &["items"]),
         tool("screenshot", "현재 탭의 스크린샷 이미지를 반환합니다.", json!({
             "restore": { "type": "boolean", "description": "true면 최소화된 창을 잠시 복원해 찍습니다(사용자 화면에 잠시 나타남)." } }), &[]),
         tool("eval", "페이지에서 자바스크립트 식을 실행하고 결과를 반환합니다.", json!({ "expression": { "type": "string" } }), &["expression"]),
@@ -173,6 +182,9 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
             req("text").map_err(|_| "ms, text, selector, url 중 하나가 필요합니다.".to_string())?
         }]),
         "dialog" => ("dialog", [req("action")?].into_iter().chain(a["text"].as_str().map(str::to_string)).collect()),
+        "text" => ("text", a["target"].as_str().map(str::to_string).into_iter().collect()),
+        "extract" | "collect" => (name, [req("items")?].into_iter().chain(
+            a["fields"].as_object().into_iter().flatten().map(|(k, v)| format!("{k}={}", v.as_str().unwrap_or("")))).collect()),
         "screenshot" => ("shot", vec![]),
         "eval" => ("eval", vec![req("expression")?]),
         "tabs" => match a["action"].as_str().unwrap_or("list") {
@@ -187,7 +199,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         _ => return Err(format!("알 수 없는 도구입니다: {name}")),
     };
     let mut args = json!({ "argv": argv, "space": SPACE.get() });
-    for k in ["tab", "timeout"] {
+    for k in ["tab", "timeout", "limit", "scrolls", "max"] {
         if let Some(n) = a[k].as_u64() {
             args[k] = json!(n);
         }

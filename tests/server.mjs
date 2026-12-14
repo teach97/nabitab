@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 const pages = {
   '/': 'fixture.html',
   '/frame.html': 'frame.html',
+  '/list.html': 'list.html',
 };
 
 export function startServer(port = 0) {
