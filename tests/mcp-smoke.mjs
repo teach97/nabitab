@@ -112,6 +112,20 @@ check('prompt 입력값', (await page("document.getElementById('dlg').textConten
 await tool('click', { target: 'text=지연 표시' });
 const late = await tool('click', { target: 'role=button[name="늦게 나타난 버튼"]' });
 check('늦게 나타나는 요소 자동 대기', !late.isError, `${late.ms}ms`);
+
+await tool('click', { target: 'text=움직이기' });
+const mover = await tool('click', { target: 'css=#mover' });
+check('움직이는 요소는 멈춘 뒤 클릭', !mover.isError && (await page("document.getElementById('mover').textContent")) === '움직인 버튼 눌림', `${mover.ms}ms ${textOf(mover)}`);
+
+// 클릭·Enter로 시작된 이동은 끝날 때까지 기다리므로, 곧바로 back을 해도 됩니다.
+const navClick = await tool('click', { target: 'css=#nav' });
+check('링크 클릭은 이동을 기다림', textOf(navClick).includes('페이지가 바뀌었습니다') && textOf(navClick).includes('list.html'), textOf(navClick));
+const backNow = await tool('tabs', { action: 'back' });
+check('이동 직후 back', !backNow.isError && (await page('location.pathname')) === '/', textOf(backNow));
+await tool('type', { ref: 'css=#navq', text: '검색어' });
+const enter = await tool('press', { key: 'Enter' });
+check('Enter 제출은 이동을 기다림', textOf(enter).includes('list.html?q='), textOf(enter));
+await tool('tabs', { action: 'back' });
 const gone = await tool('wait', { selector: 'text=늦게 나타난 버튼', gone: true, timeout: 3000 });
 check('wait gone', !gone.isError);
 const miss = await tool('click', { target: 'text=없는 버튼', timeout: 800 });
@@ -229,6 +243,10 @@ for (let i = 0; i < 10; i++) snapTimes.push((await tool('snapshot', {})).ms);
 console.log(`snapshot 10회 평균: ${(snapTimes.reduce((a, b) => a + b) / 10).toFixed(1)}ms`);
 
 await tool('navigate', { url: 'about:blank', new_tab: true });
+const firstTab = Number(/\[(\d+)\]/.exec(textOf(await tool('tabs', {})))[1]);
+const used = await tool('tabs', { action: 'use', tab: firstTab });
+check('tabs use', !used.isError && (await page('location.href')) !== 'about:blank', textOf(used));
+await tool('tabs', { action: 'use', tab: Number([...textOf(await tool('tabs', {})).matchAll(/\[(\d+)\] about:blank/g)].pop()[1]) });
 const close = await tool('tabs', { action: 'close' });
 check('tabs close', !close.isError);
 

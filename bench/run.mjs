@@ -74,6 +74,7 @@ function tabhandAdapter(base) {
     name: 'tabhand',
     async startup() { T('release'); return T('open', 'about:blank').ms; },
     snap() { return T('snap').ms; },
+    snapText() { return T('snap').text; },
     open(url) { return T('go', url); },
     eval: ev,
     form() {
@@ -112,6 +113,7 @@ function playwrightAdapter() {
     name: 'playwright',
     async startup() { P('close'); return P('open', 'about:blank').ms; },
     snap() { return P('snapshot').ms; },
+    snapText() { return P('snapshot').text; },
     open(url) { return code(`async page => { await page.goto(${JSON.stringify(url)}); return 1; }`).r; },
     eval: ev,
     form() {
@@ -149,6 +151,8 @@ function agentBrowserAdapter() {
     name: 'agent-browser',
     async startup() { A('close'); return A('open', 'about:blank').ms; },
     snap() { return A('snapshot').ms; },
+    // agent-browser 문서가 에이전트에게 권하는 대화형 요소만의 스냅샷입니다.
+    snapText() { return A('snapshot', '-i').text; },
     open(url) { return A('open', url); },
     eval: ev,
     form() {
@@ -201,6 +205,7 @@ function egoAdapter() {
     name: 'ego',
     async startup() { return E(`await page.goto("about:blank"); return 1;`).r.ms; },
     snap() { return E(`await page.snapshot(); return 1;`).r.ms; },
+    snapText() { return String(E(`return await page.snapshot();`).v ?? ''); },
     open(url) { return E(`await page.goto(${JSON.stringify(url)}); return 1;`).r; },
     eval: ev,
     form() {
@@ -252,10 +257,19 @@ async function bench(a, base, file) {
     const lat = Array.from({ length: 10 }, () => a.snap());
     res.snap_avg_ms = Math.round(lat.reduce((x, y) => x + y, 0) / lat.length);
     res.snap_max_ms = Math.round(Math.max(...lat));
-    step('폼 입력');
-    const t0 = performance.now();
-    const form = a.form();
-    res.form = { ok: form.ok, ms: Math.round(performance.now() - t0), calls: form.calls.length };
+    step('폼 입력(열기·스냅샷 뒤, 5회 중앙값)');
+    const forms = [];
+    let form;
+    // 실제 에이전트처럼 페이지를 연 뒤 스냅샷을 한 번 보고 나서 조작합니다(스냅샷 시간은 재지 않습니다).
+    for (let i = 0; i < 5; i++) {
+      a.open(`${base}/`);
+      a.snap();
+      const t0 = performance.now();
+      form = a.form();
+      forms.push({ ms: performance.now() - t0, ok: form.ok });
+    }
+    const sorted = forms.map((x) => x.ms).sort((x, y) => x - y);
+    res.form = { ok: forms.every((x) => x.ok), ms: Math.round(sorted[2]), min_ms: Math.round(sorted[0]), max_ms: Math.round(sorted[4]), calls: form.calls.length };
     step('정확도');
     const acc = {};
     for (const k of ['iframe', 'shadow', 'confirm', 'prompt', 'upload', 'late']) {
@@ -273,6 +287,8 @@ async function bench(a, base, file) {
     const dcRaw = a.eval(EXPR.dc);
     const dc = asObj(dcRaw) || {};
     res.dc = { ms: Math.round(performance.now() - t1), title: dc.title || null, comments: dc.comments?.length ?? 0, out_chars: (o.text?.length ?? 0) + JSON.stringify(dcRaw ?? '').length };
+    // 에이전트가 페이지를 처음 볼 때 받는 기본 스냅샷의 크기(토큰 비용)입니다.
+    res.dc.snap_chars = a.snapText().length;
     step('리치 편집기(Lexical)');
     a.open(LEXICAL_URL); a.wait(2500);
     res.lexical = !!a.lexical();

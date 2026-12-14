@@ -57,9 +57,10 @@ const PACED = new Set(['click', 'dblclick', 'drag', 'type', 'paste', 'press', 's
 const DEFAULT_PACE = { 'instagram.com': [1000, 3000], 'x.com': [1000, 3000], 'facebook.com': [1000, 3000], 'threads.com': [1000, 3000] };
 const paceLast = new Map(); // 규칙(호스트) -> 마지막 쓰기 동작 시각(예약된 시각 포함)
 
+let paceCache = null;
 async function paceRules() {
-  const { pace } = await chrome.storage.local.get('pace');
-  return pace || DEFAULT_PACE;
+  if (!paceCache) paceCache = (await chrome.storage.local.get('pace')).pace || DEFAULT_PACE;
+  return paceCache;
 }
 
 // 명령 대상 탭의 사이트가 규칙에 맞으면 앞 동작으로부터 간격이 찰 때까지 기다리고, 기다린 시간을 돌려줍니다.
@@ -67,9 +68,8 @@ async function paceRules() {
 async function pace(a, scale = 1) {
   const tabId = await resolveTab(a).catch(() => null);
   if (tabId == null) return null;
-  const tab = await chrome.tabs.get(tabId).catch(() => null);
   let host;
-  try { host = new URL(tab.url).hostname; } catch { return null; }
+  try { host = new URL(a.__url).hostname; } catch { return null; }
   const rules = await paceRules();
   const rule = Object.keys(rules).find((h) => host === h || host.endsWith(`.${h}`));
   if (!rule) return null;
@@ -405,6 +405,8 @@ async function closeSpace(name) {
 // 작업 공간의 탭만 조작합니다. 사용자가 쓰는 창과 다른 작업 공간의 탭은 건드리지 않습니다.
 // 탭을 지정하지 않으면 마지막으로 연 탭(팝업 포함), 없으면 전용 창의 활성 탭을 씁니다.
 async function resolveTab(a) {
+  // 한 명령 안에서는 처음 찾은 탭을 다시 씁니다(간격 제한 확인과 명령 본문이 같은 탭을 봅니다).
+  if (a.__tabId != null) return a.__tabId;
   const tabs = await spaceTabs(a.space);
   const s = spaces.get(a.space);
   let t;
@@ -421,6 +423,8 @@ async function resolveTab(a) {
     s.currentTab = t.id;
     await saveSpaces();
   }
+  a.__tabId = t.id;
+  a.__url = t.url;
   return t.id;
 }
 
@@ -496,6 +500,9 @@ async function setupSession(tabId, sessionId) {
 
 chrome.debugger.onEvent.addListener((src, method, params) => {
   const s = st(src.tabId);
+  // 폼 제출처럼 입력 처리 뒤에 시작되는 이동을 settleNavigation이 알 수 있게 기록합니다.
+  if (method === 'Page.frameRequestedNavigation' && !src.sessionId && params.disposition === 'currentTab') s.navReq = { t: Date.now(), frameId: params.frameId };
+  if (!src.sessionId && ((method === 'Page.frameNavigated' && !params.frame.parentId) || (method === 'Page.navigatedWithinDocument' && params.frameId === s.navReq?.frameId))) s.navDone = Date.now();
   if (method === 'Target.attachedToTarget') {
     if (params.targetInfo.type !== 'iframe') return;
     s.sessions.set(params.sessionId, params.targetInfo.targetId);
@@ -848,20 +855,30 @@ async function pageLocate(L, t) {
   if (el.disabled || el.getAttribute('aria-disabled') === 'true') return { count: 1, desc, problem: '비활성 상태입니다' };
   el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
   let r = el.getBoundingClientRect();
-  if (t.stable) {
-    // 최상위 문서는 다음 프레임에서 다시 잽니다. iframe은 부모 문서의 스크롤이 다른 프로세스에서 늦게 반영되므로 50ms를 기다립니다.
-    if (window.top === window) await new Promise((res) => { requestAnimationFrame(() => res()); setTimeout(res, 100); });
+  const hidden = document.visibilityState === 'hidden';
+  const animating = () => {
+    const chain = new Set();
+    for (let n = el; n; n = n.parentNode || n.host) chain.add(n);
+    const roots = new Set([document, el.getRootNode()]);
+    return [...roots].some((root) => root.getAnimations?.().some((a) => a.playState === 'running' && chain.has(a.effect?.target)));
+  };
+  // iframe은 부모 문서의 스크롤이 다른 프로세스에서 늦게 반영되므로 항상 50ms를 기다립니다.
+  // 최상위 문서는 요소나 조상이 애니메이션 중일 때만 다음 프레임에서 다시 잽니다.
+  if (t.stable && !hidden && (window.top !== window || animating())) {
+    if (window.top === window) await new Promise((res) => { requestAnimationFrame(() => requestAnimationFrame(() => res())); setTimeout(res, 100); });
     else await new Promise((res) => setTimeout(res, 50));
     const r2 = el.getBoundingClientRect();
     if (r2.x !== r.x || r2.y !== r.y || r2.width !== r.width || r2.height !== r.height) return { count: 1, desc, problem: '움직이는 중입니다' };
     r = r2;
   }
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
-  if (t.hit === false) return { count: 1, x, y, w: r.width, h: r.height, desc, covered: null, problem: null }; // 마우스로 누르지 않는 동작(select·업로드)
+  if (t.hit === false) return { count: 1, x, y, w: r.width, h: r.height, desc, covered: null, problem: null, hidden }; // 마우스로 누르지 않는 동작(select·업로드)
   const root = el.getRootNode();
   const hit = (root.elementFromPoint ? root : document).elementFromPoint(x, y);
   const covered = hit && hit !== el && !el.contains(hit) && !hit.contains(el) ? L.describe(hit) : null;
-  return { count: 1, x, y, desc, covered, problem: covered ? `${covered} 요소에 가려져 있습니다` : null };
+  // 링크이거나 폼을 제출하는 버튼일 때만 이동이 늦게 시작될 수 있습니다(입력란을 누르는 것은 이동하지 않습니다).
+  const nav = !!el.closest('a[href], area[href]') || (!!el.form && (el.type === 'submit' || el.type === 'image'));
+  return { count: 1, x, y, desc, covered, problem: covered ? `${covered} 요소에 가려져 있습니다` : null, hidden, nav };
 }
 
 function pageIsFileInput(L, t) {
@@ -1168,7 +1185,7 @@ async function locate(tabId, target, o = {}) {
     const now = Date.now();
     if (found && (!found.r.problem || (found.r.covered && now - start > 2000))) {
       const o = await frameOrigin(tabId, frames, found.frame);
-      return { frame: found.frame, x: o.x + found.r.x, y: o.y + found.r.y, w: found.r.w, h: found.r.h, desc: found.r.desc, covered: found.r.covered };
+      return { frame: found.frame, x: o.x + found.r.x, y: o.y + found.r.y, w: found.r.w, h: found.r.h, desc: found.r.desc, covered: found.r.covered, hidden: !!found.r.hidden, nav: !!found.r.nav };
     }
     if (now >= end) {
       throw new Error(found ? `${josa(`${target}(${found.r.desc})`, '이/가')} ${found.r.problem}.` : `"${target}"에 맞는 요소를 ${timeout ?? DEFAULT_TIMEOUT}ms 안에 찾지 못했습니다.`);
@@ -1194,28 +1211,61 @@ async function mouseAt(tabId, x, y, kind) {
 async function clickTarget(tabId, target, timeout, kind = 'click') {
   const verb = { click: '클릭', double: '더블클릭', hover: '호버' }[kind];
   if (!target) throw new Error(`${verb}할 대상이 필요합니다. 참조(e12), 좌표(x,y), 선택자(text=…, role=…, css=…) 중 하나를 주십시오.`);
-  const hidden = await isHidden(tabId);
   const fallback = (frame, t) => domFallback(tabId, frame, kind === 'hover' ? pageDomHover : pageDomClick, { ...t, double: kind === 'double' });
+  const since = Date.now();
+  const settle = (fence = true) => (kind === 'hover' ? '' : settleNavigation(tabId, since, fence));
   const m = COORD.exec(target);
   if (m) {
+    const hidden = (st(tabId).hidden = await isHidden(tabId));
     const main = await mainFrame(tabId);
     st(tabId).focusFrameKey = main.key;
     if (hidden) {
       await fallback(main, { x: +m[1], y: +m[2] });
-      return `${josa(`(${m[1]}, ${m[2]})`, '을/를')} ${verb}했습니다.${HIDDEN_NOTE}`;
+      return `${josa(`(${m[1]}, ${m[2]})`, '을/를')} ${verb}했습니다.${HIDDEN_NOTE}` + (await settle());
     }
     await mouseAt(tabId, +m[1], +m[2], kind);
-    return `${josa(`(${m[1]}, ${m[2]})`, '을/를')} ${verb}했습니다.`;
+    return `${josa(`(${m[1]}, ${m[2]})`, '을/를')} ${verb}했습니다.` + (await settle());
   }
-  const loc = await locate(tabId, target, { timeout, stable: !hidden });
+  const loc = await locate(tabId, target, { timeout, stable: true });
+  const hidden = (st(tabId).hidden = loc.hidden);
   st(tabId).focusFrameKey = loc.frame.key;
   const label = isRef(target) ? target : `${target}(${loc.desc})`;
   if (hidden) {
     await fallback(loc.frame, tgt(target));
-    return `${josa(label, '을/를')} ${verb}했습니다.${HIDDEN_NOTE}`;
+    return `${josa(label, '을/를')} ${verb}했습니다.${HIDDEN_NOTE}` + (await settle());
   }
   await mouseAt(tabId, loc.x, loc.y, kind);
-  return `${josa(label, '을/를')} ${verb}했습니다.` + (loc.covered ? ` 주의: 해당 위치를 ${loc.covered} 요소가 가리고 있습니다.` : '');
+  return `${josa(label, '을/를')} ${verb}했습니다.` + (loc.covered ? ` 주의: 해당 위치를 ${loc.covered} 요소가 가리고 있습니다.` : '') + (await settle(loc.nav));
+}
+
+// 클릭·키 입력으로 페이지 이동이 시작됐으면 끝날 때까지(최대 5초) 기다리고, 이동한 페이지를 알려 줍니다.
+// 입력 이벤트가 처리된 뒤에 묻기 때문에, 이동이 시작됐다면 탭은 이미 loading 상태입니다.
+async function settleNavigation(tabId, since, fence = true) {
+  const s = st(tabId);
+  // 탭 상태만 보면 iframe·파비콘 때문에 잠깐 loading이 되는 것을 이동으로 착각하므로, 이 동작 뒤에 최상위 문서의 이동이 요청됐는지로 판단합니다.
+  const requested = () => s.navReq && s.navReq.t >= since;
+  // 폼 제출은 입력 처리 뒤의 작업으로 미뤄지므로, 링크·제출 버튼과 Enter는 페이지의 작업 큐를 한 번 비운 뒤에 다시 봅니다.
+  if (!requested() && fence) await evalMain(tabId, 'new Promise((r) => setTimeout(r, 0))').catch(() => {});
+  if (!requested()) return '';
+  const { frameTree } = await cdp(tabId, 'Page.getFrameTree');
+  if (s.navReq.frameId !== frameTree.frame.id) return '';
+  // 이동이 시작(loading)되거나 이미 반영(같은 문서 안의 이동 포함)될 때까지 최대 1초, 그 뒤 불러오기가 끝날 때까지 최대 5초 기다립니다.
+  const committed = () => s.navDone != null && s.navDone >= s.navReq.t;
+  let tab = await chrome.tabs.get(tabId);
+  const startBy = Date.now() + 1000;
+  while (tab.status !== 'loading' && !committed() && Date.now() < startBy) {
+    await sleep(30);
+    tab = await chrome.tabs.get(tabId);
+  }
+  if (tab.status !== 'loading' && !committed()) return '';
+  const endBy = Date.now() + 5000;
+  while (tab.status === 'loading' && Date.now() < endBy) {
+    await sleep(50);
+    tab = await chrome.tabs.get(tabId);
+  }
+  return tab.status === 'loading'
+    ? ` 페이지가 아직 불러오는 중입니다: ${tab.pendingUrl || tab.url}`
+    : ` 페이지가 바뀌었습니다: [${tab.id}] ${tab.title} — ${tab.url}`;
 }
 
 // 실제 마우스로 끌어놓습니다. HTML5 끌어놓기(draggable)는 크롬이 가로챈 끌기 데이터를 놓을 위치에 전달하고,
@@ -1339,7 +1389,7 @@ const COMMANDS = {
 
   async use(a) {
     const id = Number(a.argv?.[0]);
-    const tabId = await resolveTab({ tab: id, __cmd: 'use' });
+    const tabId = await resolveTab({ space: a.space, tab: id, __cmd: 'use' });
     return `${tabId}번 탭을 활성화했습니다.`;
   },
 
@@ -1568,7 +1618,7 @@ const COMMANDS = {
       note = await clickTarget(tabId, argv[0], a.timeout);
       text = argv.slice(1).join(' ');
     }
-    if (await isHidden(tabId)) {
+    if (note ? st(tabId).hidden : await isHidden(tabId)) {
       const frame = await focusFrame(tabId);
       if (a.clear) {
         await evalIn(tabId, frame, pageSelectAll);
@@ -1581,7 +1631,8 @@ const COMMANDS = {
       const sel = await evalIn(tabId, await focusFrame(tabId), pageSelectAll);
       if (!sel?.ok) await pressKey(tabId, 'Control+a');
       if (!sel?.plain) await sleep(50); // 리치 편집기가 selectionchange를 반영할 시간을 줍니다(일반 입력란은 즉시 반영됩니다).
-      await pressKey(tabId, 'Backspace');
+      // 선택한 내용은 새 글자를 넣으면 그 글자로 바뀌므로, 넣을 글자가 있으면 지우는 키를 따로 보내지 않습니다.
+      if (!text) await pressKey(tabId, 'Backspace');
     }
     await cdp(tabId, 'Input.insertText', { text });
     return `${text.length}자를 입력했습니다.` + (note.includes('주의') ? ` ${note}` : '');
@@ -1615,8 +1666,9 @@ const COMMANDS = {
     const tabId = await resolveTab(a);
     const combo = a.argv?.[0];
     if (!combo) throw new Error('누를 키가 필요합니다. 예: Enter, Control+a');
+    const since = Date.now();
     const fallback = await pressKey(tabId, combo);
-    return `${josa(combo, '을/를')} 눌렀습니다.` + (fallback ? HIDDEN_NOTE : '');
+    return `${josa(combo, '을/를')} 눌렀습니다.` + (fallback ? HIDDEN_NOTE : '') + (await settleNavigation(tabId, since, /^(Enter|NumpadEnter)$/.test(combo.split('+').pop())));
   },
 
   async scroll(a) {
@@ -1931,6 +1983,7 @@ const COMMANDS = {
     const rules = { ...(await paceRules()) };
     if (host === 'reset') {
       await chrome.storage.local.remove('pace');
+      paceCache = null;
       return '동작 간격 제한을 기본값으로 되돌렸습니다.';
     }
     if (host) {
@@ -1945,6 +1998,7 @@ const COMMANDS = {
         rules[host.toLowerCase()] = [min, max];
       }
       await chrome.storage.local.set({ pace: rules });
+      paceCache = null;
     }
     const lines = Object.entries(rules).map(([h, [min, max]]) => `${h}: ${min}-${max}ms`);
     return lines.length ? `쓰기 동작(${[...PACED].join(', ')}) 사이 간격:\n${lines.join('\n')}` : '동작 간격 제한 규칙이 없습니다.';
