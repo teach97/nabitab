@@ -177,7 +177,7 @@ chrome.windows.onFocusChanged.addListener((id) => {
 // 사용자 개입 감지: 에이전트 창은 포커스 없이 만들고 조작하므로, 에이전트 창에 포커스가 오면 사용자가 직접 연 것입니다.
 // 그 작업 공간은 사용자에게 넘어가고, 에이전트는 reclaim으로 되찾기 전까지 조작 명령을 쓸 수 없습니다.
 // 방금 만든 창(팝업은 생성 직후 포커스를 받음), Tabhand가 창 상태를 바꾼 직후, 서비스 워커가 막 시작했을 때(크롬 시작 직후
-// 세션 복원으로 되살아난 에이전트 창이 포커스를 받는 경우), 탭 그룹 이름으로 막 이어받은 창은 사용자 개입으로 보지 않습니다.
+// 세션 복원으로 되살아난 에이전트 창이 포커스를 받는 경우), 재시작 뒤 막 이어받은 창은 사용자 개입으로 보지 않습니다.
 const winCreatedAt = new Map();
 let ownFocusUntil = Date.now() + 10000;
 chrome.windows.onCreated.addListener((w) => winCreatedAt.set(w.id, Date.now()));
@@ -198,41 +198,79 @@ const DEFAULT_SPACE = 'default';
 const spaces = new Map();
 const creating = new Map(); // 이름 -> 창을 만드는 중인 Promise(같은 공간의 창이 두 번 생기지 않게 합니다)
 
-// 작업 공간 창의 탭은 "Tabhand · 이름" 탭 그룹으로 묶습니다. 사용자가 어느 창이 에이전트 창인지 알아볼 수 있고,
-// 크롬은 재시작 때 탭 그룹 이름까지 복원하므로 창 번호가 바뀌어도 이 이름으로 작업 공간을 다시 찾습니다.
-const GROUP_PREFIX = 'Tabhand · ';
+// 0.8.1~0.10.0은 작업 공간 창의 탭을 "Tabhand · 이름" 탭 그룹으로 묶었습니다. 크롬이 탭 그룹을 자동으로 저장해
+// 창을 닫아도 저장된 탭 그룹 목록에 남으므로 더는 쓰지 않습니다. 남은 그룹은 풀고(풀면 크롬이 저장 목록에서도 지웁니다),
+// 에이전트 창이 아닌 곳에 열린 그룹(사용자가 저장 목록에서 연 이전 에이전트 탭)은 탭까지 닫습니다.
+const LEGACY_GROUP = 'Tabhand · ';
 const SPACE_NAME = /^[\w.-]{1,40}$/;
 
-async function groupTabs(name, tabIds) {
-  const s = spaces.get(name);
-  if (!s || !tabIds.length) return;
-  const title = GROUP_PREFIX + name;
-  try {
-    const g = (await chrome.tabGroups.query({ windowId: s.winId })).find((x) => x.title === title);
-    if (g) await chrome.tabs.group({ groupId: g.id, tabIds });
-    else await chrome.tabGroups.update(await chrome.tabs.group({ tabIds, createProperties: { windowId: s.winId } }), { title, color: 'grey' });
-  } catch (e) {
-    console.warn('탭 그룹을 만들 수 없습니다:', e.message); // 팝업 창은 탭 그룹을 지원하지 않습니다.
-  }
+async function dropLegacyGroup(g) {
+  if (!g.title?.startsWith(LEGACY_GROUP)) return;
+  const ids = (await chrome.tabs.query({ groupId: g.id })).map((t) => t.id);
+  if (!ids.length) return;
+  await chrome.tabs.ungroup(ids).catch(() => {});
+  if (!spaceOfWindow(g.windowId)) await chrome.tabs.remove(ids).catch(() => {});
+}
+for (const ev of [chrome.tabGroups.onCreated, chrome.tabGroups.onUpdated]) {
+  ev.addListener(async (g) => {
+    await ready;
+    await dropLegacyGroup(g);
+  });
 }
 
-// 작업 공간 정보 없이 남아 있는 "Tabhand · 이름" 그룹의 창을 그 작업 공간으로 이어받습니다(브라우저 재시작 뒤 세션 복원 등).
-async function adoptFromGroups() {
+// 브라우저를 다시 시작하면 작업 공간 정보(session 저장소)가 사라지고 창 번호도 바뀝니다. 그래서 작업 공간 창마다
+// 탭 주소 목록과 창 위치·크기를 local 저장소(spaceSig)에 남겨 두고, 세션 복원으로 되살아난 창 중 둘 다 같은 창이
+// 하나뿐이면 그 공간으로 이어받습니다. 서명은 Tabhand가 공간을 닫을 때만 지웁니다(크롬 종료 중의 창 닫힘으로 지워지지 않게).
+function sigOf(w) {
+  return { urls: w.tabs.map((t) => t.url || t.pendingUrl || ''), left: w.left, top: w.top, width: w.width, height: w.height };
+}
+const sameSig = (a, b) => a.urls.length === b.urls.length && a.urls.every((u, i) => u === b.urls[i])
+  && ['left', 'top', 'width', 'height'].every((k) => Math.abs(a[k] - b[k]) <= 8);
+let sigTimer = null;
+function saveSigsSoon() {
+  clearTimeout(sigTimer);
+  sigTimer = setTimeout(saveSigs, 1000);
+}
+async function saveSigs(forget) {
+  const { spaceSig = {} } = await chrome.storage.local.get('spaceSig');
+  if (forget) delete spaceSig[forget];
+  for (const [name, s] of spaces) {
+    const w = await chrome.windows.get(s.winId, { populate: true }).catch(() => null);
+    if (w) spaceSig[name] = sigOf(w);
+  }
+  await chrome.storage.local.set({ spaceSig });
+}
+async function adoptRestored() {
+  const { spaceSig = {} } = await chrome.storage.local.get('spaceSig');
+  const wins = await chrome.windows.getAll({ populate: true, windowTypes: ['normal'] });
   let changed = false;
-  for (const g of await chrome.tabGroups.query({})) {
-    const name = g.title?.startsWith(GROUP_PREFIX) ? g.title.slice(GROUP_PREFIX.length) : null;
-    if (!name || !SPACE_NAME.test(name) || spaces.has(name) || spaceOfWindow(g.windowId)) continue;
-    const tabs = await chrome.tabs.query({ windowId: g.windowId });
-    spaces.set(name, { winId: g.windowId, currentTab: tabs.find((t) => t.active)?.id ?? null, popupWins: [], notes: [], userOwned: false });
-    winCreatedAt.set(g.windowId, Date.now());
-    for (const t of tabs) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
+  for (const [name, sig] of Object.entries(spaceSig)) {
+    if (spaces.has(name) || !SPACE_NAME.test(name)) continue;
+    const hits = wins.filter((w) => !spaceOfWindow(w.id) && sameSig(sigOf(w), sig));
+    if (hits.length !== 1) continue;
+    const w = hits[0];
+    spaces.set(name, { winId: w.id, currentTab: w.tabs.find((t) => t.active)?.id ?? null, popupWins: [], notes: [], userOwned: false });
+    winCreatedAt.set(w.id, Date.now());
+    for (const t of w.tabs) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
     changed = true;
   }
   if (changed) await saveSpaces();
 }
+chrome.tabs.onUpdated.addListener((id, info, tab) => {
+  if (info.url && spaceOfWindow(tab.windowId)) saveSigsSoon();
+});
+chrome.tabs.onRemoved.addListener((id, info) => {
+  if (!info.isWindowClosing && spaceOfWindow(info.windowId)) saveSigsSoon();
+});
+chrome.tabs.onMoved.addListener((id, info) => {
+  if (spaceOfWindow(info.windowId)) saveSigsSoon();
+});
+chrome.windows.onBoundsChanged.addListener((w) => {
+  if (spaceOfWindow(w.id)) saveSigsSoon();
+});
 
 // 서비스 워커가 다시 시작되면 session 저장소에서, 확장을 다시 불러왔으면 reload 직전에 넘겨 둔 값에서 복원합니다.
-// 브라우저를 다시 시작했으면 둘 다 없으므로 탭 그룹 이름으로 찾습니다.
+// 브라우저를 다시 시작했으면 둘 다 없으므로 주소 목록과 창 위치로 찾습니다.
 const ready = (async () => {
   const { spaces: saved = {} } = await chrome.storage.session.get('spaces');
   const local = await chrome.storage.local.get(['reloadSpaces', 'reloadWinId']);
@@ -247,19 +285,16 @@ const ready = (async () => {
       for (const t of await chrome.tabs.query({ windowId: v.winId })) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
     }
   }
+  await adoptRestored();
   await saveSpaces();
-  // 탭 그룹이 없던 이전 버전의 작업 공간 창도 묶어 둡니다.
-  for (const [name, s] of spaces) {
-    const loose = (await chrome.tabs.query({ windowId: s.winId })).filter((t) => t.groupId === -1).map((t) => t.id);
-    await groupTabs(name, loose);
-  }
-  await adoptFromGroups();
+  for (const g of await chrome.tabGroups.query({})) await dropLegacyGroup(g);
 })();
 
 async function saveSpaces() {
   const out = {};
   for (const [name, s] of spaces) out[name] = { winId: s.winId, currentTab: s.currentTab, popupWins: s.popupWins, userOwned: s.userOwned };
   await chrome.storage.session.set({ spaces: out });
+  saveSigsSoon();
 }
 
 // 창이 속한 작업 공간의 이름입니다(전용 창 또는 그 공간의 탭이 띄운 팝업 창).
@@ -277,7 +312,7 @@ chrome.tabs.onCreated.addListener(async (tab) => {
   const own = spaceOfWindow(tab.windowId);
   if (own) {
     await chrome.tabs.update(tab.id, { muted: true }).catch(() => {});
-    if (tab.windowId === spaces.get(own).winId) await groupTabs(own, [tab.id]);
+    if (tab.windowId === spaces.get(own).winId) saveSigsSoon();
     if (tab.openerTabId != null) note(own, `새 탭이 열렸습니다: [${tab.id}] ${tab.pendingUrl || tab.url || ''}`);
     return;
   }
@@ -322,7 +357,7 @@ async function spaceWindow(name) {
   if (s && (await chrome.windows.get(s.winId).catch(() => null))) return s.winId;
   if (s) spaces.delete(name);
   // 세션 복원은 서비스 워커가 시작된 뒤에 창을 되살릴 수 있으므로, 새 창을 만들기 전에 한 번 더 찾아봅니다.
-  await adoptFromGroups();
+  await adoptRestored();
   s = spaces.get(name);
   if (s) return s.winId;
   if (!creating.has(name)) creating.set(name, createSpaceWindow(name).finally(() => creating.delete(name)));
@@ -349,7 +384,6 @@ async function createSpaceWindow(name) {
   spaces.set(name, { winId: w.id, currentTab: null, popupWins: [], notes: [], userOwned: false });
   await saveSpaces();
   await chrome.tabs.update(w.tabs[0].id, { muted: true });
-  await groupTabs(name, [w.tabs[0].id]);
   return w.id;
 }
 
@@ -364,6 +398,7 @@ async function closeSpace(name) {
   const s = spaces.get(name);
   spaces.delete(name);
   await saveSpaces();
+  await saveSigs(name);
   for (const id of [s.winId, ...s.popupWins]) await chrome.windows.remove(id).catch(() => {});
 }
 
@@ -1661,7 +1696,7 @@ const COMMANDS = {
     return evalMain(tabId, (a.argv || []).join(' '));
   },
 
-  // --fresh면 작업 공간 정보를 넘기지 않아, 브라우저를 다시 시작한 것과 같은 상태(탭 그룹 이름으로 찾기)가 됩니다.
+  // --fresh면 작업 공간 정보를 넘기지 않아, 브라우저를 다시 시작한 것과 같은 상태(주소 목록과 창 위치로 찾기)가 됩니다.
   async reload(a) {
     if (!a.fresh) {
       const out = {};
