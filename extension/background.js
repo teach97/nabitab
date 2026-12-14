@@ -8,6 +8,7 @@ let port = null;
 function connect() {
   port = chrome.runtime.connectNative(HOST);
   port.onMessage.addListener(onMessage);
+  sendHello();
   port.onDisconnect.addListener(() => {
     console.warn('호스트 연결이 끊어졌습니다:', chrome.runtime.lastError?.message);
     port = null;
@@ -15,6 +16,22 @@ function connect() {
   });
 }
 connect();
+
+// 크롬 프로필마다 이 확장이 따로 실행되므로, 프로필을 구분하는 ID를 처음 한 번 만들어 둡니다.
+// 호스트는 hello를 받은 뒤 프로필별 연결 정보 파일을 씁니다.
+async function profileInfo() {
+  let { profileId, profileName = '' } = await chrome.storage.local.get(['profileId', 'profileName']);
+  if (!profileId) {
+    profileId = 'p' + [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    await chrome.storage.local.set({ profileId });
+  }
+  return { id: profileId, name: profileName };
+}
+
+async function sendHello() {
+  const hello = await profileInfo();
+  port?.postMessage({ hello });
+}
 
 // 창 번호는 브라우저를 다시 시작하면 다른 창을 가리킬 수 있으므로 넘겨 둔 값을 버립니다.
 chrome.runtime.onStartup.addListener(() => chrome.storage.local.remove(['reloadSpaces', 'reloadWinId']));
@@ -32,6 +49,37 @@ const eventWaiters = new Set(); // { tabId, method, resolve }
 const downloads = []; // 에이전트 탭에서 시작된 다운로드
 let lastCommandAt = 0;
 
+// 동작 간격 제한: SNS 계정 보호를 위해, 규칙에 맞는 사이트에서는 쓰기 동작 사이에 무작위 간격을 둡니다.
+// 사람이 낼 수 없는 연타(특히 batch)를 막는 것이 목적입니다. 규칙은 chrome.storage.local의 pace에 저장합니다.
+const PACED = new Set(['click', 'dblclick', 'drag', 'type', 'paste', 'press', 'select', 'upload']);
+const DEFAULT_PACE = { 'instagram.com': [1000, 3000], 'x.com': [1000, 3000], 'facebook.com': [1000, 3000], 'threads.com': [1000, 3000] };
+const paceLast = new Map(); // 규칙(호스트) -> 마지막 쓰기 동작 시각(예약된 시각 포함)
+
+async function paceRules() {
+  const { pace } = await chrome.storage.local.get('pace');
+  return pace || DEFAULT_PACE;
+}
+
+// 명령 대상 탭의 사이트가 규칙에 맞으면 앞 동작으로부터 간격이 찰 때까지 기다리고, 기다린 시간을 돌려줍니다.
+// 작업 공간이 여러 개여도 같은 사이트(같은 계정)의 동작은 하나의 간격을 공유합니다.
+async function pace(a) {
+  const tabId = await resolveTab(a).catch(() => null);
+  if (tabId == null) return null;
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  let host;
+  try { host = new URL(tab.url).hostname; } catch { return null; }
+  const rules = await paceRules();
+  const rule = Object.keys(rules).find((h) => host === h || host.endsWith(`.${h}`));
+  if (!rule) return null;
+  const [min, max] = rules[rule];
+  const now = Date.now();
+  const last = paceLast.get(rule);
+  const at = last == null ? now : Math.max(now, last + min + Math.random() * (max - min));
+  paceLast.set(rule, at);
+  if (at > now) await sleep(at - now);
+  return at > now ? { rule, ms: at - now } : null;
+}
+
 async function onMessage(msg) {
   inflight++;
   lastCommandAt = Date.now();
@@ -43,7 +91,10 @@ async function onMessage(msg) {
     const space = msg.args?.space || DEFAULT_SPACE;
     if (!/^[\w.-]{1,40}$/.test(space)) throw new Error(`작업 공간 이름은 영문·숫자·_.-로 40자까지 쓸 수 있습니다: ${space}`);
     await ready;
-    let result = await raceDialog(fn({ ...(msg.args || {}), space, __cmd: msg.cmd }), msg.cmd);
+    const args = { ...(msg.args || {}), space, __cmd: msg.cmd };
+    const waited = PACED.has(msg.cmd) ? await pace(args) : null;
+    let result = await raceDialog(fn(args), msg.cmd);
+    if (waited && typeof result === 'string') result += ` (동작 간격 제한: ${waited.rule}에서 ${(waited.ms / 1000).toFixed(1)}초 기다렸습니다)`;
     const notes = spaces.get(space)?.notes.splice(0) || [];
     if (notes.length && typeof result === 'string') result += `\n${notes.join('\n')}`;
     reply = { id: msg.id, ok: true, result };
@@ -763,6 +814,21 @@ function pageDomType(L, t) {
   return { error: '입력할 요소에 포커스가 없습니다. 먼저 입력란을 클릭하십시오.' };
 }
 
+// 포커스된 요소에 붙여넣기 이벤트를 보냅니다. 사용자 클립보드는 쓰지 않습니다.
+// 리치 편집기는 이벤트의 clipboardData를 읽어 처리하고(preventDefault), 처리하지 않으면 handled가 false입니다.
+function pagePaste(L, t) {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  const editable = !!el && (el.localName === 'input' || el.localName === 'textarea' || el.isContentEditable);
+  if (!el || el === document.body) return { handled: false, editable: false };
+  const dt = new DataTransfer();
+  dt.setData('text/plain', t.text);
+  if (t.html) dt.setData('text/html', t.html);
+  const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true, composed: true });
+  el.dispatchEvent(ev);
+  return { handled: ev.defaultPrevented, editable };
+}
+
 function pageDomPress(L, t) {
   let el = document.activeElement || document.body;
   while (el.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
@@ -1141,6 +1207,30 @@ const COMMANDS = {
     return `${text.length}자를 입력했습니다.` + (note.includes('주의') ? ` ${note}` : '');
   },
 
+  // 붙여넣기입니다. 리치 편집기(Draft.js, Lexical, ProseMirror 등)는 붙여넣기 이벤트로 처리하므로
+  // 서식(--html)과 편집기 고유 동작(링크 미리보기, 멘션 등)이 살아납니다. 이벤트를 처리하지 않는 입력란에는 일반 입력으로 넣습니다.
+  async paste(a) {
+    const tabId = await resolveTab(a);
+    const argv = a.argv || [];
+    let text = argv.join(' ');
+    let note = '';
+    if (argv.length > 1 && (a.has_target || isRef(argv[0]) || isSelector(argv[0]))) {
+      note = await clickTarget(tabId, argv[0], a.timeout);
+      text = argv.slice(1).join(' ');
+    }
+    const frame = await focusFrame(tabId);
+    const r = await evalIn(tabId, frame, pagePaste, { text, html: a.html || null });
+    const warn = note.includes('주의') ? ` ${note}` : '';
+    if (r.handled) return `${text.length}자를 붙여 넣었습니다(편집기가 붙여넣기를 처리).${warn}`;
+    if (!r.editable) throw new Error('붙여 넣을 요소에 포커스가 없습니다. 대상을 주거나 먼저 입력란을 클릭하십시오.');
+    if (await isHidden(tabId)) {
+      await domFallback(tabId, frame, pageDomType, { text, clear: false });
+      return `${text.length}자를 붙여 넣었습니다(일반 입력).${HIDDEN_NOTE}`;
+    }
+    await cdp(tabId, 'Input.insertText', { text });
+    return `${text.length}자를 붙여 넣었습니다(일반 입력).${warn}`;
+  },
+
   async press(a) {
     const tabId = await resolveTab(a);
     const combo = a.argv?.[0];
@@ -1277,6 +1367,50 @@ const COMMANDS = {
     if (s.userOwned) return `${a.space} 작업 공간은 사용자에게 넘겼으므로 닫지 않았습니다.`;
     await closeSpace(a.space);
     return `${a.space} 작업 공간을 닫았습니다.`;
+  },
+
+  // 동작 간격 제한 규칙입니다. pace(목록) · pace <사이트> <최소>-<최대>(ms) · pace <사이트> off · pace reset(기본값)
+  async pace(a) {
+    const [host, value] = a.argv || [];
+    const rules = { ...(await paceRules()) };
+    if (host === 'reset') {
+      await chrome.storage.local.remove('pace');
+      return '동작 간격 제한을 기본값으로 되돌렸습니다.';
+    }
+    if (host) {
+      if (!/^[a-z0-9.-]+$/i.test(host)) throw new Error(`사이트는 도메인으로 쓰십시오. 예: instagram.com`);
+      if (value === 'off') {
+        delete rules[host];
+      } else {
+        const m = /^(\d+)(?:-(\d+))?$/.exec(value || '');
+        if (!m) throw new Error('pace <사이트> <최소>-<최대>(ms) 또는 pace <사이트> off로 쓰십시오. 예: pace instagram.com 1000-3000');
+        const min = Number(m[1]), max = Number(m[2] ?? m[1]);
+        if (max < min || max > 60000) throw new Error('간격은 최소 이상, 60000ms 이하여야 합니다.');
+        rules[host.toLowerCase()] = [min, max];
+      }
+      await chrome.storage.local.set({ pace: rules });
+    }
+    const lines = Object.entries(rules).map(([h, [min, max]]) => `${h}: ${min}-${max}ms`);
+    return lines.length ? `쓰기 동작(${[...PACED].join(', ')}) 사이 간격:\n${lines.join('\n')}` : '동작 간격 제한 규칙이 없습니다.';
+  },
+
+  // 이 크롬 프로필의 ID·이름과, 알아보기 쉽도록 사용자가 마지막으로 쓴 창의 탭 제목입니다.
+  // profile name <이름>으로 이름을 붙입니다.
+  async profile(a) {
+    const [action, name] = a.argv || [];
+    if (action === 'name') {
+      if (name === '-') await chrome.storage.local.remove('profileName'); // 이름 지우기
+      else if (!name || !/^[\p{L}\p{N}_.-]{1,40}$/u.test(name)) throw new Error('이름은 글자·숫자·_.-로 40자까지 쓸 수 있습니다(지우려면 -).');
+      else await chrome.storage.local.set({ profileName: name });
+      await sendHello();
+    } else if (action) {
+      throw new Error('profile 또는 profile name <이름>으로 쓰십시오.');
+    }
+    const p = await profileInfo();
+    const wins = (await chrome.windows.getAll({ populate: true })).filter((w) => spaceOfWindow(w.id) == null && w.type === 'normal');
+    const recent = [...focusHistory].reverse().map((f) => wins.find((w) => w.id === f.id)).find(Boolean) || wins[0];
+    const title = recent?.tabs.find((t) => t.active)?.title || '';
+    return `${p.name ? `이름 ${p.name}, ` : ''}사용자 창 ${wins.length}개${title ? `, 최근 창: ${title}` : ''}`;
   },
 
   // 원시 CDP 명령을 현재 탭에 보냅니다. 브라우저 수준 명령은 크롬이 확장에 허용하지 않습니다.

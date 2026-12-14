@@ -41,7 +41,7 @@ check('initialize', init.result?.serverInfo?.name === 'tabhand');
 child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
 const list = await rpc('tools/list', {});
-check('tools/list', list.result.tools.length === 19, `${list.result.tools.length}개`);
+check('tools/list', list.result.tools.length === 20, `${list.result.tools.length}개`);
 
 const nav = await tool('navigate', { url, new_tab: true });
 check('navigate', !nav.isError, `${nav.ms}ms`);
@@ -147,6 +147,27 @@ check('다운로드는 tabhand 하위 폴더에 저장', !!saved && /[\\/]tabhan
 if (saved && existsSync(saved)) {
   rmSync(saved); // 시험으로 받은 파일을 지웁니다.
   try { fs.rmdirSync(dirname(saved)); } catch {} // 비어 있을 때만 지워집니다.
+}
+
+// ---- 붙여넣기: 리치 편집기는 붙여넣기 이벤트, 그 밖에는 일반 입력 ----
+const p1 = await tool('paste', { ref: 'css=#rich', text: '붙여넣기 시험' });
+check('리치 편집기 붙여넣기', /편집기가 붙여넣기를 처리/.test(textOf(p1)) && (await page("document.getElementById('pasted').textContent")) === 'text:붙여넣기 시험');
+await tool('paste', { ref: 'css=#rich', text: '굵게', html: '<b>굵게</b>' });
+check('서식(html) 붙여넣기', (await page("document.getElementById('pasted').textContent")) === 'html:<b>굵게</b>');
+await tool('type', { ref: 'css=#name', text: '', clear: true });
+const p3 = await tool('paste', { ref: 'css=#name', text: '일반칸' });
+check('일반 입력란은 일반 입력으로', /일반 입력/.test(textOf(p3)) && (await page("document.getElementById('name').value")) === '일반칸');
+
+// ---- 동작 간격 제한: 시험 사이트에 규칙을 잠시 걸고, 쓰기 동작만 기다리는지 봅니다 ----
+execFileSync(exe, ['pace', '127.0.0.1', '400-400']);
+try {
+  await tool('click', { target: 'css=#agree' });
+  const paced = await tool('click', { target: 'css=#agree' });
+  check('쓰기 동작 사이 간격', paced.ms >= 350 && /동작 간격 제한/.test(textOf(paced)), `${paced.ms}ms`);
+  const read = await tool('snapshot', {});
+  check('읽기 동작은 기다리지 않음', read.ms < 350, `${read.ms}ms`);
+} finally {
+  execFileSync(exe, ['pace', '127.0.0.1', 'off']);
 }
 
 // ---- 3단계: 원시 CDP ----

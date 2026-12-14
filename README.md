@@ -100,6 +100,19 @@ alert·confirm·prompt가 열리면 그 순간 실행 중이던 명령이 `대�
 
 에이전트 탭의 다운로드는 사용자 파일과 섞이지 않게 **크롬 기본 다운로드 폴더 안의 `tabhand` 폴더**에 저장합니다. 크롬이 확장에 기본 다운로드 폴더 밖의 경로 지정을 허용하지 않기 때문입니다(`Page.setDownloadBehavior`는 브라우저 수준 명령이라 확장에서 거부됩니다). 다운로드 표시줄에는 크롬이 평소처럼 표시합니다.
 
+### 붙여넣기
+
+`paste [대상] <텍스트> [--html <HTML>]`(MCP: `paste`)는 포커스된 요소에 붙여넣기 이벤트를 보냅니다. 게시물·댓글 작성란 같은 리치 편집기(Draft.js, Lexical, ProseMirror 등)는 이 이벤트를 직접 처리하므로 서식(`--html`)과 편집기 고유 동작이 살아납니다. 이벤트를 처리하지 않는 일반 입력란에는 일반 입력으로 넣습니다. **사용자 클립보드는 읽지도 쓰지도 않습니다.** 붙여넣기 이벤트는 `isTrusted: false`이므로 이를 검사하는 편집기에서는 `type`을 쓰십시오.
+
+### 크롬 프로필 여러 개
+
+크롬 프로필마다 확장과 호스트가 따로 실행됩니다. 확장은 처음 실행될 때 프로필 ID(`p`와 16진수 8자리)를 만들고, 호스트는 프로필별 연결 정보(`%USERPROFILE%\.tabhand\sessions\<ID>.json`)를 씁니다.
+
+- `profiles`: 연결된 프로필과, 알아보기 쉽도록 사용자가 마지막으로 쓴 창의 탭 제목을 보여 줍니다.
+- `profiles name <이름> --profile <ID>`: 프로필에 이름을 붙입니다(`-`는 이름 지우기).
+- 프로필이 하나만 연결되어 있으면 그것을 씁니다. **여러 개면 `--profile`이나 `TABHAND_PROFILE`(ID나 이름)로 정해야 하며, 정하지 않으면 다른 계정을 잘못 조작하지 않도록 거부합니다.** MCP는 `tabhand mcp --profile <ID나 이름>`으로 고정합니다.
+- 호스트가 비정상 종료해 남은 연결 정보 파일은 다음 조회 때 지웁니다.
+
 ### 작업 공간과 원시 CDP
 
 | 명령 | 동작 |
@@ -122,7 +135,7 @@ alert·confirm·prompt가 열리면 그 순간 실행 중이던 명령이 `대�
 claude mcp add --scope user tabhand -- C:\Users\<사용자>\.tabhand\tabhand.exe mcp
 ```
 
-도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `tabs`, `handoff`, `batch` 19개입니다.
+도구는 `navigate`, `snapshot`, `click`(double), `hover`, `drag`, `type`, `select`, `upload`, `press`, `scroll`, `wait`, `dialog`, `downloads`, `screenshot`, `eval`, `cdp`, `paste`, `tabs`, `handoff`, `batch` 20개입니다.
 
 MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스 번호>` 작업 공간**을 씁니다. Claude 세션마다 MCP 서버가 따로 실행되므로, 세션 여러 개가 동시에 Tabhand를 써도 창이 나뉩니다. 클라이언트가 연결을 끊으면 그 공간의 창을 닫습니다(`handoff`로 사용자에게 넘긴 경우는 제외). 공간을 고정하려면 `tabhand mcp --space <이름>` 또는 `TABHAND_SPACE`를 쓰십시오.
 
@@ -132,7 +145,7 @@ MCP 서버는 따로 정하지 않으면 **프로세스마다 `mcp-<프로세스
 | 여러 동작 묶기 | 셸 한 줄에 명령 여러 개 | `batch` 도구(실패한 단계에서 멈춤) |
 | 스크린샷 | 파일 경로 출력 | 이미지를 바로 반환 |
 
-검증: `node tests/mcp-smoke.mjs <tabhand.exe 경로>` (크롬과 확장이 실행 중이어야 합니다. 시험 페이지 서버는 스크립트가 띄우고 닫습니다.)
+검증: `node tests/mcp-smoke.mjs <tabhand.exe 경로>` (크롬과 확장이 실행 중이어야 합니다. 시험 페이지 서버는 스크립트가 띄우고 닫습니다.) 프로필 고르기는 `node tests/profiles-smoke.mjs <tabhand.exe 경로>`로 확인합니다.
 
 `snap` 출력 예:
 
@@ -154,6 +167,7 @@ scroll: 0/0
 | 디버깅 안내 바 | 명령이 30초 동안 없으면 디버거를 떼어 안내 바가 사라집니다. 다시 붙어도 이전 스냅샷 참조는 그대로 쓸 수 있습니다. |
 | 팝업 창 | 에이전트 탭이 띄운 팝업은 에이전트 창 위치로 옮기고 사용자가 쓰던 크롬 창에 포커스를 돌려줍니다. 로그인 팝업이 동작하도록 `opener` 연결은 유지하며, 에이전트의 현재 탭이 팝업으로 바뀝니다. |
 | 최소화 중 스크린샷 | 기본은 복원하지 않고 이유를 알려줍니다. `--restore`(MCP: `restore: true`)를 주면 잠시 복원해 찍고 다시 최소화합니다. |
+| 동작 간격 제한 | SNS 계정 보호를 위해, 규칙에 맞는 사이트에서는 쓰기 동작(`click`, `dblclick`, `drag`, `type`, `paste`, `press`, `select`, `upload`) 사이에 무작위 간격을 둡니다. 기본 규칙은 `instagram.com`, `x.com`, `facebook.com`, `threads.com`에 1~3초입니다. 작업 공간이 여러 개여도 같은 사이트는 간격을 공유하며, 읽기 동작은 기다리지 않습니다. 기다린 경우 결과에 표시합니다. `pace`로 보고, `pace <사이트> <최소>-<최대>` · `pace <사이트> off` · `pace reset`으로 바꿉니다(MCP 도구로는 열지 않았습니다). |
 
 ## 알려진 제약
 
@@ -164,5 +178,5 @@ scroll: 0/0
 - **여러 파일 자동 다운로드**: 같은 사이트에서 파일을 연달아 받으면 크롬이 두 번째부터 허용을 묻거나 막습니다(사이트 설정 "자동 다운로드"). 이때는 다운로드 이벤트가 생기지 않으므로 `handoff`로 사용자에게 넘기십시오. 크롬의 보호 장치이므로 우회하지 않습니다.
 - **접근 불가 페이지**: `chrome://` 페이지, 크롬 웹스토어, 다른 확장 페이지는 조작할 수 없습니다.
 - **닫힌 Shadow DOM**: `mode: 'closed'`인 Shadow DOM 안은 읽을 수 없습니다. `text=` 대기·`eval`은 최상위 문서만 봅니다.
-- **로컬 접근 권한**: 같은 Windows 사용자 권한으로 실행되는 프로그램은 `%USERPROFILE%\.tabhand\session.json`의 토큰으로 로그인된 크롬을 조작할 수 있습니다.
+- **로컬 접근 권한**: 같은 Windows 사용자 권한으로 실행되는 프로그램은 `%USERPROFILE%\.tabhand\sessions\` 안의 토큰으로 로그인된 크롬을 조작할 수 있습니다.
 - **사이트 약관**: 인스타그램 등은 허가 없는 자동화를 약관으로 금지합니다. 대량 반복 동작은 계정 제한으로 이어질 수 있으므로 사람 속도의 보조 작업에 사용하십시오.

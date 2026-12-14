@@ -14,7 +14,7 @@ use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 const HOST_NAME: &str = "com.tabhand.host";
@@ -23,7 +23,7 @@ const EXTENSION_ID: &str = "jebaojjmbohjmdpcikjiigmlkdbggjdf";
 const USAGE: &str = "\
 Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합니다.
 
-사용법: tabhand <명령> [인자] [--tab <탭 번호>] [--space <작업 공간>]
+사용법: tabhand <명령> [인자] [--tab <탭 번호>] [--space <작업 공간>] [--profile <크롬 프로필>]
 
   status                  연결 상태
   tabs                    작업 공간의 탭 목록 (*는 활성 탭)
@@ -35,6 +35,7 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   snap [--all]            조작 가능한 요소와 참조(e12) 출력. Shadow DOM과 iframe 포함 (--all: 화면 밖 포함)
   click <대상>            클릭. 대상이 나타나고 조작 가능해질 때까지 기다림 (--timeout ms, 기본 5000)
   type [대상] <텍스트> [--clear]   입력 (대상을 주면 먼저 클릭, --clear: 기존 내용 삭제)
+  paste [대상] <텍스트> [--html <HTML>]   붙여넣기 (리치 편집기는 붙여넣기 이벤트로, 그 밖에는 일반 입력. 클립보드는 쓰지 않음)
   press <키>              키 입력 (예: Enter, Escape, Control+a)
   scroll [up|down|픽셀]   스크롤
   wait <조건> [--gone] [--timeout ms]   ms, 텍스트, 선택자, url=주소 일부가 나타날(--gone: 사라질) 때까지 대기
@@ -51,6 +52,8 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   spaces [close <이름>]   작업 공간 목록 (*는 현재 공간) 또는 공간 닫기
   release                 현재 작업 공간의 창 닫기 (handoff로 넘긴 공간은 닫지 않음)
   cdp <도메인.명령> [JSON] 원시 CDP 명령을 현재 탭에 보내고 결과 출력 (예: cdp Page.getLayoutMetrics)
+  pace [<사이트> <최소>-<최대>|off] | pace reset   쓰기 동작 사이 간격(ms) 규칙 보기·바꾸기
+  profiles [name <이름>]  연결된 크롬 프로필 목록, 또는 고른 프로필에 이름 붙이기 (-는 이름 지우기)
   reload                  확장 프로그램 다시 불러오기 (확장 코드 수정 후)
   mcp                     stdio MCP 서버로 실행
   install                 네이티브 호스트 등록 (최초 1회)
@@ -63,15 +66,22 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
 작업 공간: 공간마다 전용 창이 하나씩 있어 에이전트 여러 개가 동시에 일할 수 있습니다.
       --space를 주지 않으면 환경 변수 TABHAND_SPACE, 그것도 없으면 default를 씁니다.
       MCP 서버는 따로 정하지 않으면 프로세스마다 mcp-<번호> 공간을 쓰고, 끝날 때 release합니다.
+
+크롬 프로필: 프로필이 하나만 연결되어 있으면 그것을 씁니다. 여러 개면 --profile 또는
+      TABHAND_PROFILE로 ID나 이름을 정해야 합니다(다른 계정을 잘못 조작하지 않도록).
 ";
 
 fn state_dir() -> PathBuf {
     PathBuf::from(std::env::var("USERPROFILE").expect("USERPROFILE이 없습니다.")).join(".tabhand")
 }
 
-fn session_file() -> PathBuf {
-    state_dir().join("session.json")
+/// 크롬 프로필마다 호스트가 따로 실행되므로 연결 정보도 프로필마다 따로 둡니다: sessions/<프로필 ID>.json
+fn sessions_dir() -> PathBuf {
+    state_dir().join("sessions")
 }
+
+/// 명령을 보낼 크롬 프로필입니다(--profile 또는 TABHAND_PROFILE, ID나 이름).
+static PROFILE: OnceLock<String> = OnceLock::new();
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -104,9 +114,11 @@ fn run_host() {
     getrandom::getrandom(&mut raw).expect("난수를 만들 수 없습니다.");
     let token: String = raw.iter().map(|b| format!("{b:02x}")).collect();
     let pid = std::process::id();
-    std::fs::create_dir_all(state_dir()).ok();
-    std::fs::write(session_file(), json!({ "port": port, "token": token, "pid": pid }).to_string())
-        .expect("세션 파일을 쓸 수 없습니다.");
+    std::fs::create_dir_all(sessions_dir()).ok();
+    // 확장이 연결 직후 보내는 hello(프로필 ID와 이름)를 받은 뒤에 연결 정보 파일을 씁니다.
+    let file: Arc<Mutex<Option<PathBuf>>> = Default::default();
+    let reader_file = file.clone();
+    let session = json!({ "port": port, "token": token, "pid": pid });
 
     let out = Arc::new(Mutex::new(io::stdout()));
     let pending: Pending = Default::default();
@@ -125,16 +137,29 @@ fn run_host() {
                 break;
             }
             let Ok(msg) = serde_json::from_slice::<Value>(&body) else { continue };
+            if let Some(id) = msg["hello"]["id"].as_str().filter(|id| valid_profile_id(id)) {
+                let path = sessions_dir().join(format!("{id}.json"));
+                let mut s = session.clone();
+                s["profile"] = json!(id);
+                s["name"] = msg["hello"]["name"].clone();
+                if std::fs::write(&path, s.to_string()).is_ok() {
+                    *reader_file.lock().unwrap() = Some(path);
+                }
+                continue;
+            }
             if let Some(tx) = msg["id"].as_u64().and_then(|id| reader_pending.lock().unwrap().remove(&id)) {
                 let _ = tx.send(msg);
             }
         }
-        let mine = std::fs::read_to_string(session_file())
-            .ok()
-            .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-            .is_some_and(|v| v["pid"].as_u64() == Some(pid as u64));
-        if mine {
-            let _ = std::fs::remove_file(session_file());
+        // 같은 프로필의 새 호스트가 이미 파일을 덮어썼으면 지우지 않습니다.
+        if let Some(path) = reader_file.lock().unwrap().take() {
+            let mine = std::fs::read_to_string(&path)
+                .ok()
+                .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+                .is_some_and(|v| v["pid"].as_u64() == Some(pid as u64));
+            if mine {
+                let _ = std::fs::remove_file(path);
+            }
         }
         std::process::exit(0);
     });
@@ -177,9 +202,9 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--space" => {
-                let v = it.next().ok_or("--space 뒤에 작업 공간 이름이 필요합니다.")?;
-                opts.insert("space".into(), json!(v));
+            "--space" | "--html" | "--profile" => {
+                let v = it.next().ok_or(format!("{a} 뒤에 값이 필요합니다."))?;
+                opts.insert(a[2..].to_string(), json!(v));
             }
             "--tab" | "--timeout" => {
                 let n: u64 = it.next().and_then(|v| v.parse().ok()).ok_or(format!("{a} 뒤에 숫자가 필요합니다."))?;
@@ -191,6 +216,9 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
             _ => pos.push(a),
         }
     }
+    if let Some(p) = opts.remove("profile").and_then(|v| v.as_str().map(str::to_string)).or_else(|| std::env::var("TABHAND_PROFILE").ok()).filter(|p| !p.is_empty()) {
+        PROFILE.set(p).ok();
+    }
     let Some(cmd) = pos.first().cloned() else {
         print!("{USAGE}");
         return Ok(());
@@ -201,6 +229,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
             return Ok(());
         }
         "install" => return install(),
+        "profiles" if pos.len() == 1 => return list_profiles(),
         "mcp" => {
             mcp::run(opts.get("space").and_then(|v| v.as_str()).map(str::to_string));
             return Ok(());
@@ -212,6 +241,8 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
             opts.insert("space".into(), json!(v));
         }
     }
+    // profiles name <이름>은 고른 프로필의 확장에 보내는 profile 명령입니다.
+    let cmd = if cmd == "profiles" { "profile".to_string() } else { cmd };
     let shot_path = (cmd == "shot").then(|| pos.get(1).cloned());
     if cmd == "upload" && pos.len() > 2 {
         let files = upload_paths(&pos[2..])?;
@@ -261,19 +292,83 @@ fn upload_paths(files: &[String]) -> Result<Vec<String>, String> {
         .collect()
 }
 
+fn valid_profile_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 40 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+}
+
+const NOT_RUNNING: &str = "크롬이 실행 중이 아니거나 Tabhand 확장이 호스트에 연결되지 않았습니다.";
+
+/// 연결된 크롬 프로필의 연결 정보입니다. 호스트가 비정상 종료해 남은 파일은 지웁니다.
+fn sessions() -> Vec<Value> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(sessions_dir()).into_iter().flatten().flatten() {
+        let Some(s) = std::fs::read_to_string(entry.path()).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()) else { continue };
+        let alive = s["port"].as_u64().is_some_and(|p| {
+            TcpStream::connect_timeout(&([127, 0, 0, 1], p as u16).into(), Duration::from_millis(300)).is_ok()
+        });
+        if alive {
+            out.push(s);
+        } else {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+    out.sort_by(|a, b| a["profile"].as_str().cmp(&b["profile"].as_str()));
+    out
+}
+
+fn profile_label(s: &Value) -> String {
+    match s["name"].as_str().filter(|n| !n.is_empty()) {
+        Some(n) => format!("{} ({n})", s["profile"].as_str().unwrap_or("?")),
+        None => s["profile"].as_str().unwrap_or("?").to_string(),
+    }
+}
+
+/// 명령을 보낼 프로필을 고릅니다. 프로필이 여러 개인데 지정하지 않으면 다른 계정을 조작하지 않도록 거부합니다.
+fn pick_session() -> Result<Value, String> {
+    let all = sessions();
+    let list = || all.iter().map(|s| format!("  {}", profile_label(s))).collect::<Vec<_>>().join("\n");
+    if let Some(want) = PROFILE.get() {
+        return all
+            .iter()
+            .find(|s| s["profile"].as_str() == Some(want.as_str()) || s["name"].as_str() == Some(want.as_str()))
+            .cloned()
+            .ok_or_else(|| format!("{want} 프로필이 연결되어 있지 않습니다. 연결된 프로필:\n{}", list()));
+    }
+    match all.len() {
+        0 => Err(NOT_RUNNING.into()),
+        1 => Ok(all[0].clone()),
+        _ => Err(format!("크롬 프로필 여러 개가 연결되어 있습니다. --profile 또는 TABHAND_PROFILE로 고르십시오(ID나 이름):\n{}", list())),
+    }
+}
+
 fn request(cmd: &str, args: Value) -> Result<Value, String> {
-    let not_running = "크롬이 실행 중이 아니거나 Tabhand 확장이 호스트에 연결되지 않았습니다.";
-    let session: Value = std::fs::read_to_string(session_file())
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .ok_or(not_running)?;
-    let port = session["port"].as_u64().ok_or(not_running)? as u16;
-    let mut stream = TcpStream::connect(("127.0.0.1", port)).map_err(|_| not_running)?;
+    request_to(&pick_session()?, cmd, args)
+}
+
+fn request_to(session: &Value, cmd: &str, args: Value) -> Result<Value, String> {
+    let port = session["port"].as_u64().ok_or(NOT_RUNNING)? as u16;
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).map_err(|_| NOT_RUNNING)?;
     let req = json!({ "token": session["token"], "cmd": cmd, "args": args });
     stream.write_all(format!("{req}\n").as_bytes()).map_err(|e| e.to_string())?;
     let mut line = String::new();
     BufReader::new(stream).read_line(&mut line).map_err(|e| e.to_string())?;
     serde_json::from_str(&line).map_err(|_| "호스트 응답을 해석할 수 없습니다.".to_string())
+}
+
+/// 연결된 크롬 프로필마다 이름과, 사용자가 마지막으로 쓴 창의 탭 제목을 보여 줍니다(어느 프로필인지 알아보기 위해).
+fn list_profiles() -> Result<(), String> {
+    let all = sessions();
+    if all.is_empty() {
+        return Err(NOT_RUNNING.into());
+    }
+    for s in &all {
+        let info = request_to(s, "profile", json!({ "argv": [] }))
+            .ok()
+            .and_then(|r| r["result"].as_str().map(str::to_string))
+            .unwrap_or_default();
+        println!("{}  {info}", profile_label(s));
+    }
+    Ok(())
 }
 
 /// 실행 파일을 ~/.tabhand로 복사하고 크롬 네이티브 메시징 호스트로 등록합니다.

@@ -78,6 +78,9 @@ fn tools() -> Value {
         tool("type", "텍스트를 입력합니다. ref(참조 또는 선택자)를 주면 먼저 클릭합니다.", json!({
             "text": { "type": "string" }, "ref": { "type": "string" },
             "clear": { "type": "boolean", "description": "true면 기존 내용을 지웁니다." }, "timeout": { "type": "integer" } }), &["text"]),
+        tool("paste", "텍스트를 붙여 넣습니다. 리치 편집기(게시물·댓글 작성란 등)는 붙여넣기 이벤트로 처리해 서식과 편집기 동작이 살아나고, 그 밖에는 일반 입력으로 넣습니다. 사용자 클립보드는 쓰지 않습니다.", json!({
+            "text": { "type": "string" }, "ref": { "type": "string", "description": "참조 또는 선택자. 주면 먼저 클릭합니다." },
+            "html": { "type": "string", "description": "서식이 있는 내용(text/html)" }, "timeout": { "type": "integer" } }), &["text"]),
         tool("press", "키를 누릅니다. 예: Enter, Escape, Control+a", json!({ "key": { "type": "string" } }), &["key"]),
         tool("scroll", "스크롤합니다.", json!({ "amount": { "type": "string", "description": "up, down 또는 픽셀 수. 기본값 down" } }), &[]),
         tool("wait", "ms가 지나거나, text·selector·url(주소 일부)이 나타날(gone이면 사라질) 때까지 기다립니다. 하나만 주십시오.", json!({
@@ -156,6 +159,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         "upload" => ("upload", [req("target")?].into_iter().chain(crate::upload_paths(&strings(&a["files"]))?).collect()),
         "downloads" => ("downloads", vec![]),
         "type" => ("type", a["ref"].as_str().map(str::to_string).into_iter().chain([req("text")?]).collect()),
+        "paste" => ("paste", a["ref"].as_str().map(str::to_string).into_iter().chain([req("text")?]).collect()),
         "press" => ("press", vec![req("key")?]),
         "scroll" => ("scroll", vec![a["amount"].as_str().unwrap_or("down").to_string()]),
         "wait" => ("wait", vec![if let Some(ms) = a["ms"].as_u64() {
@@ -193,8 +197,11 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
             args[k] = json!(true);
         }
     }
-    if name == "type" && a["ref"].is_string() {
+    if (name == "type" || name == "paste") && a["ref"].is_string() {
         args["has_target"] = json!(true);
+    }
+    if let Some(h) = a["html"].as_str() {
+        args["html"] = json!(h);
     }
     let reply = crate::request(cmd, args)?;
     if reply["ok"].as_bool() != Some(true) {

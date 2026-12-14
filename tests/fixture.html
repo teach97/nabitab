@@ -46,6 +46,12 @@
     <span id="drag" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', 'tabhand')" style="padding: 4px; border: 1px solid #888">끌 대상</span>
     <span id="drop" ondragover="event.preventDefault()" ondrop="event.preventDefault(); this.textContent = '놓임: ' + event.dataTransfer.getData('text/plain')" style="padding: 4px 30px; border: 1px dashed #888">놓을 곳</span>
   </div>
+  <div>
+    <!-- 리치 편집기처럼 붙여넣기 이벤트를 직접 처리하는 영역입니다. -->
+    <div id="rich" contenteditable="true" aria-label="리치 편집기" style="border: 1px solid #888; min-height: 1.5em; width: 300px"
+      onpaste="event.preventDefault(); const h = event.clipboardData.getData('text/html'); document.getElementById('pasted').textContent = h ? 'html:' + h : 'text:' + event.clipboardData.getData('text/plain')"></div>
+    <span id="pasted"></span>
+  </div>
   <shadow-box></shadow-box>
   <iframe id="same" src="/frame.html" style="width: 320px; height: 70px"></iframe>
   <iframe id="cross" style="width: 320px; height: 70px"></iframe>
