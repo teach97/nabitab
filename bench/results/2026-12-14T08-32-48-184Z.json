@@ -1,0 +1,214 @@
+[
+  {
+    "tool": "tabhand",
+    "startup_ms": 94,
+    "snap_avg_ms": 33,
+    "snap_max_ms": 115,
+    "form": {
+      "ok": true,
+      "ms": 95,
+      "min_ms": 89,
+      "max_ms": 104,
+      "calls": 3
+    },
+    "accuracy": {
+      "iframe": true,
+      "shadow": true,
+      "confirm": true,
+      "prompt": true,
+      "upload": true,
+      "late": true
+    },
+    "collect": {
+      "count": 60,
+      "ms": 1478,
+      "calls": 1
+    },
+    "dc": {
+      "ms": 1785,
+      "title": "님들 인스타 터졌는데 왜 멀쩡함?",
+      "comments": 8,
+      "out_chars": 335,
+      "snap_chars": 1325
+    },
+    "lexical": true,
+    "login": {
+      "instagram": true,
+      "x": true,
+      "gmail": true
+    },
+    "xfeed": {
+      "count": 10,
+      "ms": 805
+    },
+    "detect": {
+      "failed": 0,
+      "passed": 31,
+      "webdriver": false,
+      "headless": false
+    },
+    "focus": {
+      "switches": 2,
+      "titles": []
+    }
+  },
+  {
+    "tool": "playwright",
+    "startup_ms": 1224,
+    "snap_avg_ms": 415,
+    "snap_max_ms": 456,
+    "form": {
+      "ok": true,
+      "ms": 1880,
+      "min_ms": 1859,
+      "max_ms": 1905,
+      "calls": 1
+    },
+    "accuracy": {
+      "iframe": true,
+      "shadow": true,
+      "confirm": true,
+      "prompt": true,
+      "upload": true,
+      "late": true
+    },
+    "collect": {
+      "count": 60,
+      "ms": 4363,
+      "calls": 1
+    },
+    "dc": {
+      "ms": 3949,
+      "title": "님들 인스타 터졌는데 왜 멀쩡함?",
+      "comments": 8,
+      "out_chars": 661,
+      "snap_chars": 107408
+    },
+    "lexical": true,
+    "login": {
+      "instagram": false,
+      "x": false,
+      "gmail": false
+    },
+    "xfeed": {
+      "count": 0,
+      "ms": 9067
+    },
+    "detect": {
+      "failed": 3,
+      "passed": 28,
+      "webdriver": false,
+      "headless": true
+    },
+    "focus": {
+      "switches": 0,
+      "titles": []
+    }
+  },
+  {
+    "tool": "agent-browser",
+    "startup_ms": 470,
+    "snap_avg_ms": 40,
+    "snap_max_ms": 48,
+    "form": {
+      "ok": true,
+      "ms": 111,
+      "min_ms": 110,
+      "max_ms": 126,
+      "calls": 3
+    },
+    "accuracy": {
+      "iframe": true,
+      "shadow": true,
+      "confirm": true,
+      "prompt": true,
+      "upload": true,
+      "late": false
+    },
+    "collect": {
+      "count": 60,
+      "ms": 3490,
+      "calls": 27
+    },
+    "dc": {
+      "ms": 3841,
+      "title": "님들 인스타 터졌는데 왜 멀쩡함?",
+      "comments": 8,
+      "out_chars": 324,
+      "snap_chars": 27302
+    },
+    "lexical": false,
+    "login": {
+      "instagram": false,
+      "x": false,
+      "gmail": false
+    },
+    "xfeed": {
+      "count": 0,
+      "ms": 3033
+    },
+    "detect": {
+      "failed": 4,
+      "passed": 27,
+      "webdriver": true,
+      "headless": true
+    },
+    "focus": {
+      "switches": 9,
+      "titles": []
+    }
+  },
+  {
+    "tool": "ego",
+    "startup_ms": 412,
+    "snap_avg_ms": 168,
+    "snap_max_ms": 192,
+    "form": {
+      "ok": true,
+      "ms": 451,
+      "min_ms": 443,
+      "max_ms": 474,
+      "calls": 1
+    },
+    "accuracy": {
+      "iframe": true,
+      "shadow": true,
+      "confirm": true,
+      "prompt": true,
+      "upload": true,
+      "late": false
+    },
+    "collect": {
+      "count": 60,
+      "ms": 4352,
+      "calls": 1
+    },
+    "dc": {
+      "ms": 1990,
+      "title": "님들 인스타 터졌는데 왜 멀쩡함?",
+      "comments": 8,
+      "out_chars": 234,
+      "snap_chars": 3036
+    },
+    "lexical": true,
+    "login": {
+      "instagram": true,
+      "x": true,
+      "gmail": true
+    },
+    "xfeed": {
+      "count": 10,
+      "ms": 3333
+    },
+    "detect": {
+      "failed": 0,
+      "passed": 31,
+      "webdriver": false,
+      "headless": false
+    },
+    "focus": {
+      "switches": 8,
+      "titles": []
+    }
+  }
+]

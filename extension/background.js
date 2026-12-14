@@ -454,6 +454,12 @@ async function navigate(start, timeout = 15000) {
   }
 }
 
+// 이동 결과입니다. 요청한 주소에 그대로 도착했으면 주소를 생략하고(에이전트가 이미 압니다), 리다이렉트 등으로 바뀌었을 때만 적습니다.
+function arrived(t, requested) {
+  const same = t.url.replace(/\/$/, '') === requested.replace(/\/$/, '');
+  return same ? `[${t.id}] ${t.title}` : `[${t.id}] ${t.title} — ${t.url}`;
+}
+
 function normalizeUrl(u) {
   if (!u) throw new Error('URL이 필요합니다.');
   return /^[a-z][a-z0-9+.-]*:/i.test(u) ? u : `https://${u}`;
@@ -881,6 +887,27 @@ async function pageLocate(L, t) {
   return { count: 1, x, y, desc, covered, problem: covered ? `${covered} 요소에 가려져 있습니다` : null, hidden, nav };
 }
 
+// 글을 쓰는 요소(텍스트 입력란, textarea, 편집 가능한 요소)면 포커스하고 커서를 끝에 둡니다. 아니면 ok: false.
+function pageFocusEditable(L, t) {
+  const el = L.pick(t);
+  if (!el) return { ok: false };
+  const TEXT = /^(text|search|email|url|tel|password|number|)$/;
+  const field = (el.localName === 'input' && TEXT.test(el.getAttribute('type') || '')) || el.localName === 'textarea';
+  if (!field && !el.isContentEditable) return { ok: false };
+  el.focus({ preventScroll: true });
+  const root = el.getRootNode();
+  if (root.activeElement !== el && !el.contains(root.activeElement)) return { ok: false };
+  if (field) {
+    try { el.setSelectionRange(el.value.length, el.value.length); } catch {} // number 등은 선택 범위를 지원하지 않습니다.
+  } else {
+    let host = el;
+    while (host.parentElement?.isContentEditable) host = host.parentElement;
+    const sel = getSelection();
+    if (!host.contains(sel.anchorNode)) { sel.selectAllChildren(host); sel.collapseToEnd(); }
+  }
+  return { ok: true };
+}
+
 function pageIsFileInput(L, t) {
   const el = L.pick(t);
   return el?.localName === 'input' && el.type === 'file';
@@ -1208,6 +1235,19 @@ async function mouseAt(tabId, x, y, kind) {
   }
 }
 
+async function focusTarget(tabId, target, timeout) {
+  if (!COORD.exec(target)) {
+    const loc = await locate(tabId, target, { timeout, hit: false });
+    const r = await evalIn(tabId, loc.frame, pageFocusEditable, tgt(target));
+    if (r?.ok) {
+      st(tabId).hidden = loc.hidden;
+      st(tabId).focusFrameKey = loc.frame.key;
+      return `${isRef(target) ? target : `${target}(${loc.desc})`}에 포커스했습니다.`;
+    }
+  }
+  return clickTarget(tabId, target, timeout);
+}
+
 async function clickTarget(tabId, target, timeout, kind = 'click') {
   const verb = { click: '클릭', double: '더블클릭', hover: '호버' }[kind];
   if (!target) throw new Error(`${verb}할 대상이 필요합니다. 참조(e12), 좌표(x,y), 선택자(text=…, role=…, css=…) 중 하나를 주십시오.`);
@@ -1363,22 +1403,28 @@ const COMMANDS = {
     const windowId = await spaceWindow(a.space);
     const tabs = await chrome.tabs.query({ windowId });
     const blank = tabs.length === 1 && tabs[0].url === 'about:blank' ? tabs[0] : null;
+    // 새 창의 빈 탭에 빈 페이지를 여는 것은 이동이 아니므로 기다리지 않습니다.
+    if (blank && url === 'about:blank') {
+      spaces.get(a.space).currentTab = blank.id;
+      await saveSpaces();
+      return `[${blank.id}] ${blank.title || 'about:blank'} — about:blank`;
+    }
     const t = await navigate(async () => {
       // tabs.create에 active: true를 주면 크롬이 창을 앞으로 가져오므로, 비활성으로 만든 뒤 활성화합니다.
-      let tab = blank ? (url === 'about:blank' ? blank : await chrome.tabs.update(blank.id, { url })) : await chrome.tabs.create({ windowId, url, active: false });
+      let tab = blank ? await chrome.tabs.update(blank.id, { url }) : await chrome.tabs.create({ windowId, url, active: false });
       tab = await chrome.tabs.update(tab.id, { active: true });
       spaces.get(a.space).currentTab = tab.id;
       await saveSpaces();
       return tab.id;
     });
-    return `[${t.id}] ${t.title} — ${t.url}`;
+    return arrived(t, url);
   },
 
   async go(a) {
     const url = normalizeUrl(a.argv?.[0]);
     const tabId = await resolveTab(a);
     const t = await navigate(async () => { await chrome.tabs.update(tabId, { url }); return tabId; });
-    return `[${t.id}] ${t.title} — ${t.url}`;
+    return arrived(t, url);
   },
 
   async back(a) {
@@ -1489,8 +1535,9 @@ const COMMANDS = {
       idle = added || r.gap > 50 ? 0 : idle + 1;
       if (idle >= (endWaited ? 1 : 2)) break;
       endWaited = false;
-      // 피드를 넘기는 동작은 쓰기보다 가볍게, 간격 규칙의 40%만 기다립니다.
-      const p = await pace(a, 0.4);
+      // 간격 제한은 서버 요청이 몰리지 않게 하려는 것이므로, 다음 묶음을 불러올 수 있는 문서 끝 근처(남은 높이가 화면 2장 이하)에서만
+      // 간격 규칙의 40%를 기다립니다. 이미 받은 피드를 내려 읽는 동안에는 요청이 생기지 않습니다.
+      const p = r.gap <= r.vh * 2 ? await pace(a, 0.4) : null;
       if (p) waited += p.ms;
       // 가려진 창은 크롬이 화면 갱신을 멈춰 scroll 이벤트가 나지 않으므로, 스크롤한 뒤 이벤트를 직접 보냅니다.
       if (await isHidden(tabId)) {
@@ -1615,7 +1662,7 @@ const COMMANDS = {
     let text = argv.join(' ');
     let note = '';
     if (argv.length > 1 && (a.has_target || isRef(argv[0]) || isSelector(argv[0]))) {
-      note = await clickTarget(tabId, argv[0], a.timeout);
+      note = await focusTarget(tabId, argv[0], a.timeout);
       text = argv.slice(1).join(' ');
     }
     if (note ? st(tabId).hidden : await isHidden(tabId)) {
@@ -1646,7 +1693,7 @@ const COMMANDS = {
     let text = argv.join(' ');
     let note = '';
     if (argv.length > 1 && (a.has_target || isRef(argv[0]) || isSelector(argv[0]))) {
-      note = await clickTarget(tabId, argv[0], a.timeout);
+      note = await focusTarget(tabId, argv[0], a.timeout);
       text = argv.slice(1).join(' ');
     }
     const frame = await focusFrame(tabId);
