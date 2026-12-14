@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="only light">
 <title>Nabitab benchmark</title>
 <style>
-  :root { color-scheme: only light; --ink: #0f172a; --sub: #64748b; --line: #e5e7eb; --card: #fff; --bg: #f3f5f9; --accent: #3b5bfd; --accent2: #7b3ff2; --mebg: #f1f4ff; }
+  :root { color-scheme: only light; --ink: #0f172a; --sub: #64748b; --line: #e5e7eb; --card: #fff; --bg: #f3f5f9; --accent: #2563eb; --accent2: #0ea5e9; --mebg: #eff6ff; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; padding: 32px; }
   .shot { background: var(--bg); padding: 32px 36px 26px; margin-bottom: 40px; }
@@ -127,7 +127,7 @@ for (const [name, desc, cells, best] of ROWS) {
   tbody.append(tr);
 }
 
-// 산점도: 종합 통과율(로그인 3 + 봇 차단 5 + Reddit 1 + 정확도 7 = 16개) 대 작업 시간(첫 실행 + 폼 + 수집 + Reddit 읽기, 로그 눈금). 점 대신 로고를 놓습니다.
+// 산점도: 종합 통과율(로그인 3 + 봇 차단 5 + Reddit 1 + 정확도 7 = 16개) 대 작업 시간(첫 실행 + 폼 + 수집 + Reddit 읽기, 로그 눈금). 정확한 위치는 작은 점으로 찍고, 점 옆에 작은 로고와 이름을 둡니다.
 const PTS = [
   { t: 'Nabitab', pass: 16, sec: 3.57 },
   { t: 'Aside', pass: 15, sec: 20.25 },
@@ -135,14 +135,12 @@ const PTS = [
   { t: 'Playwright', pass: 10, sec: 9.32 },
   { t: 'agent-browser', pass: 8, sec: 4.14 },
 ];
-const W = 908, H = 520, L = 76, R = 24, T = 44, B = 66;
+const W = 908, H = 520, L = 76, R = 56, T = 44, B = 66;
 const xs = (sec) => L + (Math.log10(sec) - Math.log10(2)) / (Math.log10(30) - Math.log10(2)) * (W - L - R);
 const ys = (p) => T + (1 - (p - 40) / 60) * (H - T - B);
 const svg = document.getElementById('plot');
 const el = (tag, attrs, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.append(e); return e; };
-svg.innerHTML = '<defs><linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b5bfd"/><stop offset="1" stop-color="#7b3ff2"/></linearGradient></defs>';
-el('rect', { x: L, y: T - 24, width: (xs(6) - L), height: ys(87.5) - T + 24, fill: '#f1f4ff', rx: 8 }); // 빠르고 잘 되는 구역
-el('text', { x: L + 12, y: ys(87.5) - 10, fill: '#3b5bfd', 'font-size': 13, 'font-weight': 700 }, 'Fast and reliable');
+svg.innerHTML = '<defs><linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient><clipPath id="round" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx="0.22"/></clipPath></defs>';
 for (let p = 40; p <= 100; p += 10) { el('line', { x1: L, y1: ys(p), x2: W - R, y2: ys(p), stroke: '#eef1f6' }); el('text', { x: L - 12, y: ys(p) + 4, fill: '#64748b', 'font-size': 13, 'text-anchor': 'end' }, p + '%'); }
 for (const s of [2, 3, 5, 10, 20, 30]) { el('line', { x1: xs(s), y1: T, x2: xs(s), y2: H - B, stroke: '#eef1f6' }); el('text', { x: xs(s), y: H - B + 22, fill: '#64748b', 'font-size': 13, 'text-anchor': 'middle' }, s + ' s'); }
 el('line', { x1: L, y1: H - B, x2: W - R, y2: H - B, stroke: '#cbd5e1' });
@@ -150,13 +148,14 @@ el('line', { x1: L, y1: T, x2: L, y2: H - B, stroke: '#cbd5e1' });
 el('text', { x: (L + W - R) / 2, y: H - 16, fill: '#334155', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600 }, 'Task time (log scale)');
 el('text', { x: 20, y: (T + H - B) / 2, fill: '#334155', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600, transform: `rotate(-90 20 ${(T + H - B) / 2})` }, 'Overall pass rate (16 checks)');
 for (const p of PTS) {
-  const x = xs(p.sec), y = ys(p.pass / 16 * 100), me = p.t === 'Nabitab', r = me ? 26 : 20;
-  el('circle', { cx: x, cy: y, r: r + 4, fill: '#fff', stroke: me ? 'url(#acc)' : '#cbd5e1', 'stroke-width': me ? 4 : 2 });
-  el('image', { href: LOGO[p.t], x: x - r * 0.72, y: y - r * 0.72, width: r * 1.44, height: r * 1.44 });
-  const right = x > W - 260; // 오른쪽 끝 점은 라벨을 왼쪽에 둡니다.
-  const tx = right ? x - r - 14 : x + r + 14;
-  el('text', { x: tx, y: y - 2, 'text-anchor': right ? 'end' : 'start', fill: me ? '#3b5bfd' : '#0f172a', 'font-size': me ? 17 : 15, 'font-weight': me ? 800 : 700 }, p.t);
-  el('text', { x: tx, y: y + 17, 'text-anchor': right ? 'end' : 'start', fill: '#64748b', 'font-size': 13 }, `${Math.round(p.pass / 16 * 1000) / 10}% · ${p.sec.toFixed(1)} s`);
+  const x = xs(p.sec), y = ys(p.pass / 16 * 100), me = p.t === 'Nabitab', s = me ? 22 : 18;
+  const right = x > W - 260; // 오른쪽 끝 점은 라벨을 점 왼쪽에 둡니다.
+  el('circle', { cx: x, cy: y, r: 4.5, fill: me ? '#2563eb' : '#334155', stroke: '#fff', 'stroke-width': 1.5 }); // 정확한 위치
+  const tx = right ? x - 12 : x + 12;
+  const name = el('text', { x: right ? tx : tx + s + 6, y: y - 2, 'text-anchor': right ? 'end' : 'start', fill: me ? '#2563eb' : '#0f172a', 'font-size': me ? 17 : 15, 'font-weight': me ? 800 : 700 }, p.t);
+  const ix = right ? tx - name.getComputedTextLength() - 6 - s : tx; // 로고는 이름 왼쪽
+  el('image', { href: LOGO[p.t], x: ix, y: y - 7 - s / 2, width: s, height: s, ...(me ? { 'clip-path': 'url(#round)' } : {}) });
+  el('text', { x: right ? tx : tx + s + 6, y: y + 17, 'text-anchor': right ? 'end' : 'start', fill: '#64748b', 'font-size': 13 }, `${Math.round(p.pass / 16 * 1000) / 10}% · ${p.sec.toFixed(1)} s`);
 }
 </script>
 </body>

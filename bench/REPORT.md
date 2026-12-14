@@ -6,9 +6,7 @@
 
 Nabitab 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, and Aside 2.0 (CLI 2.26) ran the same scenarios in one session. The script is [run.mjs](run.mjs) and the raw data is in [results/](results/).
 
-![Benchmark summary](benchmark-infographic.webp)
-
-The summary image (Korean text) was made with Nano Banana 3 in Google Flow. The mark in the lower right is the generated-image watermark.
+![Benchmark summary](agent/benchmark-hero.png)
 
 The same results as a table and charts. The source is [report.html](report.html), and the images were captured with Nabitab's element screenshot.
 

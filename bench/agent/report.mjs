@@ -56,7 +56,7 @@ const table = `<table><thead><tr><th>Task type</th>${tools.map((t) => `<th>${log
 
 const sub = `${taskCount} real web tasks × ${reps} runs per tool · Claude ${model[0].toUpperCase() + model.slice(1)} agent · ${date.slice(0, 10)}`;
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="only light"><title>Agent task benchmark</title><style>
-:root{color-scheme:only light;--ink:#0f172a;--sub:#64748b;--line:#e5e7eb;--card:#fff;--bg:#f3f5f9;--accent:#3b5bfd;--accent2:#7b3ff2}
+:root{color-scheme:only light;--ink:#0f172a;--sub:#64748b;--line:#e5e7eb;--card:#fff;--bg:#f3f5f9;--accent:#2563eb;--accent2:#0ea5e9}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;padding:32px}
 #hero,#wrap{background:var(--bg);padding:36px 40px 30px}
@@ -85,7 +85,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;table-layout:fixed}
 th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
 th{font-size:14px;color:#334155;font-weight:700} th .logo{margin:0 auto 6px}
 th:first-child,td:first-child{text-align:left;width:380px}
-th:nth-child(2),td:nth-child(2){background:#f1f4ff}
+th:nth-child(2),td:nth-child(2){background:#eff6ff}
 tr:last-child td{border-bottom:0}
 .cnt{color:var(--sub);font-size:13px;margin-left:4px} .kd{color:var(--sub);font-size:13px;margin-top:2px}
 td.all{color:#15803d;font-weight:700} td.some{color:#b45309;font-weight:700} td.none{color:#b91c1c;font-weight:700}

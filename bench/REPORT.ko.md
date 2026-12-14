@@ -6,9 +6,7 @@
 
 Nabitab 0.13.0, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Aside 2.0(CLI 2.26)을 같은 시나리오로 한 번에 실행한 결과입니다. 실행 스크립트는 [run.mjs](run.mjs), 원자료는 [results/](results/)에 있습니다.
 
-![벤치마크 요약](benchmark-infographic.webp)
-
-요약 이미지는 Google Flow의 Nano Banana 3로 만들었습니다(오른쪽 아래 표시는 생성 이미지 워터마크).
+![벤치마크 요약](agent/benchmark-hero.png)
 
 같은 결과를 표와 그래프로도 정리했습니다. 원본은 [report.html](report.html)이며, 이미지는 Nabitab의 요소 스크린샷으로 뽑았습니다.
 
