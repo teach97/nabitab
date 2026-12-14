@@ -4,7 +4,7 @@
 
 에이전트가 사용자의 실제 크롬 프로필(로그인 세션)을 그대로 사용해 웹사이트를 조작하게 합니다. Playwright(빈 프로필)와 ego lite(크롬과 동기화되지 않는 자체 프로필)의 한계를 해결하는 것이 목적입니다.
 
-## 현재 상태 (v0.13.0, 2026-12-14)
+## 현재 상태 (v0.14.0, 2026-12-14)
 
 크롬 확장(MV3)과 Rust 네이티브 호스트·CLI가 동작합니다. 사용 방법과 구조는 `README.md`를 참고하십시오.
 
@@ -178,6 +178,12 @@
 - 리치 편집기(Lexical·ProseMirror·Draft.js) 지우고 입력·덧붙이기, 스모크 테스트 2회, 프로필 스모크 통과.
 - 벤치마크: Tabhand 0.13.0이 속도 여섯 항목(첫 실행, snapshot, 폼, 무한 스크롤, 디시 글, X 피드) 모두 1위입니다. 출력 글자 수만 ego(234자)가 적고 Tabhand는 262자입니다(탭 번호·제목). `bench/REPORT.md` 참고.
 - 디시 글 이동은 DOMContentLoaded가 약 0.65초, load가 1.1~1.5초입니다(남은 시간은 광고·이미지). 늦게 붙는 내용을 놓칠 수 있어 complete 대기는 유지했습니다.
+
+### 인증 화면 자동 감지 (v0.14.0, 2026-12-14)
+
+- `CHALLENGE_JS`(최상위 문서에서 실행)가 보이는 인증 위젯·확인 화면을 찾습니다. 크기 30px 이상이고 `checkVisibility`가 참인 iframe만 세며 `size=invisible`은 뺍니다. `challengeNote()`를 open·go·back·forward·refresh와 `settleNavigation`(클릭·Enter 이동) 결과에 붙이고, `snap`은 맨 위에 `captcha:` 줄을 넣습니다. Cloudflare 확인 화면은 최대 10초 저절로 넘어가길 기다립니다.
+- 풀거나 우회하는 기능은 넣지 않습니다(사용자에게 `handoff`).
+- 시험: `tests/captcha.html`(`?kind=`로 위젯 흉내, `/blank` 빈 iframe), 스모크에 감지 4종·오탐 2종·Cloudflare 자동 통과·남은 경우·나중에 뜬 위젯 추가. 실제 사이트: X·인스타·Gmail·Reddit·G2·nowsecure 오탐 없음, Google reCAPTCHA·hCaptcha 데모 감지.
 
 ### 다섯 도구 벤치마크 개편 (2026-12-14)
 

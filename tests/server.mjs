@@ -7,6 +7,7 @@ const pages = {
   '/': 'fixture.html',
   '/frame.html': 'frame.html',
   '/list.html': 'list.html',
+  '/captcha.html': 'captcha.html',
 };
 
 export function startServer(port = 0) {
@@ -22,6 +23,8 @@ export function startServer(port = 0) {
       res.end(JSON.stringify({ message: '안녕 API', items: [1, 2, 3] }));
       return;
     }
+    // 인증 위젯 자리에 넣는 빈 iframe 문서입니다(주소의 쿼리로 위젯 주소를 흉내 냅니다).
+    if (req.url.startsWith('/blank')) { res.setHeader('content-type', 'text/html; charset=utf-8'); res.end('<!doctype html><title>blank</title>'); return; }
     const file = pages[new URL(req.url, 'http://x').pathname];
     if (!file) { res.statusCode = 404; res.end(); return; }
     res.setHeader('content-type', 'text/html; charset=utf-8');

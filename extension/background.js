@@ -460,6 +460,44 @@ function arrived(t, requested) {
   return same ? `[${t.id}] ${t.title}` : `[${t.id}] ${t.title} — ${t.url}`;
 }
 
+// ---- 인증 화면(CAPTCHA·봇 확인) 감지 ----
+// 인증 화면은 풀거나 우회하지 않습니다. 에이전트가 헤매지 않도록 알려 주어 사용자에게 넘기게 합니다.
+// 보이지 않는 reCAPTCHA v3·hCaptcha 배지와 화면에 없는 위젯은 세지 않습니다.
+const CHALLENGE_JS = `(() => {
+  const shown = (el) => { const r = el.getBoundingClientRect(); return r.width >= 30 && r.height >= 30 && (!el.checkVisibility || el.checkVisibility({ visibilityProperty: true, opacityProperty: true })); };
+  const frame = (re) => [...document.querySelectorAll('iframe')].some((f) => re.test(f.src) && !/size=invisible/.test(f.src) && shown(f));
+  if (/^(Just a moment|잠시만 기다리십시오|잠시만 기다려 주세요|Attention Required)/i.test(document.title) || document.querySelector('#challenge-form, #cf-challenge-running, #challenge-stage')) return { kind: 'Cloudflare 확인 화면', auto: true };
+  if (frame(/captcha-delivery\\.com/)) return { kind: 'DataDome' };
+  const px = document.querySelector('#px-captcha'); if (px && shown(px)) return { kind: 'PerimeterX' };
+  if (frame(/challenges\\.cloudflare\\.com/)) return { kind: 'Cloudflare Turnstile' };
+  if (frame(/\\/recaptcha\\/(api2|enterprise)\\/(anchor|bframe)/)) return { kind: 'reCAPTCHA' };
+  if (frame(/hcaptcha\\.com/)) return { kind: 'hCaptcha' };
+  if (frame(/arkoselabs\\.com|funcaptcha\\.com/)) return { kind: 'Arkose(FunCaptcha)' };
+  return null;
+})()`;
+
+async function detectChallenge(tabId) {
+  return evalMain(tabId, CHALLENGE_JS).catch(() => null);
+}
+
+// 이동 뒤에 붙일 안내입니다. Cloudflare 확인 화면은 보통 몇 초 안에 저절로 넘어가므로 최대 10초 기다려 봅니다.
+async function challengeNote(tabId) {
+  let c = await detectChallenge(tabId);
+  if (!c) return '';
+  if (c.auto) {
+    const t0 = Date.now();
+    while (c?.auto && Date.now() - t0 < 10000) {
+      await sleep(500);
+      c = await detectChallenge(tabId);
+    }
+    if (!c) {
+      const tab = await chrome.tabs.get(tabId);
+      return ` Cloudflare 확인 화면이 ${((Date.now() - t0) / 1000).toFixed(1)}초 만에 저절로 넘어갔습니다: [${tab.id}] ${tab.title} — ${tab.url}`;
+    }
+  }
+  return ` ⚠ 인증 화면(${c.kind})이 있습니다. 풀거나 우회하지 말고 handoff로 사용자에게 넘긴 뒤, 사용자가 끝났다고 하면 reclaim하십시오.`;
+}
+
 function normalizeUrl(u) {
   if (!u) throw new Error('URL이 필요합니다.');
   return /^[a-z][a-z0-9+.-]*:/i.test(u) ? u : `https://${u}`;
@@ -1305,7 +1343,7 @@ async function settleNavigation(tabId, since, fence = true) {
   }
   return tab.status === 'loading'
     ? ` 페이지가 아직 불러오는 중입니다: ${tab.pendingUrl || tab.url}`
-    : ` 페이지가 바뀌었습니다: [${tab.id}] ${tab.title} — ${tab.url}`;
+    : ` 페이지가 바뀌었습니다: [${tab.id}] ${tab.title} — ${tab.url}` + await challengeNote(tab.id);
 }
 
 // 실제 마우스로 끌어놓습니다. HTML5 끌어놓기(draggable)는 크롬이 가로챈 끌기 데이터를 놓을 위치에 전달하고,
@@ -1417,20 +1455,20 @@ const COMMANDS = {
       await saveSpaces();
       return tab.id;
     });
-    return arrived(t, url);
+    return arrived(t, url) + await challengeNote(t.id);
   },
 
   async go(a) {
     const url = normalizeUrl(a.argv?.[0]);
     const tabId = await resolveTab(a);
     const t = await navigate(async () => { await chrome.tabs.update(tabId, { url }); return tabId; });
-    return arrived(t, url);
+    return arrived(t, url) + await challengeNote(t.id);
   },
 
   async back(a) {
     const tabId = await resolveTab(a);
     const t = await navigate(async () => { await chrome.tabs.goBack(tabId); return tabId; });
-    return `[${t.id}] ${t.title} — ${t.url}`;
+    return `[${t.id}] ${t.title} — ${t.url}` + await challengeNote(t.id);
   },
 
   async use(a) {
@@ -1471,6 +1509,9 @@ const COMMANDS = {
       else if (r.text) out.push(`[iframe] ${f.url}${off ? ' (화면 밖)' : ''}\n${r.text.split('\n').map((l) => `  ${l}`).join('\n')}`);
     }
     s.refFrames = refFrames;
+    // 클릭 등으로 나중에 뜬 인증 위젯도 에이전트가 알 수 있도록 맨 위에 적습니다.
+    const c = await detectChallenge(tabId);
+    if (c) out.unshift(`captcha: ${c.kind} — 풀거나 우회하지 말고 handoff로 사용자에게 넘기십시오.`);
     return out.join('\n');
   },
 
@@ -1861,13 +1902,13 @@ const COMMANDS = {
   async refresh(a) {
     const tabId = await resolveTab(a);
     const t = await navigate(async () => { await chrome.tabs.reload(tabId); return tabId; });
-    return `[${t.id}] ${t.title} — ${t.url}`;
+    return `[${t.id}] ${t.title} — ${t.url}` + await challengeNote(t.id);
   },
 
   async forward(a) {
     const tabId = await resolveTab(a);
     const t = await navigate(async () => { await chrome.tabs.goForward(tabId); return tabId; });
-    return `[${t.id}] ${t.title} — ${t.url}`;
+    return `[${t.id}] ${t.title} — ${t.url}` + await challengeNote(t.id);
   },
 
   // 마우스를 단계별로 다룹니다: mouse move|down|up x,y [--button left|right|middle] · mouse wheel x,y [세로] [가로]

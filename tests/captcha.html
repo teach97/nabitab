@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>인증 시험</title>
+<body>
+<h1>인증 화면 감지 시험</h1>
+<button id="open">위젯 띄우기</button>
+<script>
+  // ?kind=recaptcha|invisible|turnstile|datadome|hcaptcha|cf|cfstuck|later|none
+  const kind = new URLSearchParams(location.search).get('kind') || 'none';
+  const frame = (src, w = 304, h = 78) => { const f = document.createElement('iframe'); f.src = src; f.width = w; f.height = h; document.body.append(f); };
+  const local = '/blank?';
+  if (kind === 'recaptcha') frame(local + 'https://www.google.com/recaptcha/api2/anchor?k=test');
+  if (kind === 'invisible') frame(local + 'https://www.google.com/recaptcha/api2/anchor?k=test&size=invisible', 256, 60);
+  if (kind === 'turnstile') frame(local + 'https://challenges.cloudflare.com/cdn-cgi/challenge-platform/turnstile');
+  if (kind === 'datadome') frame(local + 'https://geo.captcha-delivery.com/interstitial/', 600, 400);
+  if (kind === 'hcaptcha') frame(local + 'https://newassets.hcaptcha.com/captcha/v1/checkbox');
+  if (kind === 'later') document.getElementById('open').onclick = () => frame(local + 'https://www.google.com/recaptcha/api2/bframe?k=test', 400, 580);
+  if (kind === 'cf' || kind === 'cfstuck') {
+    document.title = 'Just a moment...';
+    document.body.innerHTML = '<div id="challenge-stage">브라우저를 확인하는 중</div>';
+    if (kind === 'cf') setTimeout(() => { document.title = '확인 통과'; document.body.innerHTML = '<h1>본문</h1>'; }, 1500);
+  }
+</script>

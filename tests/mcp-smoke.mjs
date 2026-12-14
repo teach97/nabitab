@@ -238,6 +238,25 @@ const col = await tool('collect', { items: 'css=article', fields: { 제목: 'h2'
 const colRows = JSON.parse(textOf(col)).rows;
 check('collect 무한 스크롤 끝까지 중복 없이', colRows.length === 60 && new Set(colRows.map((r) => r.제목)).size === 60, `${colRows.length}개, ${col.ms}ms`);
 
+// ---- 인증 화면 감지: 알리기만 하고 풀지 않습니다 ----
+const cap = async (kind) => textOf(await tool('navigate', { url: url + 'captcha.html?kind=' + kind }));
+for (const [kind, label] of [['recaptcha', 'reCAPTCHA'], ['turnstile', 'Cloudflare Turnstile'], ['datadome', 'DataDome'], ['hcaptcha', 'hCaptcha']]) {
+  const r = await cap(kind);
+  check(`인증 감지: ${label}`, r.includes(`인증 화면(${label})`) && r.includes('handoff'), r);
+}
+for (const kind of ['invisible', 'none']) {
+  const r = await cap(kind);
+  check(`인증 오탐 없음: ${kind}`, !r.includes('인증 화면'), r);
+}
+const cfAuto = await cap('cf');
+check('Cloudflare 확인 화면 자동 통과 대기', cfAuto.includes('저절로 넘어갔습니다') && cfAuto.includes('확인 통과'), cfAuto);
+const cfStuck = await cap('cfstuck');
+check('Cloudflare 확인 화면이 남으면 넘기라고 안내', cfStuck.includes('인증 화면(Cloudflare 확인 화면)'), cfStuck);
+await cap('later');
+await tool('click', { target: 'text=위젯 띄우기' });
+const capSnap = textOf(await tool('snapshot', {}));
+check('나중에 뜬 위젯은 snapshot 맨 위에 표시', capSnap.startsWith('captcha: reCAPTCHA'), capSnap.split('\n')[0]);
+
 const snapTimes = [];
 for (let i = 0; i < 10; i++) snapTimes.push((await tool('snapshot', {})).ms);
 console.log(`snapshot 10회 평균: ${(snapTimes.reduce((a, b) => a + b) / 10).toFixed(1)}ms`);
