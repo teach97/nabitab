@@ -38,7 +38,7 @@ Tabhand: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   press <키>              키 입력 (예: Enter, Escape, Control+a)
   scroll [up|down|픽셀]   스크롤
   wait <ms | 텍스트> [--timeout ms]   시간 또는 텍스트가 나타날 때까지 대기
-  shot [파일.png]         스크린샷 저장 후 경로 출력
+  shot [파일.png] [--restore]   스크린샷 저장 후 경로 출력 (--restore: 최소화된 창을 잠시 복원)
   eval <자바스크립트>     페이지에서 실행하고 결과 출력
   handoff                 에이전트 창을 앞으로 가져와 사용자에게 넘김
   reload                  확장 프로그램 다시 불러오기 (확장 코드 수정 후)
@@ -162,7 +162,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
                 let n: u64 = it.next().and_then(|v| v.parse().ok()).ok_or(format!("{a} 뒤에 숫자가 필요합니다."))?;
                 opts.insert(a[2..].to_string(), json!(n));
             }
-            "--all" | "--clear" => {
+            "--all" | "--clear" | "--restore" => {
                 opts.insert(a[2..].to_string(), json!(true));
             }
             _ => pos.push(a),

@@ -54,7 +54,8 @@ fn tools() -> Value {
         tool("scroll", "스크롤합니다.", json!({ "amount": { "type": "string", "description": "up, down 또는 픽셀 수. 기본값 down" } }), &[]),
         tool("wait", "시간(ms)이 지나거나 텍스트가 나타날 때까지 기다립니다.", json!({
             "ms": { "type": "integer" }, "text": { "type": "string" }, "timeout": { "type": "integer" } }), &[]),
-        tool("screenshot", "현재 탭의 스크린샷 이미지를 반환합니다.", json!({}), &[]),
+        tool("screenshot", "현재 탭의 스크린샷 이미지를 반환합니다.", json!({
+            "restore": { "type": "boolean", "description": "true면 최소화된 창을 잠시 복원해 찍습니다(사용자 화면에 잠시 나타남)." } }), &[]),
         tool("eval", "페이지에서 자바스크립트 식을 실행하고 결과를 반환합니다.", json!({ "expression": { "type": "string" } }), &["expression"]),
         tool("tabs", "탭을 관리합니다. action: list(기본), use, close, back", json!({
             "action": { "type": "string", "enum": ["list", "use", "close", "back"] } }), &[]),
@@ -137,7 +138,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
             args[k] = json!(n);
         }
     }
-    for k in ["all", "clear"] {
+    for k in ["all", "clear", "restore"] {
         if a[k].as_bool() == Some(true) {
             args[k] = json!(true);
         }

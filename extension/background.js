@@ -18,19 +18,82 @@ connect();
 // 창 번호는 브라우저를 다시 시작하면 다른 창을 가리킬 수 있으므로 넘겨 둔 값을 버립니다.
 chrome.runtime.onStartup.addListener(() => chrome.storage.local.remove('reloadWinId'));
 
+// 명령이 없는 동안에는 디버거를 떼어 크롬 상단의 디버깅 안내 바가 사라지게 합니다.
+const IDLE_DETACH_MS = 30000;
+let inflight = 0;
+let idleTimer = null;
+const openedNotes = []; // 명령 사이에 새로 열린 탭 안내
+
 async function onMessage(msg) {
+  inflight++;
+  clearTimeout(idleTimer);
   let reply;
   try {
     const fn = COMMANDS[msg.cmd];
     if (!fn) throw new Error(`알 수 없는 명령입니다: ${msg.cmd}`);
-    reply = { id: msg.id, ok: true, result: await fn(msg.args || {}) };
+    let result = await fn(msg.args || {});
+    if (openedNotes.length && typeof result === 'string') result += `\n${openedNotes.splice(0).join('\n')}`;
+    reply = { id: msg.id, ok: true, result };
   } catch (e) {
     reply = { id: msg.id, ok: false, error: String(e?.message || e) };
   }
   port?.postMessage(reply);
+  if (--inflight === 0) idleTimer = setTimeout(detachAll, IDLE_DETACH_MS);
+}
+
+async function detachAll() {
+  for (const tabId of [...attached]) {
+    await chrome.debugger.detach({ tabId }).catch(() => {});
+    attached.delete(tabId);
+  }
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---- 사용자 방해 줄이기: 음소거, 팝업 흡수, 포커스 복구 ----
+
+// 최근 포커스 기록입니다. chrome.windows.WINDOW_ID_NONE(-1)은 크롬 밖의 앱에 포커스가 있다는 뜻입니다.
+const NONE = chrome.windows.WINDOW_ID_NONE;
+const focusHistory = [];
+// 시작 직후에는 포커스 변경 이벤트가 없으므로 현재 포커스 창을 기록해 둡니다.
+chrome.windows.getLastFocused().then((w) => { if (w.focused) focusHistory.unshift({ id: w.id, t: 0 }); }).catch(() => {});
+chrome.windows.onFocusChanged.addListener((id) => {
+  const now = Date.now();
+  const prev = focusHistory.at(-1);
+  // 크롬 창 사이를 옮길 때 Windows는 잠깐 NONE을 거칩니다. 이 중간 상태는 기록에서 뺍니다.
+  if (id !== NONE && prev?.id === NONE && now - prev.t < 300) focusHistory.pop();
+  focusHistory.push({ id, t: now });
+  if (focusHistory.length > 5) focusHistory.shift();
+});
+
+chrome.tabs.onCreated.addListener(async (tab) => {
+  const { winId, popupWins = [] } = await chrome.storage.session.get(['winId', 'popupWins']);
+  if (winId == null) return;
+  if (tab.windowId === winId || popupWins.includes(tab.windowId)) {
+    await chrome.tabs.update(tab.id, { muted: true }).catch(() => {});
+    if (tab.openerTabId != null) openedNotes.push(`새 탭이 열렸습니다: [${tab.id}] ${tab.pendingUrl || tab.url || ''}`);
+    return;
+  }
+  // 에이전트 탭이 띄운 팝업 창입니다. 로그인 팝업의 opener 연결을 유지하기 위해 탭을 옮기지 않고
+  // 창을 에이전트 창 위치로 보낸 뒤, 사용자가 쓰던 크롬 창에 포커스를 돌려줍니다.
+  const opener = tab.openerTabId != null ? await chrome.tabs.get(tab.openerTabId).catch(() => null) : null;
+  if (!opener || !(opener.windowId === winId || popupWins.includes(opener.windowId))) return;
+  await chrome.storage.session.set({ popupWins: [...popupWins, tab.windowId], currentTab: tab.id });
+  await chrome.tabs.update(tab.id, { muted: true }).catch(() => {});
+  const agent = await chrome.windows.get(winId);
+  await chrome.windows.update(tab.windowId, { left: agent.left + 40, top: agent.top + 40 }).catch(() => {});
+  // 팝업은 생성 뒤에 포커스를 받으므로, 받은 것을 확인한 뒤(최대 1초) 직전에 쓰던 창을 찾아 돌려줍니다.
+  // 사용자가 크롬 밖의 앱을 쓰고 있었다면(NONE) 크롬이 그 앱에 포커스를 돌려줄 수 없어 그대로 둡니다.
+  for (let i = 0; i < 20 && focusHistory.at(-1)?.id !== tab.windowId; i++) await sleep(50);
+  const back = [...focusHistory].reverse().find((f) => f.id !== tab.windowId && f.id !== winId && !popupWins.includes(f.id))?.id;
+  if (back != null && back !== NONE) await chrome.windows.update(back, { focused: true }).catch(() => {});
+  openedNotes.push(`새 팝업 창이 열려 현재 탭으로 전환했습니다: [${tab.id}]`);
+});
+
+chrome.windows.onRemoved.addListener(async (id) => {
+  const { popupWins = [] } = await chrome.storage.session.get('popupWins');
+  if (popupWins.includes(id)) await chrome.storage.session.set({ popupWins: popupWins.filter((w) => w !== id) });
+});
 
 // ---- 에이전트 전용 창과 탭 ----
 
@@ -40,6 +103,10 @@ async function agentWindowId() {
     // reload 직전에 넘겨 둔 창을 이어받습니다(session 저장소는 확장을 다시 불러오면 비워집니다).
     ({ reloadWinId: winId } = await chrome.storage.local.get('reloadWinId'));
     await chrome.storage.local.remove('reloadWinId');
+    // 확장을 다시 불러오면 확장이 건 음소거가 풀리므로 다시 겁니다.
+    if (winId != null) {
+      for (const t of await chrome.tabs.query({ windowId: winId }).catch(() => [])) await chrome.tabs.update(t.id, { muted: true });
+    }
   }
   if (winId != null) {
     try {
@@ -63,19 +130,32 @@ async function agentWindowId() {
     width: Math.min(1280, wa.width), height: Math.min(900, wa.height),
   });
   await chrome.storage.session.set({ winId: w.id });
+  await chrome.tabs.update(w.tabs[0].id, { muted: true });
   return w.id;
 }
 
+// 에이전트 창과, 에이전트 탭이 띄운 팝업 창의 탭입니다.
 async function agentTabs() {
-  return chrome.tabs.query({ windowId: await agentWindowId() });
+  const winId = await agentWindowId();
+  const { popupWins = [] } = await chrome.storage.session.get('popupWins');
+  const lists = await Promise.all([winId, ...popupWins].map((id) => chrome.tabs.query({ windowId: id }).catch(() => [])));
+  return lists.flat();
 }
 
-// 에이전트 창의 탭만 조작합니다. 사용자가 쓰는 다른 창의 탭은 건드리지 않습니다.
+// 에이전트의 탭만 조작합니다. 사용자가 쓰는 다른 창의 탭은 건드리지 않습니다.
+// 탭을 지정하지 않으면 마지막으로 연 탭(팝업 포함), 없으면 에이전트 창의 활성 탭을 씁니다.
 async function resolveTab(a) {
   const tabs = await agentTabs();
-  const t = a.tab != null ? tabs.find((t) => t.id === a.tab) : tabs.find((t) => t.active);
+  let t;
+  if (a.tab != null) {
+    t = tabs.find((t) => t.id === a.tab);
+  } else {
+    const { winId, currentTab } = await chrome.storage.session.get(['winId', 'currentTab']);
+    t = tabs.find((t) => t.id === currentTab) || tabs.find((t) => t.windowId === winId && t.active);
+  }
   if (!t) throw new Error(a.tab != null ? `에이전트 창에 ${a.tab}번 탭이 없습니다.` : '에이전트 창에 활성 탭이 없습니다.');
   if (!t.active) await chrome.tabs.update(t.id, { active: true });
+  await chrome.storage.session.set({ currentTab: t.id });
   return t.id;
 }
 
@@ -348,7 +428,8 @@ async function pressKey(tabId, combo) {
 const COMMANDS = {
   async status() {
     const tabs = await agentTabs();
-    return `연결되었습니다. 에이전트 창의 탭 ${tabs.length}개.`;
+    const muted = tabs.filter((t) => t.mutedInfo?.muted).length;
+    return `연결되었습니다. 에이전트 탭 ${tabs.length}개(음소거 ${muted}개), 디버거 연결 ${attached.size}개.`;
   },
 
   async tabs() {
@@ -361,7 +442,10 @@ const COMMANDS = {
     const windowId = await agentWindowId();
     const tabs = await chrome.tabs.query({ windowId });
     const blank = tabs.length === 1 && tabs[0].url === 'about:blank' ? tabs[0] : null;
-    const tab = blank ? await chrome.tabs.update(blank.id, { url, active: true }) : await chrome.tabs.create({ windowId, url, active: true });
+    // tabs.create에 active: true를 주면 크롬이 창을 앞으로 가져오므로, 비활성으로 만든 뒤 활성화합니다.
+    let tab = blank ? await chrome.tabs.update(blank.id, { url }) : await chrome.tabs.create({ windowId, url, active: false });
+    tab = await chrome.tabs.update(tab.id, { active: true });
+    await chrome.storage.session.set({ currentTab: tab.id });
     worlds.delete(tab.id);
     const t = await waitLoaded(tab.id);
     return `[${t.id}] ${t.title} — ${t.url}`;
@@ -467,16 +551,24 @@ const COMMANDS = {
   async shot(a) {
     const tabId = await resolveTab(a);
     // 숨김 상태의 창은 화면을 그리지 않아 캡처가 끝나지 않으므로 먼저 확인합니다.
+    // 최소화된 창은 restore 옵션이 있을 때만 잠시 복원했다가 다시 최소화합니다(화면에 잠시 나타납니다).
+    let reminimize = null;
     if (await isHidden(tabId)) {
-      const winId = await agentWindowId();
-      if ((await chrome.windows.get(winId)).state === 'minimized') {
-        await chrome.windows.update(winId, { state: 'normal' });
+      const { windowId } = await chrome.tabs.get(tabId);
+      if ((await chrome.windows.get(windowId)).state === 'minimized') {
+        if (!a.restore) throw new Error('에이전트 창이 최소화되어 있어 스크린샷을 찍을 수 없습니다. restore 옵션을 주면 창을 잠시 복원해 찍습니다.');
+        await chrome.windows.update(windowId, { state: 'normal' });
         await sleep(300);
+        reminimize = windowId;
       }
       if (await isHidden(tabId)) throw new Error('에이전트 창이 다른 창에 가려져 있어 스크린샷을 찍을 수 없습니다. handoff로 창을 보이게 하십시오.');
     }
-    const { data } = await cdp(tabId, 'Page.captureScreenshot', { format: 'png' });
-    return { png: data };
+    try {
+      const { data } = await cdp(tabId, 'Page.captureScreenshot', { format: 'png' });
+      return { png: data };
+    } finally {
+      if (reminimize != null) await chrome.windows.update(reminimize, { state: 'minimized' }).catch(() => {});
+    }
   },
 
   async eval(a) {
