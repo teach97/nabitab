@@ -7,6 +7,7 @@
 **AI エージェントに、ログイン済みのあなたの Chrome をそのまま使わせます。**
 
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0f172a?style=for-the-badge)
+![macOS beta](https://img.shields.io/badge/macOS-beta-0f172a?style=for-the-badge&logo=apple&logoColor=white)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3%20extension-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-29%20tools-0f172a?style=for-the-badge)
 ![Rust](https://img.shields.io/badge/Rust-single%20binary-0f172a?style=for-the-badge&logo=rust&logoColor=white)
@@ -53,7 +54,7 @@ Claude エージェントが、ブラウザツールを 1 つだけ使って実�
 
 ### 1. インストール
 
-Windows 10 または 11 と Google Chrome が必要です。
+Windows 10・11 または macOS(ベータ)と Google Chrome が必要です。
 
 **拡張機能:** [Chrome ウェブストアの Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。現在審査中のため、承認後にリンクが開けるようになります。それまでは下の 1 行インストールが拡張機能を展開します。
 
@@ -74,8 +75,8 @@ curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 **エージェントに任せる場合。** ターミナルの Claude Code、Codex、Gemini CLI など、コマンドを実行できるエージェントに貼り付けます。
 ```text
 Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.
-1. If you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
-2. Otherwise run this in PowerShell: irm https://nabitab.set-up.cloud/install.ps1 | iex
+1. On Windows, if you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
+2. Otherwise run the installer. Windows (PowerShell): irm https://nabitab.set-up.cloud/install.ps1 | iex — macOS (Terminal): curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.
 4. Remind me to restart you so the Nabitab tools appear.
 ```
@@ -201,7 +202,7 @@ node bench/agent/run.mjs --reps 3                               # エージェ�
 - **隠れたウィンドウ**:推奨の Chrome オプションがない場合、Chrome は完全に隠れたウィンドウの入力を処理しません。そのとき Nabitab は DOM イベント(`isTrusted: false`)で代替し、結果にその旨を表示します。
 - **アカウントの共有**:エージェントの操作は実際のアカウントにそのまま残ります(閲覧履歴、既読、おすすめなど)。
 - **操作できないページ**:`chrome://` ページ、Chrome ウェブストア、他の拡張機能のページ、閉じた Shadow DOM。
-- **ローカルからのアクセス**:同じ Windows ユーザー権限で動くプログラムは、`%USERPROFILE%\.nabitab\sessions\` のトークンを使ってログイン済みの Chrome を操作できます。
+- **ローカルからのアクセス**:同じユーザーアカウントで動くプログラムは、`~/.nabitab/sessions/`(Windows では `%USERPROFILE%\.nabitab\sessions\`)のトークンを使ってログイン済みの Chrome を操作できます。
 - **サイトの利用規約**:Instagram や X などは許可のない自動化を禁止しています。大量の繰り返しではなく、人の速さでの補助作業に使ってください。
 
 ## ドキュメント(英語)

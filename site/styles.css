@@ -14,6 +14,9 @@ html { scroll-behavior: smooth; }
 body { font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
 img { display: block; max-width: 100%; }
+/* 일본어는 가나·한자까지 맞춘 Pretendard JP, 중국어는 간체자 전용 Noto Sans SC를 씁니다(Pretendard의 한자는 한국식 435자뿐). */
+html:lang(ja) body { font-family: 'Pretendard JP Variable', 'Pretendard Variable', 'Yu Gothic UI', Meiryo, sans-serif; }
+html:lang(zh-CN) body { font-family: 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif; }
 code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
 h2 { font-size: clamp(32px, 4.2vw, 54px); line-height: 1.12; letter-spacing: -.035em; font-weight: 700; text-wrap: balance; }
 h3 { font-size: 20px; letter-spacing: -.02em; font-weight: 700; }
@@ -45,6 +48,12 @@ section { position: relative; padding: 120px 24px; }
 .cmd.dark .cmd-tip { color: #b8c4e2; }
 .cmd.copied .cmd-tip { color: var(--blue); }
 .cmd.dark.copied .cmd-tip { color: #7fb2ff; }
+.os-switch { display: inline-flex; gap: 2px; padding: 3px; margin-top: 14px; border-radius: 999px; border: 1px solid var(--line); }
+.os-switch button { all: unset; cursor: pointer; padding: 5px 14px; border-radius: 999px; font-size: 13px; color: var(--ink-2); }
+.os-switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.os-switch.dark { border-color: rgba(255, 255, 255, .22); }
+.os-switch.dark button { color: #b8c4e2; }
+.os-switch.dark button[aria-pressed="true"] { background: #fff; color: #0d1530; }
 
 /* 첫 화면 */
 .hero { padding: 28px 24px 110px; text-align: center; overflow: hidden; }

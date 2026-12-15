@@ -7,6 +7,7 @@
 **AI 에이전트가 이미 로그인된 내 크롬을 그대로 씁니다.**
 
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0f172a?style=for-the-badge)
+![macOS beta](https://img.shields.io/badge/macOS-beta-0f172a?style=for-the-badge&logo=apple&logoColor=white)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3%20extension-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-29%20tools-0f172a?style=for-the-badge)
 ![Rust](https://img.shields.io/badge/Rust-single%20binary-0f172a?style=for-the-badge&logo=rust&logoColor=white)
@@ -53,7 +54,7 @@ Claude 에이전트가 브라우저 도구 하나만으로 실제 웹 작업 20�
 
 ### 1. 설치
 
-Windows 10 또는 11과 Google Chrome이 필요합니다.
+Windows 10·11 또는 macOS(베타)와 Google Chrome이 필요합니다.
 
 **확장:** [크롬 웹스토어의 Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif). 지금 심사 중이라 승인된 뒤에 링크가 열립니다. 그 전에는 아래 한 줄 설치가 확장을 대신 풀어 둡니다.
 
@@ -74,8 +75,8 @@ curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 **에이전트에게 맡기기.** 터미널의 Claude Code, Codex, Gemini CLI 등 명령을 실행할 수 있는 에이전트에 붙여 넣습니다.
 ```text
 Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.
-1. If you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
-2. Otherwise run this in PowerShell: irm https://nabitab.set-up.cloud/install.ps1 | iex
+1. On Windows, if you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
+2. Otherwise run the installer. Windows (PowerShell): irm https://nabitab.set-up.cloud/install.ps1 | iex — macOS (Terminal): curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.
 4. Remind me to restart you so the Nabitab tools appear.
 ```
@@ -201,7 +202,7 @@ node bench/agent/run.mjs --reps 3                               # 에이전트 �
 - **가려진 창**: 권장 크롬 옵션이 없으면 크롬은 완전히 가려진 창의 입력을 처리하지 않습니다. 이때 Nabitab은 DOM 이벤트(`isTrusted: false`)로 대체하고 결과에 표시합니다.
 - **계정 공유**: 에이전트의 동작은 실제 계정에 그대로 남습니다(방문 기록, 읽음 표시, 추천 등).
 - **조작할 수 없는 페이지**: `chrome://` 페이지, 크롬 웹스토어, 다른 확장의 페이지, 닫힌 Shadow DOM.
-- **로컬 접근**: 같은 Windows 사용자 권한으로 실행되는 프로그램은 `%USERPROFILE%\.nabitab\sessions\`의 토큰으로 로그인된 크롬을 조작할 수 있습니다.
+- **로컬 접근**: 같은 사용자 계정으로 실행되는 프로그램은 `~/.nabitab/sessions/`(Windows는 `%USERPROFILE%\.nabitab\sessions\`)의 토큰으로 로그인된 크롬을 조작할 수 있습니다.
 - **사이트 약관**: 인스타그램, X 등은 허가 없는 자동화를 금지합니다. 대량 반복이 아닌, 사람 속도의 보조 작업에 쓰십시오.
 
 ## 문서

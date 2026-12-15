@@ -7,6 +7,7 @@
 **Let your AI agents use the Chrome you're already signed in to.**
 
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0f172a?style=for-the-badge)
+![macOS beta](https://img.shields.io/badge/macOS-beta-0f172a?style=for-the-badge&logo=apple&logoColor=white)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3%20extension-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-29%20tools-0f172a?style=for-the-badge)
 ![Rust](https://img.shields.io/badge/Rust-single%20binary-0f172a?style=for-the-badge&logo=rust&logoColor=white)
@@ -53,7 +54,7 @@ With their usual profiles and extensions, ego and Aside used about 1,740 MB and 
 
 ### 1. Install
 
-You need Windows 10 or 11 and Google Chrome.
+You need Google Chrome on Windows 10 or 11, or on macOS (beta).
 
 **Extension:** [Nabitab on the Chrome Web Store](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif). The listing is under review, so the link opens once it is approved. Until then, the one-line installer below unpacks the extension for you.
 
@@ -74,8 +75,8 @@ Run it in a regular PowerShell window. In apps that virtualize the registry (suc
 **Or let your agent install it.** Paste this into Claude Code in a terminal, Codex, Gemini CLI, or any agent that can run commands:
 ```text
 Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.
-1. If you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
-2. Otherwise run this in PowerShell: irm https://nabitab.set-up.cloud/install.ps1 | iex
+1. On Windows, if you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
+2. Otherwise run the installer. Windows (PowerShell): irm https://nabitab.set-up.cloud/install.ps1 | iex — macOS (Terminal): curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.
 4. Remind me to restart you so the Nabitab tools appear.
 ```
@@ -201,7 +202,7 @@ node bench/agent/run.mjs --reps 3                               # agent task ben
 - **Covered windows**: without the recommended Chrome flag, Chrome stops processing input in a fully covered window. Nabitab then falls back to DOM events (`isTrusted: false`) and says so in the result.
 - **Shared account**: what the agent does is recorded on your real account (history, read receipts, recommendations).
 - **Pages it cannot control**: `chrome://` pages, the Chrome Web Store, other extensions' pages, and closed Shadow DOM.
-- **Local access**: any program running as your Windows user can use the token in `%USERPROFILE%\.nabitab\sessions\` to control your signed-in Chrome.
+- **Local access**: any program running as your user account can use the token in `~/.nabitab/sessions/` (`%USERPROFILE%\.nabitab\sessions\` on Windows) to control your signed-in Chrome.
 - **Site terms**: Instagram, X, and other sites prohibit unauthorized automation. Use Nabitab for human-paced assistance, not bulk actions.
 
 ## Docs

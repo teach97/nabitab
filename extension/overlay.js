@@ -8,10 +8,10 @@
     return;
   }
   const TEXT = {
-    en: { use: 'Nabitab agent in use', owned: 'You are in control', stop: 'Stop', resume: 'Resume agent', ask: 'Agent wants to click', askReclaim: 'Agent wants to take the window back', allow: 'Allow', deny: 'Deny', drag: 'Drag to move · double-click to reset' },
-    ko: { use: 'Nabitab 에이전트 사용 중', owned: '사용자가 조작 중', stop: '정지', resume: '에이전트에게 돌려주기', ask: '에이전트가 누르려고 합니다', askReclaim: '에이전트가 창을 돌려받으려고 합니다', allow: '허용', deny: '거부', drag: '끌어서 옮기기 · 두 번 눌러 제자리' },
-    ja: { use: 'Nabitab エージェント使用中', owned: 'ユーザーが操作中', stop: '停止', resume: 'エージェントに戻す', ask: 'エージェントがクリックしようとしています', askReclaim: 'エージェントがウィンドウを戻してほしいと求めています', allow: '許可', deny: '拒否', drag: 'ドラッグで移動 · ダブルクリックで元に戻す' },
-    zh: { use: 'Nabitab 代理使用中', owned: '由你控制', stop: '停止', resume: '交还代理', ask: '代理想要点击', askReclaim: '代理想要取回窗口', allow: '允许', deny: '拒绝', drag: '拖动以移动 · 双击复位' },
+    en: { use: 'Nabitab agent in use', idle: 'Nabitab agent standing by', owned: 'You are in control', stop: 'Stop', resume: 'Resume agent', ask: 'Agent wants to click', askReclaim: 'Agent wants to take the window back', allow: 'Allow', deny: 'Deny', drag: 'Drag to move · double-click to reset' },
+    ko: { use: 'Nabitab 에이전트 사용 중', idle: 'Nabitab 에이전트 대기 중', owned: '사용자가 조작 중', stop: '정지', resume: '에이전트에게 돌려주기', ask: '에이전트가 누르려고 합니다', askReclaim: '에이전트가 창을 돌려받으려고 합니다', allow: '허용', deny: '거부', drag: '끌어서 옮기기 · 두 번 눌러 제자리' },
+    ja: { use: 'Nabitab エージェント使用中', idle: 'Nabitab エージェント待機中', owned: 'ユーザーが操作中', stop: '停止', resume: 'エージェントに戻す', ask: 'エージェントがクリックしようとしています', askReclaim: 'エージェントがウィンドウを戻してほしいと求めています', allow: '許可', deny: '拒否', drag: 'ドラッグで移動 · ダブルクリックで元に戻す' },
+    zh: { use: 'Nabitab 代理使用中', idle: 'Nabitab 代理待命中', owned: '由你控制', stop: '停止', resume: '交还代理', ask: '代理想要点击', askReclaim: '代理想要取回窗口', allow: '允许', deny: '拒绝', drag: '拖动以移动 · 双击复位' },
   };
   // 확장을 다시 불러오거나 업데이트하면 예전 스크립트가 넣은 표시가 페이지에 남습니다. 새 표시와 겹치지 않도록 먼저 지웁니다.
   for (const old of document.querySelectorAll('nabitab-ui')) old.remove();
@@ -36,6 +36,9 @@
       background: rgba(32,34,39,.58); color: #f2f4f7; pointer-events: auto; user-select: none;
       backdrop-filter: blur(28px) saturate(1.5); border: .5px solid rgba(255,255,255,.16);
       font: 600 13px/1.2 'Segoe UI', system-ui, sans-serif; box-shadow: 0 12px 36px rgba(0,0,0,.3), inset 0 .5px 0 rgba(255,255,255,.12); }
+    /* 일본어·중국어는 그 언어의 시스템 글꼴을 씁니다(Segoe UI에는 가나·한자가 없어 글자마다 다른 글꼴로 대체됩니다). */
+    .wrap[lang|=ja] .pill, .wrap[lang|=ja] .ask, .wrap[lang|=ja] button { font-family: 'Yu Gothic UI', Meiryo, 'Hiragino Sans', sans-serif; }
+    .wrap[lang|=zh] .pill, .wrap[lang|=zh] .ask, .wrap[lang|=zh] button { font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif; }
     /* 상태 표시의 테두리 빛(Specular): 캔버스는 표시보다 사방 24px 크게 깔고, 글자와 버튼은 그 위에 둡니다. */
     .pill { position: relative; isolation: isolate; cursor: grab; }
     .dragging .pill { cursor: grabbing; }
@@ -83,6 +86,9 @@
   // 화면에는 마지막 명령이 끝나고 3초가 지날 때까지 "작업 중"으로 보여 줍니다. 클릭 통과(.input)는 마우스 명령 동안만입니다.
   const LINGER = 3000;
   let workingUntil = 0, lingerTimer = 0, wasBusy = false;
+  // 글자는 에이전트가 명령 사이에 생각하는 동안 바뀌지 않도록, 마지막 명령 뒤 30초가 지나야 "대기 중"으로 바꿉니다.
+  const ACTIVE_MS = 30000;
+  let activeUntil = 0, activeTimer = 0;
 
   function render() {
     const t = TEXT[state.lang] || TEXT.en;
@@ -92,17 +98,21 @@
       workingUntil = Date.now() + LINGER;
       clearTimeout(lingerTimer);
       lingerTimer = setTimeout(render, LINGER + 20);
+      activeUntil = Date.now() + ACTIVE_MS;
+      clearTimeout(activeTimer);
+      activeTimer = setTimeout(render, ACTIVE_MS + 20);
     }
     wasBusy = busy;
     const working = busy || (!state.owned && Date.now() < workingUntil);
+    wrap.lang = state.lang;
     wrap.classList.toggle('input', !!state.input && !state.owned);
     wrap.classList.toggle('working', working);
     wrap.classList.toggle('owned', !!state.owned);
     wrap.classList.toggle('asking', !!state.approval);
     wrap.classList.toggle('noglow', !state.glow);
     wrap.classList.toggle('top', state.pillPos === 'top');
-    // 쉬는 중과 작업 중은 글자로 나누지 않고, 나비 날갯짓과 테두리 빛으로만 활동을 보여 줍니다.
-    $('.label').textContent = state.owned ? t.owned : t.use;
+    const active = busy || Date.now() < activeUntil;
+    $('.label').textContent = state.owned ? t.owned : active ? t.use : t.idle;
     $('.toggle').textContent = state.owned ? t.resume : t.stop;
     const reclaimAsk = state.approvalKind === 'reclaim';
     $('.q').textContent = reclaimAsk ? t.askReclaim : t.ask;

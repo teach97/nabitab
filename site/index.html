@@ -11,6 +11,8 @@
 <meta property="og:image" content="/img/og.png">
 <link rel="icon" href="/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard-jp/dist/web/variable/pretendardvariable-jp-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400..900&display=swap">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bitcount+Single:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
@@ -46,9 +48,10 @@
     <p class="sub" data-i18n="hero.sub">Nabitab lets your agent use the Chrome you're already signed in to — in its own window, with a Stop button always in reach.</p>
     <div class="ctas">
       <a class="btn btn-dark store-link" href="#install"><span class="chrome" aria-hidden="true"></span><span data-i18n="cta.addFree">Add to Chrome — it's free</span></a>
-      <button class="cmd" data-copy="irm https://nabitab.set-up.cloud/install.ps1 | iex"><code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code><span class="cmd-tip" data-i18n="copy">Copy</span></button>
+      <button class="cmd install-cmd" data-copy="irm https://nabitab.set-up.cloud/install.ps1 | iex"><code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code><span class="cmd-tip" data-i18n="copy">Copy</span></button>
     </div>
-    <p class="note" data-i18n="hero.note">Windows 10/11 · Free and open source (MIT)</p>
+    <div class="os-switch" role="group" aria-label="OS"><button type="button" data-os="win">Windows</button><button type="button" data-os="mac">macOS</button></div>
+    <p class="note" data-i18n="hero.note">Windows 10/11 · macOS (beta) · Free and open source (MIT)</p>
   </div>
 </section>
 
@@ -165,8 +168,9 @@
   <h2 data-blur data-i18n="install.title">Give your agent your Chrome.</h2>
   <div class="ctas reveal">
     <a class="btn btn-light store-link" href="#install"><span class="chrome" aria-hidden="true"></span><span data-i18n="cta.add">Add to Chrome</span></a>
-    <button class="cmd dark" data-copy="irm https://nabitab.set-up.cloud/install.ps1 | iex"><code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code><span class="cmd-tip" data-i18n="copy">Copy</span></button>
+    <button class="cmd dark install-cmd" data-copy="irm https://nabitab.set-up.cloud/install.ps1 | iex"><code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code><span class="cmd-tip" data-i18n="copy">Copy</span></button>
   </div>
+    <div class="os-switch dark" role="group" aria-label="OS"><button type="button" data-os="win">Windows</button><button type="button" data-os="mac">macOS</button></div>
   <div class="ctas reveal">
     <button class="cmd dark agent-prompt" data-copy=""><span data-i18n="install.prompt">Or let your agent install it: copy a prompt</span><span class="cmd-tip" data-i18n="copy">Copy</span></button>
   </div>

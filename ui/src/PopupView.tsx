@@ -4,15 +4,17 @@ import { AnimatePresence, MotionConfig, motion, type Variants } from 'motion/rea
 import { call, type Agent, type Settings, type Space, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
-import { AGENT_INSTALL_PROMPT, INSTALL_CMD, NAV, REPO_URL, SUPPORT_URL, type Section } from './nav';
+import { AGENT_INSTALL_PROMPT, INSTALL_CMD, IS_MAC, NAV, REPO_URL, SUPPORT_URL, type Section } from './nav';
 import Counter from './reactbits/Counter';
 import { SectionBody, saveSettings } from './sections';
 import iconUrl from '../../extension/icons/icon-32.png';
 
+const ACTIVE_MS = 30000;
 function statusOf(s: Space, t: Dict) {
   if (s.owned === 'handoff') return t.handoff;
   if (s.owned) return t.stopped;
-  return t.inUse;
+  // 명령이 돌고 있거나 마지막 명령 뒤 30초 안이면 "사용 중", 그보다 오래 쉬고 있으면 "대기 중"입니다.
+  return s.busy || (s.lastUsed != null && Date.now() - s.lastUsed < ACTIVE_MS) ? t.inUse : t.agentIdle;
 }
 const site = (url: string) => {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
@@ -153,7 +155,7 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
         {state && !state.connected && (
           <div className="setup">
             <div className="setup-title">{t.setupTitle}</div>
-            <div className="setup-desc">{t.setupDesc}</div>
+            <div className="setup-desc">{IS_MAC ? t.setupDescMac : t.setupDesc}</div>
             <div className="setup-cmd">
               <code>{INSTALL_CMD}</code>
               <motion.button className="pill white sm" onClick={() => copy('cmd', INSTALL_CMD)} {...press}>
@@ -248,7 +250,7 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="stage">
+      <div className="stage" lang={state?.lang || 'en'}>
         {!panel && <div className="blob a" />}
         {!panel && <div className="blob b" />}
         <div className="glass" ref={glassRef} onPointerMove={onMove} style={panel && height ? { height } : undefined}>

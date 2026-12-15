@@ -7,6 +7,7 @@
 **让 AI 智能体直接使用你已经登录的 Chrome。**
 
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0f172a?style=for-the-badge)
+![macOS beta](https://img.shields.io/badge/macOS-beta-0f172a?style=for-the-badge&logo=apple&logoColor=white)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3%20extension-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-29%20tools-0f172a?style=for-the-badge)
 ![Rust](https://img.shields.io/badge/Rust-single%20binary-0f172a?style=for-the-badge&logo=rust&logoColor=white)
@@ -53,7 +54,7 @@ Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页�
 
 ### 1. 安装
 
-需要 Windows 10 或 11 以及 Google Chrome。
+需要 Windows 10/11 或 macOS(测试版),以及 Google Chrome。
 
 **扩展:** [Chrome 应用商店中的 Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。目前正在审核,通过后链接才能打开。在此之前,下面的一行命令安装会替你解压扩展。
 
@@ -74,8 +75,8 @@ curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 **交给代理安装。** 粘贴给终端里的 Claude Code、Codex、Gemini CLI 等能运行命令的代理:
 ```text
 Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.
-1. If you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
-2. Otherwise run this in PowerShell: irm https://nabitab.set-up.cloud/install.ps1 | iex
+1. On Windows, if you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
+2. Otherwise run the installer. Windows (PowerShell): irm https://nabitab.set-up.cloud/install.ps1 | iex — macOS (Terminal): curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.
 4. Remind me to restart you so the Nabitab tools appear.
 ```
@@ -201,7 +202,7 @@ node bench/agent/run.mjs --reps 3                               # 智能体任�
 - **被遮挡的窗口**:如果没有使用推荐的 Chrome 参数,Chrome 不会处理完全被遮挡窗口的输入。此时 Nabitab 会改用 DOM 事件(`isTrusted: false`),并在结果中注明。
 - **账号共享**:智能体的操作会直接记录在你的真实账号中(浏览记录、已读状态、推荐等)。
 - **无法操作的页面**:`chrome://` 页面、Chrome 应用商店、其他扩展的页面以及封闭的 Shadow DOM。
-- **本地访问**:以同一 Windows 用户身份运行的程序,可以用 `%USERPROFILE%\.nabitab\sessions\` 中的令牌操作你已登录的 Chrome。
+- **本地访问**:以同一用户账户运行的程序,可以用 `~/.nabitab/sessions/`(Windows 上为 `%USERPROFILE%\.nabitab\sessions\`)中的令牌操作你已登录的 Chrome。
 - **网站条款**:Instagram、X 等网站禁止未经授权的自动化。请把 Nabitab 用于人类速度的辅助操作,而不是批量操作。
 
 ## 文档(英语)

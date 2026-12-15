@@ -6,8 +6,8 @@ const REPO_INSTALL_URL = 'https://github.com/teach97/nabitab#quick-start';
 // 설치를 에이전트에게 맡기는 프롬프트입니다(확장 패널·README와 같은 문구).
 const AGENT_INSTALL_PROMPT = [
   'Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.',
-  '1. If you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.',
-  '2. Otherwise run this in PowerShell: irm https://nabitab.set-up.cloud/install.ps1 | iex',
+  '1. On Windows, if you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.',
+  '2. Otherwise run the installer. Windows (PowerShell): irm https://nabitab.set-up.cloud/install.ps1 | iex — macOS (Terminal): curl -fsSL https://nabitab.set-up.cloud/install.sh | sh',
   '3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.',
   '4. Remind me to restart you so the Nabitab tools appear.',
 ].join('\n');
@@ -20,10 +20,10 @@ const I18N = {
     'hero.eyebrow': 'Connect Claude Code, Codex, Antigravity, and many more agents',
     'hero.title': 'Your AI agent,<br>in your own Chrome',
     'hero.sub': "Nabitab lets your agent use the Chrome you're already signed in to — in its own window, with a Stop button always in reach.",
-    'hero.note': 'Windows 10/11 · Free and open source (MIT)',
+    'hero.note': 'Windows 10/11 · macOS (beta) · Free and open source (MIT)', 'shell.mac': 'Terminal',
     'how.title': 'Three steps, then just ask.',
     'how.1t': 'Add the extension', 'how.1d': 'Install Nabitab from the Chrome Web Store. It works in the Chrome profile you already use.',
-    'how.2t': 'Paste one line', 'how.2d': 'Paste <code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code> into PowerShell. It installs the helper, connects Chrome to your computer, and connects your AI agents.',
+    'how.2t': 'Paste one line', 'how.2d': 'Paste <code>{cmd}</code> into {shell}. It installs the helper, connects Chrome to your computer, and connects your AI agents.',
     'how.3t': 'Ask your agent', 'how.3d': '"Summarize today\'s unread email in my Gmail." Your agent opens its own window, signed in as you.',
     'demo.title': 'You can always see it. You can always stop it.',
     'demo.sub': 'The agent works in its own window with a glowing edge, so your tabs and focus stay yours. Press Stop and the window is yours until you hand it back.',
@@ -56,10 +56,10 @@ const I18N = {
     'hero.eyebrow': 'Claude Code, Codex, Antigravity 등 다양한 에이전트를 연결하세요',
     'hero.title': '내 AI 에이전트가,<br>내 크롬에서',
     'hero.sub': 'Nabitab은 에이전트가 이미 로그인된 내 크롬을 쓰게 합니다. 에이전트는 자기 창에서 일하고, 정지 버튼은 언제나 손 닿는 곳에 있습니다.',
-    'hero.note': 'Windows 10/11 · 무료 오픈소스(MIT)',
+    'hero.note': 'Windows 10/11 · macOS(베타) · 무료 오픈소스(MIT)', 'shell.mac': '터미널',
     'how.title': '세 단계면 됩니다. 그다음엔 말만 하세요.',
     'how.1t': '확장 추가', 'how.1d': '크롬 웹스토어에서 Nabitab을 설치합니다. 지금 쓰는 크롬 프로필에서 그대로 작동합니다.',
-    'how.2t': '한 줄 붙여넣기', 'how.2d': 'PowerShell에 <code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code>를 붙여 넣으세요. 도우미를 설치하고 크롬과 내 컴퓨터, AI 에이전트를 연결합니다.',
+    'how.2t': '한 줄 붙여넣기', 'how.2d': '{shell}에 <code>{cmd}</code>를 붙여 넣으세요. 도우미를 설치하고 크롬과 내 컴퓨터, AI 에이전트를 연결합니다.',
     'how.3t': '에이전트에게 요청', 'how.3d': '"오늘 온 지메일 안 읽은 메일을 요약해 줘." 에이전트가 내 계정으로 로그인된 자기 창을 엽니다.',
     'demo.title': '언제든 보이고, 언제든 멈출 수 있습니다.',
     'demo.sub': '에이전트는 빛나는 테두리가 있는 자기 창에서 일합니다. 내 탭과 포커스는 그대로입니다. 정지를 누르면 돌려줄 때까지 그 창은 내 것입니다.',
@@ -92,10 +92,10 @@ const I18N = {
     'hero.eyebrow': 'Claude Code、Codex、Antigravity など、さまざまなエージェントを接続しましょう',
     'hero.title': 'あなたの AI エージェントを、<br>あなたの Chrome で',
     'hero.sub': 'Nabitab は、ログイン済みの Chrome をエージェントが使えるようにします。エージェントは専用ウィンドウで動き、停止ボタンはいつでも手の届く所にあります。',
-    'hero.note': 'Windows 10/11 · 無料のオープンソース(MIT)',
+    'hero.note': 'Windows 10/11 · macOS(ベータ)· 無料のオープンソース(MIT)', 'shell.mac': 'ターミナル',
     'how.title': '3 ステップで準備完了。あとは頼むだけ。',
     'how.1t': '拡張機能を追加', 'how.1d': 'Chrome ウェブストアから Nabitab をインストールします。いつもの Chrome プロファイルでそのまま動きます。',
-    'how.2t': '1 行を貼り付ける', 'how.2d': 'PowerShell に <code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code> を貼り付けてください。ヘルパーをインストールし、Chrome とパソコン、AI エージェントをつなぎます。',
+    'how.2t': '1 行を貼り付ける', 'how.2d': '{shell} に <code>{cmd}</code> を貼り付けてください。ヘルパーをインストールし、Chrome とパソコン、AI エージェントをつなぎます。',
     'how.3t': 'エージェントに頼む', 'how.3d': '「今日の Gmail の未読メールを要約して」。エージェントがあなたとしてログインした専用ウィンドウを開きます。',
     'demo.title': 'いつでも見えて、いつでも止められる。',
     'demo.sub': 'エージェントは光る枠のある専用ウィンドウで作業します。あなたのタブとフォーカスはそのままです。Stop を押せば、返すまでそのウィンドウはあなたのものです。',
@@ -128,10 +128,10 @@ const I18N = {
     'hero.eyebrow': '连接 Claude Code、Codex、Antigravity 等各种代理',
     'hero.title': '你的 AI 代理，<br>就在你自己的 Chrome 里',
     'hero.sub': 'Nabitab 让代理使用你已经登录的 Chrome。代理在自己的窗口里工作，停止按钮始终触手可及。',
-    'hero.note': 'Windows 10/11 · 免费开源(MIT)',
+    'hero.note': 'Windows 10/11 · macOS(测试版)· 免费开源(MIT)', 'shell.mac': '终端',
     'how.title': '三步即可，然后只管开口。',
     'how.1t': '添加扩展', 'how.1d': '从 Chrome 应用商店安装 Nabitab。它就在你现在使用的 Chrome 配置文件中运行。',
-    'how.2t': '粘贴一行命令', 'how.2d': '把 <code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code> 粘贴到 PowerShell 中运行。它会安装助手程序，并把 Chrome 与你的电脑和 AI 代理连接起来。',
+    'how.2t': '粘贴一行命令', 'how.2d': '把 <code>{cmd}</code> 粘贴到{shell}中运行。它会安装助手程序，并把 Chrome 与你的电脑和 AI 代理连接起来。',
     'how.3t': '告诉你的代理', 'how.3d': '"总结一下我 Gmail 里今天的未读邮件。"代理会打开以你的身份登录的专属窗口。',
     'demo.title': '随时看得见，随时停得下。',
     'demo.sub': '代理在带有发光边框的专属窗口中工作，你的标签页和焦点不受影响。按下停止后，在你交还之前，这个窗口归你。',
@@ -172,7 +172,18 @@ if (!STORE_URL) {
 // ── 언어 ──
 const langSel = document.querySelector('.lang');
 let lang = localStorage.getItem('lang') || ({ ko: 'ko', ja: 'ja', zh: 'zh' }[navigator.language.slice(0, 2)] || 'en');
-const t = (k) => I18N[lang][k] ?? I18N.en[k] ?? k;
+// 설치 명령은 운영체제마다 다릅니다. 처음에는 접속한 기기로 고르고, 설치 버튼 아래 스위치로 바꿀 수 있습니다.
+const CMD = { win: 'irm https://nabitab.set-up.cloud/install.ps1 | iex', mac: 'curl -fsSL https://nabitab.set-up.cloud/install.sh | sh' };
+let os = /Mac/i.test(navigator.platform || navigator.userAgent) ? 'mac' : 'win';
+const t = (k) => (I18N[lang][k] ?? I18N.en[k] ?? k).replace('{cmd}', CMD[os]).replace('{shell}', os === 'mac' ? (I18N[lang]['shell.mac'] ?? 'Terminal') : 'PowerShell');
+function applyOs() {
+  document.querySelectorAll('.install-cmd').forEach((b) => { b.dataset.copy = CMD[os]; b.querySelector('code').textContent = CMD[os]; });
+  document.querySelectorAll('.os-switch button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.os === os)));
+}
+document.querySelectorAll('.os-switch button').forEach((b) => b.addEventListener('click', () => {
+  os = b.dataset.os; applyOs();
+  document.querySelectorAll('[data-i18n="how.2d"]').forEach((el) => { el.innerHTML = t('how.2d'); });
+}));
 function applyLang() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.innerHTML = t(el.dataset.i18n); });
@@ -181,6 +192,7 @@ function applyLang() {
   document.querySelectorAll('[data-lang-src]').forEach((img) => { img.src = img.dataset.langSrc.replace('{lang}', lang); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); });
   if (langSel) langSel.value = lang;
+  applyOs();
   demo?.relabel();
 }
 langSel?.addEventListener('change', () => { lang = langSel.value; localStorage.setItem('lang', lang); applyLang(); });

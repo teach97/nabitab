@@ -28,6 +28,10 @@ body, .nb-root {
   font-size: 13px;
   -webkit-font-smoothing: antialiased;
 }
+/* 일본어·중국어는 그 언어의 시스템 글꼴을 씁니다. Pretendard에는 한국식 한자 435자만 있어 문장 안에서 글꼴이 섞이고,
+   일본어·중국어 웹 글꼴은 확장에 넣기에 너무 큽니다(Pretendard JP 패키지 약 190MB). */
+html[lang|=ja] body, body [lang|=ja], .nb-root [lang|=ja] { font-family: 'Yu Gothic UI', 'Meiryo UI', Meiryo, 'Hiragino Sans', sans-serif; }
+html[lang|=zh] body, body [lang|=zh], .nb-root [lang|=zh] { font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif; }
 button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; }
 input, select { font: inherit; color: inherit; }
 .digits { font-family: 'Bitcount Single', monospace; }
