@@ -550,6 +550,21 @@ const API = {
     return { connected: !!port, version: chrome.runtime.getManifest().version, profile: await profileInfo(), spaces: await spaceSummary(), inbox, settings: set, lang: uiLang(set) };
   },
   async removeInbox({ id }) { await saveInbox((await inboxItems()).filter((x) => x.id !== id)); },
+  // 전달한 항목을 누르면 그 페이지가 열린 사용자 탭으로 갑니다. 탭이 닫혔으면 새 탭으로 엽니다(에이전트 창의 탭은 제외).
+  async openInbox({ id }) {
+    const item = (await inboxItems()).find((x) => x.id === id);
+    if (!item) return;
+    const target = item.kind === 'link' ? item.link : item.url;
+    if (!/^https?:/i.test(target || '')) return;
+    const bare = (u) => String(u || '').split('#')[0];
+    const tab = (await chrome.tabs.query({})).find((t) => bare(t.url) === bare(target) && !spaceOfWindow(t.windowId));
+    if (tab) {
+      await chrome.tabs.update(tab.id, { active: true });
+      await chrome.windows.update(tab.windowId, { focused: true });
+    } else {
+      await chrome.tabs.create({ url: target, active: true });
+    }
+  },
   async stop({ name }) { const s = spaces.get(name); if (s && !s.userOwned) { s.userOwned = 'stopped'; await saveSpaces(); await refreshSpaceUi(name); } },
   async resume({ name }) { const s = spaces.get(name); if (s) { s.userOwned = false; await saveSpaces(); await refreshSpaceUi(name); } },
   async stopAll() { for (const name of spaces.keys()) await API.stop({ name }); },

@@ -180,11 +180,11 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
               {inbox.map((x) => (
                 <motion.div className="row" key={x.id} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0, transition: { duration: 0.15 } }} transition={spring}>
-                  <div className="row-main" title={x.url}>
+                  <button className="row-main row-open" title={`${t.sentOpen}\n${x.url}`} onClick={() => call('openInbox', { id: x.id }).then(onClose, (e) => setError(String(e.message)))}>
                     <span className={`dot ${x.read ? '' : 'sent'}`} />
                     <span className="row-name sent-title">{x.title || site(x.url)}</span>
                     <span className="row-site sent-kind">{t.sentKind[x.kind] || ''}</span>
-                  </div>
+                  </button>
                   <span className="row-state">{x.read ? t.sentRead : t.sentWaiting}</span>
                   <motion.button className="icon-btn" title={t.sentRemove} aria-label={t.sentRemove} onClick={() => act('removeInbox', { id: x.id })} {...press}><Icon name="x" size={14} /></motion.button>
                 </motion.div>
