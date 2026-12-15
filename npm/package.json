@@ -1,0 +1,30 @@
+{
+  "name": "nabitab",
+  "version": "0.18.0",
+  "description": "Let your AI agent use your own logged-in Chrome (native host for the Nabitab extension).",
+  "keywords": [
+    "mcp",
+    "chrome",
+    "browser",
+    "agent",
+    "automation"
+  ],
+  "license": "UNLICENSED",
+  "bin": {
+    "nabitab": "bin/nabitab.js"
+  },
+  "files": [
+    "bin",
+    "nabitab.exe",
+    "README.md"
+  ],
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}
