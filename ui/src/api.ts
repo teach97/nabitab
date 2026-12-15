@@ -9,8 +9,28 @@ export type Agent = { id: string; name: string; installed: boolean; connected: b
 export type LogEntry = { t: number; space: string; cmd: string; argv: string[]; site: string; ok: boolean; ms: number; error?: string };
 export type Lang = 'en' | 'ko' | 'ja' | 'zh';
 
+// 페이지 위 패널을 열어 둔 채 확장이 업데이트되거나 다시 불러와지면, 그 패널은 확장과 연결이 끊깁니다.
+// 크롬의 "Extension context invalidated" 대신 다시 열라는 안내를 보여 줍니다.
+const STALE: Record<Lang, string> = {
+  en: 'Nabitab was updated. Close this panel and click the Nabitab icon again.',
+  ko: 'Nabitab이 업데이트되었습니다. 이 패널을 닫고 Nabitab 아이콘을 다시 눌러 주세요.',
+  ja: 'Nabitab が更新されました。このパネルを閉じて、Nabitab アイコンをもう一度押してください。',
+  zh: 'Nabitab 已更新。请关闭此面板并再次点击 Nabitab 图标。',
+};
+function staleError(): Error {
+  const l = (document.documentElement.lang || navigator.language || 'en').slice(0, 2) as Lang;
+  return new Error(STALE[l] || STALE.en);
+}
+
 export async function call<T = unknown>(op: string, args: Record<string, unknown> = {}): Promise<T> {
-  const r = await chrome.runtime.sendMessage({ nabitabApi: op, args });
+  if (!chrome.runtime?.id) throw staleError();
+  let r;
+  try {
+    r = await chrome.runtime.sendMessage({ nabitabApi: op, args });
+  } catch (e) {
+    if (/context invalidated/i.test(String((e as Error)?.message))) throw staleError();
+    throw e;
+  }
   if (!r) throw new Error('No response from the extension.');
   if (!r.ok) throw new Error(r.error);
   return r.result as T;
