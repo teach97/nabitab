@@ -6,6 +6,7 @@ import './popup.css';
 import { call, type Agent, type Space, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
+import { NAV, type Section } from './nav';
 import Counter from './reactbits/Counter';
 
 function statusOf(s: Space, t: Dict) {
@@ -32,7 +33,16 @@ function Popup() {
 
   const t = DICTS[state?.lang || 'en'];
   const act = (op: string, args = {}) => call(op, args).then(refresh, (e) => setError(String(e.message)));
-  const openOptions = (hash = '') => chrome.tabs.create({ url: chrome.runtime.getURL(`ui/options.html${hash}`) });
+  // 설정 페이지가 이미 열려 있으면 그 탭에서 메뉴만 바꿉니다(탭이 쌓이지 않게).
+  const openSection = async (id: Section) => {
+    const base = chrome.runtime.getURL('ui/options.html');
+    const [tab] = await chrome.tabs.query({ url: `${base}*` });
+    if (tab?.id != null) {
+      await chrome.tabs.update(tab.id, { url: `${base}#${id}`, active: true });
+      if (tab.windowId != null) await chrome.windows.update(tab.windowId, { focused: true });
+    } else await chrome.tabs.create({ url: `${base}#${id}` });
+    close();
+  };
 
   const spaces = state?.spaces || [];
   const working = spaces.filter((s) => s.busy && !s.owned);
@@ -50,13 +60,10 @@ function Popup() {
           </span>
         </div>
         <div className="head-row">
-          <button className="pill white" onClick={() => openOptions()}>
+          <div className="pill white brand">
             <img src="../icons/icon-32.png" alt="" width={16} height={16} />
             Nabitab
-          </button>
-          <button className="pill ghost round" title={t.connectAgents} aria-label={t.connectAgents} onClick={() => openOptions('#agents')}>
-            <Icon name="plug" />
-          </button>
+          </div>
         </div>
 
         <div className="now">
@@ -102,9 +109,16 @@ function Popup() {
 
         {stoppable && <button className="pill white wide" onClick={() => act('stopAll')}>{t.stopAll}</button>}
         {error && <div className="err">{error}</div>}
+        <nav className="menu">
+          {NAV.map((n) => (
+            <button key={n.id} className="menu-item" onClick={() => openSection(n.id)}>
+              <Icon name={n.icon} size={16} /> {t[n.key] as string}
+            </button>
+          ))}
+        </nav>
         <div className="foot">
+          <span className={`host-dot ${state && !state.connected ? 'off' : ''}`} />
           <span>v{state?.version}</span>
-          <button className="link" onClick={() => openOptions()}><Icon name="settings" size={14} /> {t.settings}</button>
         </div>
       </div>
     </div>

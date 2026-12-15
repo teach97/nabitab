@@ -6,19 +6,11 @@ import './options.css';
 import { call, type Agent, type Lang, type LogEntry, type Settings, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
+import { NAV, type Section } from './nav';
 import DecryptedText from './reactbits/DecryptedText';
 import GradientASCII from './reactbits/GradientASCII';
 import SpotlightCard from './reactbits/SpotlightCard';
 
-type Section = 'agents' | 'safety' | 'window' | 'notify' | 'log' | 'general';
-const NAV: { id: Section; icon: Parameters<typeof Icon>[0]['name']; key: keyof Dict }[] = [
-  { id: 'agents', icon: 'plug', key: 'navAgents' },
-  { id: 'safety', icon: 'shield', key: 'navSafety' },
-  { id: 'window', icon: 'window', key: 'navWindow' },
-  { id: 'notify', icon: 'bell', key: 'navNotify' },
-  { id: 'log', icon: 'history', key: 'navLog' },
-  { id: 'general', icon: 'adjust', key: 'navGeneral' },
-];
 const sectionFromHash = (): Section => (NAV.some((n) => `#${n.id}` === location.hash) ? (location.hash.slice(1) as Section) : 'agents');
 
 function Seg<T extends string | number>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {

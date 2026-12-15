@@ -1,20 +1,21 @@
 body { width: 360px; background: #141416; }
-.stage { position: relative; padding: 14px; overflow: hidden; }
+.stage { position: relative; overflow: hidden; }
 /* 유리 뒤에 흐린 형체를 두어 반투명 패널이 유리처럼 보이게 합니다. */
 .blob { position: absolute; border-radius: 50%; filter: blur(36px); opacity: .55; }
 .blob.a { width: 220px; height: 260px; left: -60px; top: 40px; background: #3a3d44; }
 .blob.b { width: 200px; height: 200px; right: -50px; bottom: -40px; background: #2a4f86; opacity: .35; }
 .glass {
-  position: relative; border-radius: 30px; padding: 14px;
-  background: rgba(70, 72, 78, .55); border: .5px solid rgba(255, 255, 255, .12);
+  /* 팝업 창 자체가 패널이므로 유리 면을 창 전체에 깝니다(안쪽에 둥근 패널을 한 겹 더 두지 않습니다). */
+  position: relative; padding: 18px 16px 14px;
+  background: rgba(70, 72, 78, .55);
   backdrop-filter: blur(24px) saturate(1.2);
 }
 .chip-row { display: flex; justify-content: center; margin-bottom: 10px; }
 .chip { font-size: 11px; background: rgba(255, 255, 255, .12); color: #cfd0d4; padding: 4px 11px; border-radius: 999px; }
 .chip.bad { background: rgba(229, 72, 77, .25); color: #ffb4b6; }
 .head-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
-.pill.round { width: 38px; padding: 0; height: 38px; }
 .head-row .pill.white { height: 38px; padding: 0 18px; }
+.pill.brand { cursor: default; filter: none; }
 
 .now { background: rgba(255, 255, 255, .07); border-radius: 18px; padding: 12px 14px 10px; }
 .now-top { display: flex; justify-content: space-between; font-size: 12px; color: #b9bbc1; gap: 8px; }
@@ -41,6 +42,9 @@ body { width: 360px; background: #141416; }
 
 .pill.wide { width: 100%; margin-top: 10px; height: 40px; }
 .err { margin-top: 8px; font-size: 12px; color: #ffb4b6; }
-.foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding: 0 4px; font-size: 11px; color: #9fa2a9; }
-.link { display: inline-flex; align-items: center; gap: 4px; color: #cfd0d4; font-size: 12px; }
-.link:hover { color: #fff; }
+.menu { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 10px; border-top: .5px solid rgba(255, 255, 255, .1); }
+.menu-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; color: #b7bac1; font-size: 13px; text-align: left; }
+.menu-item:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.foot { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 0 12px; font-size: 11px; color: #9fa2a9; }
+.host-dot { width: 7px; height: 7px; border-radius: 50%; background: #3ecf8e; }
+.host-dot.off { background: #e5484d; }
