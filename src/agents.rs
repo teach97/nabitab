@@ -58,7 +58,7 @@ fn agents() -> Vec<Agent> {
     vec![
         Agent { id: "claude-code", name: "Claude Code", kind: Kind::ClaudeCode, path: h.join(".claude.json") },
         Agent { id: "claude-desktop", name: "Claude Desktop", kind: Kind::Json { key: "mcpServers", typed: false }, path: claude_desktop_dir().join("claude_desktop_config.json") },
-        Agent { id: "codex", name: "Codex CLI", kind: Kind::Toml, path: h.join(r".codex\config.toml") },
+        Agent { id: "codex", name: "Codex", kind: Kind::Toml, path: h.join(r".codex\config.toml") },
         Agent { id: "cursor", name: "Cursor", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".cursor\mcp.json") },
         Agent { id: "vscode", name: "VS Code", kind: Kind::Json { key: "servers", typed: true }, path: appdata().join(r"Code\User\mcp.json") },
         Agent { id: "gemini", name: "Gemini CLI", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".gemini\settings.json") },

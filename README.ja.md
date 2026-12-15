@@ -69,7 +69,7 @@ Windows 10 または 11、Google Chrome、Rust(ソースからビルドする場
 
 ### 2. エージェントをつなぐ
 
-Chrome ツールバーの Nabitab アイコンを押し、**設定 → エージェント** で使っているエージェントの **接続** を押します。そのエージェントの設定に MCP サーバーが登録され(元の設定は `.nabitab.bak` にバックアップ)、Claude Code には [エージェント用スキル](skills/nabitab/SKILL.md) も入ります。対応: Claude Code、Claude Desktop、Codex CLI、Cursor、VS Code、Gemini CLI、Windsurf。接続後はエージェントを再起動してください。
+Chrome ツールバーの Nabitab アイコンを押し、**設定 → エージェント** で使っているエージェントの **接続** を押します。そのエージェントの設定に MCP サーバーが登録され(元の設定は `.nabitab.bak` にバックアップ)、Claude Code には [エージェント用スキル](skills/nabitab/SKILL.md) も入ります。対応: Claude Code、Claude Desktop、Codex(CLI・IDE 拡張機能・アプリ)、Cursor、VS Code、Gemini CLI、Windsurf。接続後はエージェントを再起動してください。
 
 コマンドラインからも接続できます。
 

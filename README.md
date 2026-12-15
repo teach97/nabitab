@@ -69,7 +69,7 @@ You need Windows 10 or 11, Google Chrome, and Rust (to build from source).
 
 ### 2. Connect your agent
 
-Click the Nabitab icon in the Chrome toolbar, open **Settings → Agents**, and click **Connect** next to your agent. Nabitab registers its MCP server in that agent's config (backed up as `.nabitab.bak`), and for Claude Code it also installs the [agent skill](skills/nabitab/SKILL.md). Supported: Claude Code, Claude Desktop, Codex CLI, Cursor, VS Code, Gemini CLI, and Windsurf. Restart the agent afterwards.
+Click the Nabitab icon in the Chrome toolbar, open **Settings → Agents**, and click **Connect** next to your agent. Nabitab registers its MCP server in that agent's config (backed up as `.nabitab.bak`), and for Claude Code it also installs the [agent skill](skills/nabitab/SKILL.md). Supported: Claude Code, Claude Desktop, Codex (CLI, IDE extension, and app), Cursor, VS Code, Gemini CLI, and Windsurf. Restart the agent afterwards.
 
 From the command line:
 
