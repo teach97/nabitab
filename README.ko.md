@@ -14,6 +14,8 @@
 
 [English](README.md) · **한국어** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
+[빠른 시작](#빠른-시작) · [주요 기능](#주요-기능) · [벤치마크](#벤치마크) · [Nabitab과 다른 에이전트 브라우저](#nabitab과-다른-에이전트-브라우저) · [동작 방식](#동작-방식) · [제약](#제약) · [문서](#문서)
+
 <a href="https://nabitab.set-up.cloud/#film"><img src="assets/demo/demo-ko.webp" width="100%" alt="Nabitab 데모"></a>
 
 <sub>에이전트가 전용 창에서 양식을 채우고, 정지를 눌러 넘겨받은 뒤, 사이드 채팅이 보고 있는 페이지를 요약합니다. <a href="https://nabitab.set-up.cloud/#film">고화질로 보기</a></sub>
@@ -25,34 +27,6 @@ Nabitab은 사용자의 실제 크롬 프로필로 동작하는 AI 에이전트�
 대부분의 에이전트 도구는 별도의 브라우저를 띄웁니다. 그 브라우저는 내 계정에 로그인되어 있지 않고, 헤드리스 브라우저는 Reddit이나 G2 같은 사이트에서 봇으로 차단됩니다. Nabitab은 반대로 갑니다. 크롬 확장과 작은 Rust 호스트를 통해 Claude Code, Codex 등 어떤 에이전트든 CLI나 MCP 서버로, 지금 쓰는 크롬을 조작합니다. 마우스와 포커스는 가져가지 않습니다.
 
 ![에이전트 작업 벤치마크: Nabitab 성공률 100%, 작업당 9.8초, $0.0018](bench/agent/benchmark-hero.png)
-
-## 벤치마크
-
-Claude 에이전트가 브라우저 도구 하나만으로 실제 웹 작업 20개를 3번씩 수행했습니다. Nabitab이 가장 빠르고, 가장 많이 성공했으며, 비용도 가장 적었습니다.
-
-| 도구 | 완전 성공률 | 작업당 평균 시간 | 작업당 평균 비용 |
-|---|---|---|---|
-| **Nabitab** | **100% (60/60)** | **9.8초** | **$0.0018** |
-| ego lite | 95.0% | 20.7초 | $0.0035 |
-| Aside | 93.3% | 13.3초 | $0.0020 |
-| playwright-cli | 75.0% | 17.2초 | $0.0020 |
-| agent-browser | 75.0% | 20.9초 | $0.0037 |
-
-작업에는 폼, iframe, Shadow DOM, 대화상자, 편집기, 업로드, 공개 사이트, 봇 차단 사이트(Reddit, G2, nowsecure), X·인스타그램·Gmail의 내 계정이 들어 있습니다. 측정 방법과 원본 데이터는 [bench/agent/README.ko.md](bench/agent/README.ko.md)에 있습니다. 명령 단위 비교는 아래 [벤치마크 더 보기](#벤치마크-더-보기)에 있습니다.
-
-### 메모리
-
-같은 페이지(위키백과의 Rust 문서) 하나를 열 때 늘어나는 메모리입니다. 모든 도구를 브라우저 확장 없이 쟀습니다. Nabitab은 이미 켜진 크롬에 탭 하나만 더하고, 다른 도구는 브라우저를 통째로 새로 띄웁니다.
-
-| 도구 | 추가 메모리 | Nabitab 대비 |
-|---|---|---|
-| **Nabitab** | **약 160MB** | **1배** |
-| Playwright CLI | 665MB | 4.2배 |
-| ego lite | 761~780MB | 4.8배 |
-| agent-browser | 979MB | 6.1배 |
-| Aside | 약 1,100MB | 6.9배 |
-
-평소 쓰는 프로필과 확장을 켠 상태로는 ego가 약 1,740MB, Aside가 약 2,040MB였습니다. 측정 방법은 [bench/REPORT.ko.md](bench/REPORT.ko.md) 7절에 있습니다.
 
 ## 빠른 시작
 
@@ -155,20 +129,52 @@ nabitab handoff                     # 창을 앞으로 가져와 사용자에게
 
 그 밖에 폼과 파일(`select`, `upload`, `drag`, `hover`, `dblclick`, 다운로드, 자바스크립트 대화상자), 콘솔·오류 로그, PDF 저장, 요소 스크린샷, 명령 기록, 원시 CDP를 지원합니다. 자세한 설명은 [docs/reference.ko.md](docs/reference.ko.md)에 있습니다.
 
+## 벤치마크
+
+Claude 에이전트가 브라우저 도구 하나만으로 실제 웹 작업 20개를 3번씩 수행했습니다. Nabitab이 가장 빠르고, 가장 많이 성공했으며, 비용도 가장 적었습니다.
+
+| 도구 | 완전 성공률 | 작업당 평균 시간 | 작업당 평균 비용 |
+|---|---|---|---|
+| **Nabitab** | **100% (60/60)** | **9.8초** | **$0.0018** |
+| ego lite | 95.0% | 20.7초 | $0.0035 |
+| Aside | 93.3% | 13.3초 | $0.0020 |
+| playwright-cli | 75.0% | 17.2초 | $0.0020 |
+| agent-browser | 75.0% | 20.9초 | $0.0037 |
+
+작업에는 폼, iframe, Shadow DOM, 대화상자, 편집기, 업로드, 공개 사이트, 봇 차단 사이트(Reddit, G2, nowsecure), X·인스타그램·Gmail의 내 계정이 들어 있습니다. 측정 방법과 원본 데이터는 [bench/agent/README.ko.md](bench/agent/README.ko.md)에 있습니다. 명령 단위 비교는 아래 [명령 단위 벤치마크](#명령-단위-벤치마크)에 있습니다.
+
+### 메모리
+
+같은 페이지(위키백과의 Rust 문서) 하나를 열 때 늘어나는 메모리입니다. 모든 도구를 브라우저 확장 없이 쟀습니다. Nabitab은 이미 켜진 크롬에 탭 하나만 더하고, 다른 도구는 브라우저를 통째로 새로 띄웁니다.
+
+| 도구 | 추가 메모리 | Nabitab 대비 |
+|---|---|---|
+| **Nabitab** | **약 160MB** | **1배** |
+| Playwright CLI | 665MB | 4.2배 |
+| ego lite | 761~780MB | 4.8배 |
+| agent-browser | 979MB | 6.1배 |
+| Aside | 약 1,100MB | 6.9배 |
+
+평소 쓰는 프로필과 확장을 켠 상태로는 ego가 약 1,740MB, Aside가 약 2,040MB였습니다. 측정 방법은 [bench/REPORT.ko.md](bench/REPORT.ko.md) 7절에 있습니다.
+
+### 명령 단위 벤치마크
+
+Playwright CLI, agent-browser, ego lite, Aside와 명령 단위로 비교한 결과입니다. 자세한 내용은 [bench/REPORT.ko.md](bench/REPORT.ko.md)에 있습니다.
+
+![벤치마크 표](bench/benchmark-table.png)
+
+![종합 통과율과 작업 시간](bench/benchmark-chart.png)
+
+다시 실행하려면:
+
+```powershell
+node bench/run.mjs nabitab playwright agent-browser ego aside   # 명령 단위 벤치마크
+node bench/agent/run.mjs --reps 3                               # 에이전트 작업 벤치마크
+```
+
 ## Nabitab과 다른 에이전트 브라우저
 
 ![기능 비교](bench/benchmark-features.png)
-
-| | Nabitab | ego lite | Aside | Playwright CLI | agent-browser |
-|---|:---:|:---:|:---:|:---:|:---:|
-| 실시간 크롬 로그인을 그대로 사용 | ✓ | ❌ | ❌ | △ | ❌ |
-| 새 브라우저 없이 내 크롬과 확장 그대로 | ✓ | ❌ | ❌ | △ | ❌ |
-| 봇 차단 사이트 5곳 모두 통과 | ✓ | ✓ | ✓ | ❌ | ❌ |
-| 자동화 감지 0건(sannysoft) | ✓ | ✓ | ✓ | ❌ | ❌ |
-| 사용자에게 넘기고 되찾기 | ✓ | ✓ | ? | ❌ | ❌ |
-| 가장 작은 기본 스냅샷 | ✓ | ❌ | ❌ | ❌ | ❌ |
-
-△ 별도 모드에서 가능(Playwright MCP 확장 모드는 내 크롬에 붙을 수 있지만, 기본 CLI는 새 브라우저를 띄웁니다). ? 공개 문서에서 확인하지 못했습니다.
 
 ## 동작 방식
 
@@ -185,21 +191,6 @@ nabitab handoff                     # 창을 앞으로 가져와 사용자에게
 - **확장**(`extension/`): 에이전트 전용 창을 열고 그 창의 탭만 조작합니다. 사용자가 쓰는 다른 창은 건드리지 않습니다.
 - **호스트·CLI·MCP 서버**(`src/`): 하나의 실행 파일입니다. 크롬이 실행하면 네이티브 메시징 호스트로, 사용자나 에이전트가 실행하면 CLI 또는 MCP 서버로 동작합니다.
 
-## 벤치마크 더 보기
-
-Playwright CLI, agent-browser, ego lite, Aside와 명령 단위로 비교한 결과입니다. 자세한 내용은 [bench/REPORT.ko.md](bench/REPORT.ko.md)에 있습니다.
-
-![벤치마크 표](bench/benchmark-table.png)
-
-![종합 통과율과 작업 시간](bench/benchmark-chart.png)
-
-다시 실행하려면:
-
-```powershell
-node bench/run.mjs nabitab playwright agent-browser ego aside   # 명령 단위 벤치마크
-node bench/agent/run.mjs --reps 3                               # 에이전트 작업 벤치마크
-```
-
 ## 제약
 
 - **디버깅 안내 바**: Nabitab이 탭을 조작하는 동안 크롬 상단에 디버깅 안내 바가 보입니다. 확장에서는 숨길 수 없으며, 마지막 명령 30초 뒤에 사라집니다.
@@ -211,6 +202,7 @@ node bench/agent/run.mjs --reps 3                               # 에이전트 �
 
 ## 문서
 
+- [nabitab.set-up.cloud](https://nabitab.set-up.cloud): 사이트와 데모 영상
 - [docs/reference.ko.md](docs/reference.ko.md): 모든 명령, 선택자, MCP 도구
 - [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md): 에이전트용 스킬
 - [bench/agent/README.ko.md](bench/agent/README.ko.md): 에이전트 작업 벤치마크

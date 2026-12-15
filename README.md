@@ -14,6 +14,8 @@
 
 **English** · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
+[Quick Start](#quick-start) · [Highlights](#highlights) · [Benchmarks](#benchmarks) · [Nabitab vs other agent browsers](#nabitab-vs-other-agent-browsers) · [How it works](#how-it-works) · [Limitations](#limitations) · [Docs](#docs)
+
 <a href="https://nabitab.set-up.cloud/#film"><img src="assets/demo/demo-en.webp" width="100%" alt="Nabitab demo"></a>
 
 <sub>An agent fills a form in its own window, you press Stop to take over, then the side chat summarizes the page you are reading. <a href="https://nabitab.set-up.cloud/#film">Watch in HD</a></sub>
@@ -25,34 +27,6 @@ Nabitab is a browser for AI agents that runs on your real Chrome profile. Your a
 Most agent tools launch a separate browser. It is not signed in to your accounts, and sites like Reddit and G2 block the headless ones as bots. Nabitab takes the other route: a Chrome extension and a small Rust host let Claude Code, Codex, or any agent drive the Chrome you already use, from a CLI or an MCP server, without taking your mouse or focus.
 
 ![Agent task benchmark: Nabitab 100% success, 9.8 s and $0.0018 per task](bench/agent/benchmark-hero.png)
-
-## Benchmarks
-
-A Claude agent completed 20 real web tasks, 3 times each, with one browser tool at a time. Nabitab was the fastest, the most successful, and the cheapest.
-
-| Tool | Full success rate | Avg. time per task | Avg. cost per task |
-|---|---|---|---|
-| **Nabitab** | **100% (60/60)** | **9.8 s** | **$0.0018** |
-| ego lite | 95.0% | 20.7 s | $0.0035 |
-| Aside | 93.3% | 13.3 s | $0.0020 |
-| playwright-cli | 75.0% | 17.2 s | $0.0020 |
-| agent-browser | 75.0% | 20.9 s | $0.0037 |
-
-The tasks cover forms, iframes, Shadow DOM, dialogs, editors, uploads, public sites, bot-protected sites (Reddit, G2, nowsecure), and your own accounts on X, Instagram, and Gmail. Method and raw data: [bench/agent/README.md](bench/agent/README.md). A command-level comparison is further down, under [More benchmarks](#more-benchmarks).
-
-### Memory
-
-Extra memory to open the same page (the Wikipedia article on Rust), with no browser extensions. Nabitab adds one tab to the Chrome you already run; the other tools start a whole browser.
-
-| Tool | Extra memory | vs. Nabitab |
-|---|---|---|
-| **Nabitab** | **about 160 MB** | **1×** |
-| Playwright CLI | 665 MB | 4.2× |
-| ego lite | 761 to 780 MB | 4.8× |
-| agent-browser | 979 MB | 6.1× |
-| Aside | about 1,100 MB | 6.9× |
-
-With their usual profiles and extensions, ego and Aside used about 1,740 MB and 2,040 MB. Method: [bench/REPORT.md](bench/REPORT.md), section 7.
 
 ## Quick Start
 
@@ -155,20 +129,52 @@ Run `nabitab help` for every command.
 
 Also: forms and files (`select`, `upload`, `drag`, `hover`, `dblclick`, downloads, JavaScript dialogs), console and error logs, PDF export, element screenshots, a command history, and raw CDP. The full reference is [docs/reference.md](docs/reference.md).
 
+## Benchmarks
+
+A Claude agent completed 20 real web tasks, 3 times each, with one browser tool at a time. Nabitab was the fastest, the most successful, and the cheapest.
+
+| Tool | Full success rate | Avg. time per task | Avg. cost per task |
+|---|---|---|---|
+| **Nabitab** | **100% (60/60)** | **9.8 s** | **$0.0018** |
+| ego lite | 95.0% | 20.7 s | $0.0035 |
+| Aside | 93.3% | 13.3 s | $0.0020 |
+| playwright-cli | 75.0% | 17.2 s | $0.0020 |
+| agent-browser | 75.0% | 20.9 s | $0.0037 |
+
+The tasks cover forms, iframes, Shadow DOM, dialogs, editors, uploads, public sites, bot-protected sites (Reddit, G2, nowsecure), and your own accounts on X, Instagram, and Gmail. Method and raw data: [bench/agent/README.md](bench/agent/README.md). A command-level comparison is further down, under [Command-level benchmark](#command-level-benchmark).
+
+### Memory
+
+Extra memory to open the same page (the Wikipedia article on Rust), with no browser extensions. Nabitab adds one tab to the Chrome you already run; the other tools start a whole browser.
+
+| Tool | Extra memory | vs. Nabitab |
+|---|---|---|
+| **Nabitab** | **about 160 MB** | **1×** |
+| Playwright CLI | 665 MB | 4.2× |
+| ego lite | 761 to 780 MB | 4.8× |
+| agent-browser | 979 MB | 6.1× |
+| Aside | about 1,100 MB | 6.9× |
+
+With their usual profiles and extensions, ego and Aside used about 1,740 MB and 2,040 MB. Method: [bench/REPORT.md](bench/REPORT.md), section 7.
+
+### Command-level benchmark
+
+Command-level comparison with Playwright CLI, agent-browser, ego lite, and Aside. Details are in [bench/REPORT.md](bench/REPORT.md).
+
+![Benchmark table](bench/benchmark-table.png)
+
+![Overall pass rate vs. task time](bench/benchmark-chart.png)
+
+To reproduce:
+
+```powershell
+node bench/run.mjs nabitab playwright agent-browser ego aside   # command-level benchmark
+node bench/agent/run.mjs --reps 3                               # agent task benchmark
+```
+
 ## Nabitab vs other agent browsers
 
 ![Feature comparison](bench/benchmark-features.png)
-
-| | Nabitab | ego lite | Aside | Playwright CLI | agent-browser |
-|---|:---:|:---:|:---:|:---:|:---:|
-| Uses your live Chrome logins as-is | ✓ | ❌ | ❌ | △ | ❌ |
-| No new browser: your Chrome and extensions | ✓ | ❌ | ❌ | △ | ❌ |
-| Passes all 5 bot-protected sites | ✓ | ✓ | ✓ | ❌ | ❌ |
-| Zero automation flags (sannysoft) | ✓ | ✓ | ✓ | ❌ | ❌ |
-| Hand off to you and take back | ✓ | ✓ | ? | ❌ | ❌ |
-| Smallest default snapshot | ✓ | ❌ | ❌ | ❌ | ❌ |
-
-△ possible in a separate mode (Playwright MCP extension mode can attach to your Chrome; the default CLI launches a fresh browser). ? not confirmed in public docs.
 
 ## How it works
 
@@ -185,21 +191,6 @@ Agent ──CLI or MCP──▶ nabitab.exe (Rust, 127.0.0.1 random port + token
 - **Extension** (`extension/`): opens a dedicated window for the agent and only touches tabs in that window. Your other windows are left alone.
 - **Host, CLI, and MCP server** (`src/`): a single executable. Chrome starts it as a native messaging host; you or your agent run it as a CLI or an MCP server.
 
-## More benchmarks
-
-Command-level comparison with Playwright CLI, agent-browser, ego lite, and Aside. Details are in [bench/REPORT.md](bench/REPORT.md).
-
-![Benchmark table](bench/benchmark-table.png)
-
-![Overall pass rate vs. task time](bench/benchmark-chart.png)
-
-To reproduce:
-
-```powershell
-node bench/run.mjs nabitab playwright agent-browser ego aside   # command-level benchmark
-node bench/agent/run.mjs --reps 3                               # agent task benchmark
-```
-
 ## Limitations
 
 - **Debugging banner**: Chrome shows a "started debugging this browser" banner while Nabitab controls a tab. Extensions cannot hide it. It disappears 30 seconds after the last command.
@@ -211,6 +202,7 @@ node bench/agent/run.mjs --reps 3                               # agent task ben
 
 ## Docs
 
+- [nabitab.set-up.cloud](https://nabitab.set-up.cloud): website and demo video
 - [docs/reference.md](docs/reference.md): every command, selector, and MCP tool
 - [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md): the agent skill
 - [bench/agent/README.md](bench/agent/README.md): agent task benchmark

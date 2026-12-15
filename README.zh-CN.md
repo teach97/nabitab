@@ -14,6 +14,8 @@
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · **简体中文**
 
+[快速开始](#快速开始) · [主要功能](#主要功能) · [基准测试](#基准测试) · [Nabitab 与其他智能体浏览器](#nabitab-与其他智能体浏览器) · [工作原理](#工作原理) · [限制](#限制) · [文档(英语)](#文档英语)
+
 <a href="https://nabitab.set-up.cloud/#film"><img src="assets/demo/demo-zh.webp" width="100%" alt="Nabitab 演示"></a>
 
 <sub>代理在专属窗口中填写表单，按下停止即可接管，随后侧边栏聊天总结你正在阅读的页面。 <a href="https://nabitab.set-up.cloud/#film">观看高清版</a></sub>
@@ -25,34 +27,6 @@ Nabitab 是一款运行在你真实 Chrome 配置文件上的 AI 智能体浏览
 大多数智能体工具会另外启动一个浏览器。它没有登录你的账号,而无头浏览器还会被 Reddit、G2 这类网站当作机器人拦截。Nabitab 反其道而行:通过一个 Chrome 扩展和一个小巧的 Rust 宿主程序,Claude Code、Codex 等任何智能体都能经由 CLI 或 MCP 服务器操作你正在使用的 Chrome,而且不会抢走你的鼠标和焦点。
 
 ![智能体任务基准测试:Nabitab 成功率 100%,每个任务 9.8 秒、$0.0018](bench/agent/benchmark-hero.png)
-
-## 基准测试
-
-Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页任务,每个任务运行 3 次。Nabitab 速度最快、成功次数最多、成本也最低。
-
-| 工具 | 完全成功率 | 每个任务平均时间 | 每个任务平均成本 |
-|---|---|---|---|
-| **Nabitab** | **100% (60/60)** | **9.8 秒** | **$0.0018** |
-| ego lite | 95.0% | 20.7 秒 | $0.0035 |
-| Aside | 93.3% | 13.3 秒 | $0.0020 |
-| playwright-cli | 75.0% | 17.2 秒 | $0.0020 |
-| agent-browser | 75.0% | 20.9 秒 | $0.0037 |
-
-任务涵盖表单、iframe、Shadow DOM、对话框、编辑器、上传、公开网站、有机器人防护的网站(Reddit、G2、nowsecure),以及你在 X、Instagram、Gmail 上的账号。测试方法和原始数据(英语)见 [bench/agent/README.md](bench/agent/README.md)。命令级对比见下方的 [更多基准测试](#更多基准测试)。
-
-### 内存
-
-打开同一个页面(维基百科的 Rust 条目)时增加的内存。所有工具都在不启用浏览器扩展的情况下测量。Nabitab 只是在你已经运行的 Chrome 中多开一个标签页,其他工具则要启动一整个浏览器。
-
-| 工具 | 增加的内存 | 相对 Nabitab |
-|---|---|---|
-| **Nabitab** | **约 160 MB** | **1 倍** |
-| Playwright CLI | 665 MB | 4.2 倍 |
-| ego lite | 761~780 MB | 4.8 倍 |
-| agent-browser | 979 MB | 6.1 倍 |
-| Aside | 约 1,100 MB | 6.9 倍 |
-
-使用平时的配置文件和扩展时,ego 约为 1,740 MB,Aside 约为 2,040 MB。测量方法(英语)见 [bench/REPORT.md](bench/REPORT.md) 第 7 节。
 
 ## 快速开始
 
@@ -155,20 +129,52 @@ nabitab handoff                     # 把窗口带到前台交给你
 
 此外还支持表单与文件(`select`、`upload`、`drag`、`hover`、`dblclick`、下载以及 JavaScript 对话框)、控制台与错误日志、PDF 导出、元素截图、命令历史以及原始 CDP。完整说明(英语)见 [docs/reference.md](docs/reference.md)。
 
+## 基准测试
+
+Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页任务,每个任务运行 3 次。Nabitab 速度最快、成功次数最多、成本也最低。
+
+| 工具 | 完全成功率 | 每个任务平均时间 | 每个任务平均成本 |
+|---|---|---|---|
+| **Nabitab** | **100% (60/60)** | **9.8 秒** | **$0.0018** |
+| ego lite | 95.0% | 20.7 秒 | $0.0035 |
+| Aside | 93.3% | 13.3 秒 | $0.0020 |
+| playwright-cli | 75.0% | 17.2 秒 | $0.0020 |
+| agent-browser | 75.0% | 20.9 秒 | $0.0037 |
+
+任务涵盖表单、iframe、Shadow DOM、对话框、编辑器、上传、公开网站、有机器人防护的网站(Reddit、G2、nowsecure),以及你在 X、Instagram、Gmail 上的账号。测试方法和原始数据(英语)见 [bench/agent/README.md](bench/agent/README.md)。命令级对比见下方的 [命令级基准测试](#命令级基准测试)。
+
+### 内存
+
+打开同一个页面(维基百科的 Rust 条目)时增加的内存。所有工具都在不启用浏览器扩展的情况下测量。Nabitab 只是在你已经运行的 Chrome 中多开一个标签页,其他工具则要启动一整个浏览器。
+
+| 工具 | 增加的内存 | 相对 Nabitab |
+|---|---|---|
+| **Nabitab** | **约 160 MB** | **1 倍** |
+| Playwright CLI | 665 MB | 4.2 倍 |
+| ego lite | 761~780 MB | 4.8 倍 |
+| agent-browser | 979 MB | 6.1 倍 |
+| Aside | 约 1,100 MB | 6.9 倍 |
+
+使用平时的配置文件和扩展时,ego 约为 1,740 MB,Aside 约为 2,040 MB。测量方法(英语)见 [bench/REPORT.md](bench/REPORT.md) 第 7 节。
+
+### 命令级基准测试
+
+与 Playwright CLI、agent-browser、ego lite 和 Aside 的命令级对比。详情(英语)见 [bench/REPORT.md](bench/REPORT.md)。
+
+![基准测试表](bench/benchmark-table.png)
+
+![综合通过率与任务时间](bench/benchmark-chart.png)
+
+复现方法:
+
+```powershell
+node bench/run.mjs nabitab playwright agent-browser ego aside   # 命令级基准测试
+node bench/agent/run.mjs --reps 3                               # 智能体任务基准测试
+```
+
 ## Nabitab 与其他智能体浏览器
 
 ![功能对比](bench/benchmark-features.png)
-
-| | Nabitab | ego lite | Aside | Playwright CLI | agent-browser |
-|---|:---:|:---:|:---:|:---:|:---:|
-| 直接使用你实时的 Chrome 登录状态 | ✓ | ❌ | ❌ | △ | ❌ |
-| 无需新浏览器,沿用你的 Chrome 和扩展 | ✓ | ❌ | ❌ | △ | ❌ |
-| 通过全部 5 个机器人防护网站 | ✓ | ✓ | ✓ | ❌ | ❌ |
-| 自动化检测 0 次(sannysoft) | ✓ | ✓ | ✓ | ❌ | ❌ |
-| 交给你并收回控制权 | ✓ | ✓ | ? | ❌ | ❌ |
-| 默认快照最小 | ✓ | ❌ | ❌ | ❌ | ❌ |
-
-△ 可在单独模式下实现(Playwright MCP 扩展模式可以连接你的 Chrome,但默认 CLI 会启动新浏览器)。? 未能在公开文档中确认。
 
 ## 工作原理
 
@@ -185,21 +191,6 @@ nabitab handoff                     # 把窗口带到前台交给你
 - **扩展**(`extension/`):为智能体打开专属窗口,只操作该窗口中的标签页,不会触碰你正在使用的其他窗口。
 - **宿主、CLI 和 MCP 服务器**(`src/`):同一个可执行文件。由 Chrome 启动时作为原生消息宿主运行;由你或智能体运行时作为 CLI 或 MCP 服务器运行。
 
-## 更多基准测试
-
-与 Playwright CLI、agent-browser、ego lite 和 Aside 的命令级对比。详情(英语)见 [bench/REPORT.md](bench/REPORT.md)。
-
-![基准测试表](bench/benchmark-table.png)
-
-![综合通过率与任务时间](bench/benchmark-chart.png)
-
-复现方法:
-
-```powershell
-node bench/run.mjs nabitab playwright agent-browser ego aside   # 命令级基准测试
-node bench/agent/run.mjs --reps 3                               # 智能体任务基准测试
-```
-
 ## 限制
 
 - **调试提示栏**:Nabitab 操作标签页时,Chrome 顶部会显示调试提示栏。扩展无法隐藏它,最后一条命令 30 秒后会消失。
@@ -211,6 +202,7 @@ node bench/agent/run.mjs --reps 3                               # 智能体任�
 
 ## 文档(英语)
 
+- [nabitab.set-up.cloud](https://nabitab.set-up.cloud): 网站与演示视频
 - [docs/reference.md](docs/reference.md):全部命令、选择器和 MCP 工具
 - [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md):智能体技能
 - [bench/agent/README.md](bench/agent/README.md):智能体任务基准测试

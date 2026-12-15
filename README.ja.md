@@ -1,3 +1,5 @@
+
+[クイックスタート](#クイックスタート) · [主な機能](#主な機能) · [ベンチマーク](#ベンチマーク) · [Nabitab と他のエージェント用ブラウザ](#nabitab-と他のエージェント用ブラウザ) · [仕組み](#仕組み) · [制限事項](#制限事項) · [ドキュメント(英語)](#ドキュメント英語)
 <div align="center">
 
 <img src="assets/banner.png" width="100%" alt="Nabitab">
@@ -25,34 +27,6 @@ Nabitab は、あなたの実際の Chrome プロファイルで動く AI エー
 多くのエージェント用ツールは別のブラウザを起動します。そのブラウザはあなたのアカウントにログインしておらず、ヘッドレスのものは Reddit や G2 のようなサイトでボットとしてブロックされます。Nabitab は逆の道を選びました。Chrome 拡張機能と小さな Rust ホストを通じて、Claude Code や Codex などどんなエージェントでも、CLI または MCP サーバーから、いま使っている Chrome を操作できます。マウスやフォーカスは奪いません。
 
 ![エージェントタスクのベンチマーク:Nabitab は成功率 100%、1 タスク 9.8 秒、$0.0018](bench/agent/benchmark-hero.png)
-
-## ベンチマーク
-
-Claude エージェントが、ブラウザツールを 1 つだけ使って実際の Web タスク 20 件をそれぞれ 3 回実行しました。Nabitab が最も速く、最も多く成功し、コストも最小でした。
-
-| ツール | 完全成功率 | 1 タスクの平均時間 | 1 タスクの平均コスト |
-|---|---|---|---|
-| **Nabitab** | **100% (60/60)** | **9.8 秒** | **$0.0018** |
-| ego lite | 95.0% | 20.7 秒 | $0.0035 |
-| Aside | 93.3% | 13.3 秒 | $0.0020 |
-| playwright-cli | 75.0% | 17.2 秒 | $0.0020 |
-| agent-browser | 75.0% | 20.9 秒 | $0.0037 |
-
-タスクには、フォーム、iframe、Shadow DOM、ダイアログ、エディター、アップロード、公開サイト、ボット対策サイト(Reddit、G2、nowsecure)、X・Instagram・Gmail のあなたのアカウントが含まれます。測定方法と生データ(英語)は [bench/agent/README.md](bench/agent/README.md) にあります。コマンド単位の比較は下の [その他のベンチマーク](#その他のベンチマーク) にあります。
-
-### メモリ
-
-同じページ(Wikipedia の Rust の記事)を 1 つ開くときに増えるメモリです。すべてのツールをブラウザ拡張機能なしで測りました。Nabitab はすでに動いている Chrome にタブを 1 つ足すだけで、他のツールはブラウザを丸ごと起動します。
-
-| ツール | 追加メモリ | Nabitab 比 |
-|---|---|---|
-| **Nabitab** | **約 160 MB** | **1 倍** |
-| Playwright CLI | 665 MB | 4.2 倍 |
-| ego lite | 761〜780 MB | 4.8 倍 |
-| agent-browser | 979 MB | 6.1 倍 |
-| Aside | 約 1,100 MB | 6.9 倍 |
-
-普段のプロファイルと拡張機能のままでは、ego が約 1,740 MB、Aside が約 2,040 MB でした。測定方法(英語)は [bench/REPORT.md](bench/REPORT.md) の 7 節にあります。
 
 ## クイックスタート
 
@@ -155,20 +129,52 @@ nabitab handoff                     # ウィンドウを前面に出してあな
 
 ほかに、フォームとファイル(`select`、`upload`、`drag`、`hover`、`dblclick`、ダウンロード、JavaScript ダイアログ)、コンソールとエラーのログ、PDF 保存、要素のスクリーンショット、コマンド履歴、生の CDP にも対応します。詳しい説明(英語)は [docs/reference.md](docs/reference.md) にあります。
 
+## ベンチマーク
+
+Claude エージェントが、ブラウザツールを 1 つだけ使って実際の Web タスク 20 件をそれぞれ 3 回実行しました。Nabitab が最も速く、最も多く成功し、コストも最小でした。
+
+| ツール | 完全成功率 | 1 タスクの平均時間 | 1 タスクの平均コスト |
+|---|---|---|---|
+| **Nabitab** | **100% (60/60)** | **9.8 秒** | **$0.0018** |
+| ego lite | 95.0% | 20.7 秒 | $0.0035 |
+| Aside | 93.3% | 13.3 秒 | $0.0020 |
+| playwright-cli | 75.0% | 17.2 秒 | $0.0020 |
+| agent-browser | 75.0% | 20.9 秒 | $0.0037 |
+
+タスクには、フォーム、iframe、Shadow DOM、ダイアログ、エディター、アップロード、公開サイト、ボット対策サイト(Reddit、G2、nowsecure)、X・Instagram・Gmail のあなたのアカウントが含まれます。測定方法と生データ(英語)は [bench/agent/README.md](bench/agent/README.md) にあります。コマンド単位の比較は下の [コマンド単位のベンチマーク](#コマンド単位のベンチマーク) にあります。
+
+### メモリ
+
+同じページ(Wikipedia の Rust の記事)を 1 つ開くときに増えるメモリです。すべてのツールをブラウザ拡張機能なしで測りました。Nabitab はすでに動いている Chrome にタブを 1 つ足すだけで、他のツールはブラウザを丸ごと起動します。
+
+| ツール | 追加メモリ | Nabitab 比 |
+|---|---|---|
+| **Nabitab** | **約 160 MB** | **1 倍** |
+| Playwright CLI | 665 MB | 4.2 倍 |
+| ego lite | 761〜780 MB | 4.8 倍 |
+| agent-browser | 979 MB | 6.1 倍 |
+| Aside | 約 1,100 MB | 6.9 倍 |
+
+普段のプロファイルと拡張機能のままでは、ego が約 1,740 MB、Aside が約 2,040 MB でした。測定方法(英語)は [bench/REPORT.md](bench/REPORT.md) の 7 節にあります。
+
+### コマンド単位のベンチマーク
+
+Playwright CLI、agent-browser、ego lite、Aside とコマンド単位で比較した結果です。詳細(英語)は [bench/REPORT.md](bench/REPORT.md) にあります。
+
+![ベンチマーク表](bench/benchmark-table.png)
+
+![総合合格率と作業時間](bench/benchmark-chart.png)
+
+再実行するには:
+
+```powershell
+node bench/run.mjs nabitab playwright agent-browser ego aside   # コマンド単位のベンチマーク
+node bench/agent/run.mjs --reps 3                               # エージェントタスクのベンチマーク
+```
+
 ## Nabitab と他のエージェント用ブラウザ
 
 ![機能比較](bench/benchmark-features.png)
-
-| | Nabitab | ego lite | Aside | Playwright CLI | agent-browser |
-|---|:---:|:---:|:---:|:---:|:---:|
-| Chrome のログインをそのまま使う | ✓ | ❌ | ❌ | △ | ❌ |
-| 新しいブラウザ不要、あなたの Chrome と拡張機能のまま | ✓ | ❌ | ❌ | △ | ❌ |
-| ボット対策サイト 5 件をすべて通過 | ✓ | ✓ | ✓ | ❌ | ❌ |
-| 自動化の検出 0 件(sannysoft) | ✓ | ✓ | ✓ | ❌ | ❌ |
-| あなたに渡して取り戻す | ✓ | ✓ | ? | ❌ | ❌ |
-| 最小の既定スナップショット | ✓ | ❌ | ❌ | ❌ | ❌ |
-
-△ 別のモードで可能(Playwright MCP の拡張機能モードはあなたの Chrome に接続できますが、既定の CLI は新しいブラウザを起動します)。? 公開ドキュメントで確認できませんでした。
 
 ## 仕組み
 
@@ -185,21 +191,6 @@ nabitab handoff                     # ウィンドウを前面に出してあな
 - **拡張機能**(`extension/`):エージェント専用のウィンドウを開き、そのウィンドウのタブだけを操作します。あなたが使っている他のウィンドウには触れません。
 - **ホスト・CLI・MCP サーバー**(`src/`):1 つの実行ファイルです。Chrome から起動されるとネイティブメッセージングホストとして、あなたやエージェントが実行すると CLI または MCP サーバーとして動きます。
 
-## その他のベンチマーク
-
-Playwright CLI、agent-browser、ego lite、Aside とコマンド単位で比較した結果です。詳細(英語)は [bench/REPORT.md](bench/REPORT.md) にあります。
-
-![ベンチマーク表](bench/benchmark-table.png)
-
-![総合合格率と作業時間](bench/benchmark-chart.png)
-
-再実行するには:
-
-```powershell
-node bench/run.mjs nabitab playwright agent-browser ego aside   # コマンド単位のベンチマーク
-node bench/agent/run.mjs --reps 3                               # エージェントタスクのベンチマーク
-```
-
 ## 制限事項
 
 - **デバッグ通知バー**:Nabitab がタブを操作している間、Chrome の上部にデバッグ中の通知バーが表示されます。拡張機能からは隠せず、最後のコマンドから 30 秒後に消えます。
@@ -211,6 +202,7 @@ node bench/agent/run.mjs --reps 3                               # エージェ�
 
 ## ドキュメント(英語)
 
+- [nabitab.set-up.cloud](https://nabitab.set-up.cloud): サイトとデモ動画
 - [docs/reference.md](docs/reference.md):すべてのコマンド、セレクター、MCP ツール
 - [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md):エージェント用スキル
 - [bench/agent/README.md](bench/agent/README.md):エージェントタスクのベンチマーク
