@@ -201,7 +201,7 @@ function countUp(b) {
     });
     return;
   }
-  const g = cv.getContext('2d'), RAMP = ' .:-=+*#%@', BODY_X = 0.445, BODY_Y = 0.52, N = 96;
+  const g = cv.getContext('2d'), RAMP = ' .:-=+*#%@', BODY_X = 0.55, BODY_Y = 0.52, N = 96;
   const img = new Image();
   img.src = '/img/icon-512.png';
   img.onload = draw;

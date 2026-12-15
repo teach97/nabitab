@@ -24,7 +24,7 @@ section { position: relative; padding: 120px 24px; }
 .nav.scrolled { border-bottom-color: var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.02em; }
 .brand img { width: 30px; height: 30px; border-radius: 8px; }
-.links { display: flex; gap: 30px; font-size: 14.5px; color: var(--ink-2); }
+.links { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 30px; font-size: 14.5px; color: var(--ink-2); }
 .links a:hover { color: var(--ink); }
 .nav-right { display: flex; align-items: center; gap: 10px; }
 .lang { font: inherit; font-size: 13.5px; color: var(--ink-2); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; cursor: pointer; }

@@ -714,7 +714,7 @@ window.neonGlyphs = function (container, opts = {}) {
       c.width = W; c.height = H;
       const x = c.getContext('2d', { willReadFrequently: true });
       const sc = Math.min(W * 0.5, H * 0.8) * 0.62 * (opts.maskScale || 1);
-      x.drawImage(maskImage, 40, 40, 432, 432, W / 2 - 0.445 * 2 * sc, H / 2 - 0.52 * 2 * sc, 2 * sc, 2 * sc);
+      x.drawImage(maskImage, 40, 40, 432, 432, W / 2 - 0.55 * 2 * sc, H / 2 - 0.52 * 2 * sc, 2 * sc, 2 * sc);
       const d = x.getImageData(0, 0, W, H);
       for (let i = 0; i < d.data.length; i += 4) {
         const v = (d.data[i] + d.data[i + 1] + d.data[i + 2]) / 765;
