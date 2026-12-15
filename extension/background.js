@@ -21,7 +21,7 @@ connect();
 // ---- 확장 → 호스트 요청(에이전트 원클릭 연결 등) ----
 let hostSeq = 0;
 const hostWaits = new Map();
-function hostRequest(op, agent) {
+function hostRequest(op, agent, extra = {}) {
   if (!port) return Promise.reject(new Error('Nabitab 호스트가 연결되어 있지 않습니다. nabitab install을 실행했는지 확인하십시오.'));
   const id = ++hostSeq;
   return new Promise((resolve, reject) => {
@@ -33,7 +33,7 @@ function hostRequest(op, agent) {
       clearTimeout(timer);
       m.ok ? resolve(m.result) : reject(new Error(m.error));
     });
-    port.postMessage({ hostReq: id, op, agent });
+    port.postMessage({ hostReq: id, op, agent, ...extra });
   });
 }
 
@@ -622,6 +622,9 @@ const API = {
   connect: ({ agent }) => hostRequest('connect', agent),
   disconnect: ({ agent }) => hostRequest('disconnect', agent),
   agentPrompt: () => hostRequest('prompt'),
+  // 사이드 채팅의 대화 기록: PC에 남은 Claude Code 세션 목록과 한 세션의 대화입니다.
+  chatSessions: () => hostRequest('chatSessions'),
+  chatLoad: ({ id }) => hostRequest('chatLoad', null, { session: String(id || '') }),
   async getSettings() { return settings(); },
   // 설정과 상태 표시 위치를 기본값으로 되돌립니다. 동작 기록, 받은 편지함, 작업 공간, 에이전트 연결은 그대로 둡니다.
   async resetSettings() {

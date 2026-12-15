@@ -89,9 +89,10 @@ body { overflow: hidden; background: #0b0c0e; }
 .fav.blank { background: rgba(255, 255, 255, .12); }
 .share-t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .2s ease; }
 .share-t.off { color: var(--muted); }
-.row { display: flex; align-items: center; gap: 8px; }
+.row { display: flex; align-items: flex-end; gap: 8px; }
+.row.tools { align-items: center; }
 .row.tools { margin-top: 6px; flex-wrap: nowrap; }
-.row textarea { flex: 1; resize: none; background: transparent; border: 0; outline: none; color: #f2f4f7; font: inherit; font-size: 14px; line-height: 1.5; padding: 6px 2px; max-height: 160px; }
+.row textarea { flex: 1; resize: none; background: transparent; border: 0; outline: none; color: #f2f4f7; font: inherit; font-size: 14px; line-height: 1.5; padding: 6px 2px; min-height: 33px; max-height: 160px; min-width: 0; overflow-y: auto; }
 .row textarea::placeholder { color: #7d8597; }
 .pill { display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 12px; cursor: pointer; background: rgba(255, 255, 255, .08); color: #e4e7ee; white-space: nowrap; }
 .pill:hover { background: rgba(255, 255, 255, .13); }
@@ -125,7 +126,10 @@ body { overflow: hidden; background: #0b0c0e; }
 .hist { overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
 .hist-row { cursor: pointer; }
 .hist-row.on { background: rgba(58, 134, 255, .16); }
-.hist-t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hist-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist-p { color: #7e8595; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.none { display: flex; align-items: center; gap: 8px; }
 .hist-d { color: #7e8595; font-size: 11.5px; flex: none; }
 .seg { display: flex; gap: 2px; background: rgba(0, 0, 0, .25); border-radius: 10px; padding: 3px; margin: 2px 4px 4px; }
 .seg button { position: relative; flex: 1; border: 0; background: transparent; color: #aeb5c2; font: inherit; font-size: 11.5px; padding: 6px 2px; border-radius: 8px; cursor: pointer; }

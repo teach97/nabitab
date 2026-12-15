@@ -110,8 +110,10 @@ fn events(line: &Value) -> Vec<Value> {
 pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String> {
     let exe = claude_exe().ok_or("Claude Code(claude.exe)를 찾지 못했습니다. Claude Code를 설치했는지 확인하십시오.")?;
     let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or("보낼 내용이 없습니다.")?;
+    let session = msg["session"].as_str().filter(|s| valid_session(s));
+    let cwd = session.and_then(session_cwd).unwrap_or_else(chat_dir);
     let mut cmd = Command::new(exe);
-    cmd.current_dir(chat_dir())
+    cmd.current_dir(cwd)
         .args(["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"])
         .args(["--model", pick(&msg["model"], MODELS, "sonnet")])
         .args(["--effort", pick(&msg["effort"], EFFORTS, "medium")])
@@ -125,7 +127,7 @@ pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String>
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    if let Some(s) = msg["session"].as_str().filter(|s| s.len() <= 64 && s.chars().all(|c| c.is_ascii_hexdigit() || c == '-')) {
+    if let Some(s) = session {
         cmd.args(["--resume", s]);
     }
     #[cfg(windows)]
@@ -184,4 +186,147 @@ pub fn stop(req: u64) -> Result<Value, String> {
     }
     kill.status().map_err(|e| e.to_string())?;
     Ok(json!(true))
+}
+
+// ---- Claude Code 세션 기록 ----
+// 터미널의 Claude Code와 Claude 데스크톱 앱의 Code 탭은 모두 ~/.claude/projects/<프로젝트>/<세션 ID>.jsonl에 대화를 남깁니다.
+// 사이드 채팅의 대화 기록에 이 세션들을 보여 주고, 고르면 그 세션의 프로젝트 폴더에서 이어서 대화합니다.
+
+const LIST_MAX: usize = 40;
+
+fn projects_dir() -> Option<PathBuf> {
+    std::env::var("USERPROFILE").ok().map(|h| PathBuf::from(h).join(r".claude\projects"))
+}
+
+fn valid_session(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
+}
+
+/// 세션 파일을 찾습니다. 메모리 도구가 만든 관찰용 세션은 건너뜁니다.
+fn session_files() -> Vec<(PathBuf, std::time::SystemTime)> {
+    let Some(root) = projects_dir() else { return vec![] };
+    let mut out = vec![];
+    for dir in std::fs::read_dir(root).into_iter().flatten().flatten() {
+        if dir.file_name().to_string_lossy().contains("observer-sessions") {
+            continue;
+        }
+        for f in std::fs::read_dir(dir.path()).into_iter().flatten().flatten() {
+            let p = f.path();
+            if p.extension().is_some_and(|e| e == "jsonl") {
+                if let Ok(t) = f.metadata().and_then(|m| m.modified()) {
+                    out.push((p, t));
+                }
+            }
+        }
+    }
+    out.sort_by(|a, b| b.1.cmp(&a.1));
+    out
+}
+
+fn find_session(id: &str) -> Option<PathBuf> {
+    if !valid_session(id) {
+        return None;
+    }
+    let name = format!("{id}.jsonl");
+    session_files().into_iter().map(|(p, _)| p).find(|p| p.file_name().is_some_and(|n| n.to_string_lossy() == name))
+}
+
+/// 사용자가 직접 쓴 글만 꺼냅니다(도구 결과, 명령 안내, 시스템이 넣은 글은 뺍니다).
+fn user_text(line: &Value) -> Option<String> {
+    if line["type"] != "user" || line["isMeta"] == true || line["isSidechain"] == true {
+        return None;
+    }
+    let c = &line["message"]["content"];
+    let text = match c {
+        Value::String(s) => s.clone(),
+        Value::Array(a) => a.iter().filter(|b| b["type"] == "text").filter_map(|b| b["text"].as_str()).collect::<Vec<_>>().join("\n"),
+        _ => return None,
+    };
+    // 사이드 채팅이 붙인 공유 탭 내용은 화면에 보이지 않으므로 잘라 냅니다.
+    let t = text.split("\n\n<shared_tab").next().unwrap_or_default().trim();
+    if t.is_empty() || t.starts_with('<') || t.starts_with("Caveat:") {
+        return None;
+    }
+    Some(t.to_string())
+}
+
+/// 파일 앞부분만 읽어 제목·첫 질문·프로젝트 폴더를 알아냅니다(세션 파일은 수십 MB가 되기도 합니다).
+fn head_lines(path: &PathBuf, limit: u64) -> Vec<Value> {
+    let Ok(f) = std::fs::File::open(path) else { return vec![] };
+    BufReader::new(f.take(limit)).lines().map_while(Result::ok).filter_map(|l| serde_json::from_str(&l).ok()).collect()
+}
+
+pub fn sessions() -> Result<Value, String> {
+    let mut list = vec![];
+    for (path, at) in session_files().into_iter().take(LIST_MAX) {
+        let lines = head_lines(&path, 512 * 1024);
+        let mut title = lines.iter().rev().find_map(|l| (l["type"] == "custom-title").then(|| l["customTitle"].as_str().map(str::to_string)).flatten());
+        let first = lines.iter().find_map(user_text);
+        if title.is_none() {
+            title = first.clone();
+        }
+        let Some(title) = title else { continue };
+        let cwd = lines.iter().find_map(|l| l["cwd"].as_str().map(str::to_string)).unwrap_or_default();
+        let id = path.file_stem().unwrap_or_default().to_string_lossy().to_string();
+        let ms = at.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or_default();
+        let project = std::path::Path::new(&cwd).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let side = chat_dir().to_string_lossy().eq_ignore_ascii_case(&cwd);
+        list.push(json!({ "id": id, "title": title.chars().take(80).collect::<String>(), "at": ms, "project": project, "side": side }));
+    }
+    Ok(Value::from(list))
+}
+
+/// 세션의 대화를 화면 형식(사용자 글, 답변의 글과 도구 단계)으로 바꿔 최근 것부터 돌려줍니다.
+pub fn load(id: &str) -> Result<Value, String> {
+    let path = find_session(id).ok_or("세션을 찾지 못했습니다.")?;
+    let file = std::fs::File::open(&path).map_err(|e| e.to_string())?;
+    let mut msgs: Vec<Value> = vec![];
+    for line in BufReader::new(file).lines().map_while(Result::ok) {
+        let Ok(l) = serde_json::from_str::<Value>(&line) else { continue };
+        if l["isSidechain"] == true {
+            continue;
+        }
+        if let Some(t) = user_text(&l) {
+            msgs.push(json!({ "role": "user", "text": t.chars().take(4000).collect::<String>() }));
+            continue;
+        }
+        if l["type"] != "assistant" {
+            continue;
+        }
+        let mut parts = vec![];
+        for b in l["message"]["content"].as_array().into_iter().flatten() {
+            match b["type"].as_str() {
+                Some("text") if b["text"].as_str().is_some_and(|t| !t.trim().is_empty()) => parts.push(json!({ "k": "text", "text": b["text"] })),
+                Some("tool_use") => parts.push(json!({ "k": "tool", "id": b["id"], "name": b["name"], "input": brief(&b["input"]), "state": "ok" })),
+                _ => {}
+            }
+        }
+        if parts.is_empty() {
+            continue;
+        }
+        // 답변은 블록마다 줄이 나뉘어 저장되므로, 사용자 글이 나오기 전까지 한 답변으로 합칩니다.
+        match msgs.last_mut() {
+            Some(m) if m["role"] == "assistant" => m["parts"].as_array_mut().unwrap().extend(parts),
+            _ => msgs.push(json!({ "role": "assistant", "parts": parts, "status": "done" })),
+        }
+    }
+    // 네이티브 메시지 한 통은 1MB를 넘을 수 없으므로 최근 대화부터 600KB까지만 보냅니다.
+    let mut size = 0;
+    let mut keep = vec![];
+    for m in msgs.into_iter().rev() {
+        size += m.to_string().len();
+        if size > 600_000 || keep.len() >= 80 {
+            break;
+        }
+        keep.push(m);
+    }
+    keep.reverse();
+    Ok(Value::from(keep))
+}
+
+/// 이어서 대화할 때 쓸 폴더입니다. 세션 파일에 적힌 프로젝트 폴더가 남아 있으면 그곳에서 실행해야 Claude Code가 세션을 찾습니다.
+fn session_cwd(id: &str) -> Option<PathBuf> {
+    let path = find_session(id)?;
+    let cwd = head_lines(&path, 512 * 1024).iter().find_map(|l| l["cwd"].as_str().map(PathBuf::from))?;
+    cwd.is_dir().then_some(cwd)
 }

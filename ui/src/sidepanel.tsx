@@ -22,6 +22,8 @@ type Msg =
   | { role: 'user'; text: string; tab?: { title: string; url: string } }
   | { role: 'assistant'; parts: Part[]; status: 'run' | 'done' | 'stopped' | 'error'; error?: string; ms?: number };
 type Session = { id: string; title: string; at: number; msgs: Msg[] };
+// PC에 남은 Claude Code 세션(터미널·데스크톱 앱·사이드 채팅)입니다. 대화 내용은 고를 때 불러옵니다.
+type Remote = { id: string; title: string; at: number; project: string; side: boolean };
 type Opts = { model: string; effort: string; mode: string };
 type ShareTab = { id: number; title: string; url: string; icon?: string; ok: boolean };
 
@@ -49,7 +51,6 @@ const PATHS: Record<string, string> = {
   lines: 'M4 6h16 M4 12h10 M4 18h7',
   mail: 'M3 5h18v14H3z M3 7l9 6 9-6',
   pen: 'M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
-  trash: 'M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14',
 };
 function I({ n, s = 16 }: { n: string; s?: number }) {
   return (
@@ -141,7 +142,8 @@ function toolLabel(t: ChatDict, name: string) {
   const short = name.replace(/^mcp__nabitab__/, '');
   return t.tools[short] || short;
 }
-const hidden = (name: string) => !name.startsWith('mcp__');
+// 단계 상자에는 브라우저 도구만 보여 줍니다(다른 세션의 파일 편집·명령 같은 도구는 숨깁니다).
+const hidden = (name: string) => !name.startsWith('mcp__nabitab__');
 
 function Steps({ tools, t }: { tools: Tool[]; t: ChatDict }) {
   const shown = tools.filter((x) => !hidden(x.name));
@@ -207,6 +209,8 @@ function App() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [remote, setRemote] = useState<Remote[] | null>(null);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
   const [opts, setOpts] = useState<Opts>({ model: 'sonnet', effort: 'medium', mode: 'browser' });
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -253,12 +257,21 @@ function App() {
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [msgs]);
 
-  // 입력창 높이를 내용에 맞춥니다.
-  useLayoutEffect(() => {
+  // 입력창 높이를 내용에 맞춥니다. 크롬은 빈 입력창의 높이에 안내 문구까지 넣어 계산하므로,
+  // 사이드 패널이 열리는 동안(폭이 아주 좁을 때) 잰 높이가 남지 않도록 폭이 바뀔 때마다 다시 잽니다.
+  const fit = () => {
     const el = boxRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+    el.style.height = `${Math.min(input ? el.scrollHeight : 33, 160)}px`;
+  };
+  useLayoutEffect(fit, [input]);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => fit());
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [input]);
 
   const saveOpts = (o: Partial<Opts>) => {
@@ -350,14 +363,29 @@ function App() {
 
   const stop = () => portRef.current?.postMessage({ stop: true });
   const newChat = () => { if (busy) stop(); setMsgs([]); setSessionId(null); setMenu(''); boxRef.current?.focus(); };
-  const openSession = (s: Session) => { if (busy) return; setMsgs(s.msgs); setSessionId(s.id); setMenu(''); };
-  const removeSession = (id: string) => {
-    setSessions((prev) => { const next = prev.filter((s) => s.id !== id); chrome.storage.local.set({ chatSessions: next }); return next; });
-    if (id === sessionId) newChat();
+  // 대화 기록을 열 때마다 PC의 세션 목록을 새로 받습니다.
+  const openHistory = () => {
+    if (menu === 'history') return setMenu('');
+    setMenu('history');
+    call<Remote[]>('chatSessions').then(setRemote, () => setRemote([]));
   };
+  // 사이드 채팅에서 나눈 대화는 단계 표시까지 남긴 사본을 쓰고, 그 밖의 세션은 파일에서 불러옵니다.
+  const openSession = async (id: string) => {
+    if (busy || loadingId) return;
+    const local = sessions.find((s) => s.id === id);
+    if (local) { setMsgs(local.msgs); setSessionId(id); setMenu(''); return; }
+    setLoadingId(id);
+    try {
+      const loaded = await call<Msg[]>('chatLoad', { id });
+      setMsgs(loaded);
+      setSessionId(id);
+      setMenu('');
+    } catch { /* 목록을 다시 열면 됩니다. */ } finally { setLoadingId(null); }
+  };
+  const history: Remote[] = [...(remote || []), ...sessions.filter((s) => !remote?.some((r) => r.id === s.id)).map((s) => ({ id: s.id, title: s.title, at: s.at, project: '', side: true }))].sort((a, b) => b.at - a.at);
   const showWindow = () => call('focus', { name: 'sidechat' }).catch(() => {});
   const empty = msgs.length === 0;
-  const title = sessions.find((s) => s.id === sessionId)?.title || (msgs[0]?.role === 'user' ? msgs[0].text : '');
+  const title = sessions.find((s) => s.id === sessionId)?.title || remote?.find((s) => s.id === sessionId)?.title || (msgs[0]?.role === 'user' ? msgs[0].text : '');
   const model = MODELS.find((m) => m.id === opts.model) || MODELS[1];
 
   return (
@@ -372,21 +400,24 @@ function App() {
           )}
         </AnimatePresence>
         <span className="grow" />
-        <motion.button className="ib" title={t.history} aria-label={t.history} onClick={() => setMenu(menu === 'history' ? '' : 'history')} {...press}><I n="history" s={17} /></motion.button>
+        <motion.button className="ib" title={t.history} aria-label={t.history} onClick={openHistory} {...press}><I n="history" s={17} /></motion.button>
         <motion.button className="ib" title={t.newChat} aria-label={t.newChat} onClick={newChat} {...press}><I n="plusChat" s={17} /></motion.button>
         <motion.button className="ib" title={t.more} aria-label={t.more} onClick={() => setMenu(menu === 'more' ? '' : 'more')} {...press}><I n="more" s={17} /></motion.button>
       </header>
 
       <Menu open={menu === 'history'} onClose={() => setMenu('')} className="top">
         <div className="sec">{t.history}</div>
-        {sessions.length === 0 && <div className="none">{t.noHistory}</div>}
+        {remote === null && <div className="none"><span className="spin" />{t.loading}</div>}
+        {remote !== null && history.length === 0 && <div className="none">{t.noHistory}</div>}
         <div className="hist">
-          {sessions.map((s, i) => (
-            <motion.div key={s.id} className={`mi hist-row ${s.id === sessionId ? 'on' : ''}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: i * 0.02 }} onClick={() => openSession(s)}>
-              <span className="hist-t">{s.title || '…'}</span>
-              <span className="hist-d">{new Date(s.at).toLocaleDateString(lang, { month: 'short', day: 'numeric' })}</span>
-              <button className="ib xs" title={t.deleteChat} aria-label={t.deleteChat} onClick={(e) => { e.stopPropagation(); removeSession(s.id); }}><I n="trash" s={13} /></button>
-            </motion.div>
+          {history.map((s, i) => (
+            <motion.button key={s.id} className={`mi hist-row ${s.id === sessionId ? 'on' : ''}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: Math.min(i, 12) * 0.02 }} onClick={() => openSession(s.id)}>
+              <span className="hist-main">
+                <span className="hist-t">{s.title || '…'}</span>
+                <span className="hist-p">{s.side ? t.sideChat : s.project || 'Claude Code'}</span>
+              </span>
+              {loadingId === s.id ? <span className="spin" /> : <span className="hist-d">{new Date(s.at).toLocaleDateString(lang, { month: 'short', day: 'numeric' })}</span>}
+            </motion.button>
           ))}
         </div>
       </Menu>
