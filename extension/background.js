@@ -12,6 +12,7 @@ function connect() {
   port.onDisconnect.addListener(() => {
     console.warn('호스트 연결이 끊어졌습니다:', chrome.runtime.lastError?.message);
     port = null;
+    endChats('Nabitab 호스트와 연결이 끊어졌습니다.');
     setTimeout(connect, 3000);
   });
 }
@@ -35,6 +36,44 @@ function hostRequest(op, agent) {
     port.postMessage({ hostReq: id, op, agent });
   });
 }
+
+// ---- 사이드 채팅 ----
+// 사이드 패널(ui/sidepanel.html)이 포트로 질문을 보내면 호스트가 Claude Code를 실행하고, 진행 사건을 그 포트로 돌려줍니다.
+// 패널을 닫으면 진행 중인 질문을 멈춥니다.
+const chatPorts = new Map(); // 호스트 요청 번호 -> 패널 포트
+function postSafe(p, m) { try { p.postMessage(m); } catch { /* 패널이 이미 닫혔습니다. */ } }
+function endChats(error) {
+  for (const [id, p] of chatPorts) { hostWaits.delete(id); postSafe(p, { done: true, ok: false, error }); }
+  chatPorts.clear();
+}
+function stopChat(id) {
+  if (id != null && port) port.postMessage({ hostReq: ++hostSeq, op: 'chatStop', chat: id });
+}
+chrome.runtime.onConnect.addListener((p) => {
+  if (p.name !== 'nabitab-chat' || p.sender?.id !== chrome.runtime.id || !p.sender.url?.startsWith(chrome.runtime.getURL('ui/sidepanel.html'))) return;
+  let current = null;
+  p.onMessage.addListener((m) => {
+    if (m?.stop) return stopChat(current);
+    if (!m?.send) return;
+    if (!port) return postSafe(p, { done: true, ok: false, error: 'Nabitab 호스트가 연결되어 있지 않습니다.' });
+    const id = ++hostSeq;
+    current = id;
+    chatPorts.set(id, p);
+    hostWaits.set(id, (r) => {
+      chatPorts.delete(id);
+      if (current === id) current = null;
+      postSafe(p, { done: true, ok: r.ok, result: r.result, error: r.error });
+    });
+    const { prompt, session, model, effort, mode } = m.send;
+    port.postMessage({ hostReq: id, op: 'chat', prompt, session, model, effort, mode });
+  });
+  p.onDisconnect.addListener(() => stopChat(current));
+});
+// 사이드 패널은 사용자 동작(단축키, 우클릭 메뉴, 패널의 채팅 버튼)에서만 열 수 있습니다.
+function openChat(windowId) {
+  if (windowId != null) chrome.sidePanel.open({ windowId }).catch((e) => console.warn('사이드 패널을 열지 못했습니다:', e?.message));
+}
+chrome.commands.onCommand.addListener((cmd, tab) => { if (cmd === 'open-chat') openChat(tab?.windowId); });
 
 // ---- 설정(팝업·설정 페이지에서 바꿉니다) ----
 const DEFAULT_SETTINGS = {
@@ -186,6 +225,11 @@ async function pace(a, scale = 1) {
 }
 
 async function onMessage(msg) {
+  if (msg.chat != null) {
+    const p = chatPorts.get(msg.chat);
+    if (p) postSafe(p, { ev: msg.ev });
+    return;
+  }
   if (msg.hostRes != null) {
     hostWaits.get(msg.hostRes)?.(msg);
     hostWaits.delete(msg.hostRes);
@@ -416,10 +460,12 @@ function answerApproval(name, allow) {
 const INBOX_MAX = 50;
 const INBOX_TEXT = 20000;
 const MENU_TITLE = { en: 'Send to Nabitab agent', ko: 'Nabitab 에이전트에게 전달하기', ja: 'Nabitab エージェントに送る', zh: '发送给 Nabitab 代理' };
+const CHAT_MENU_TITLE = { en: 'Open Nabitab chat', ko: 'Nabitab 채팅 열기', ja: 'Nabitab チャットを開く', zh: '打开 Nabitab 聊天' };
 async function setupMenus() {
-  const title = MENU_TITLE[uiLang(await settings())];
+  const lang = uiLang(await settings());
   await chrome.contextMenus.removeAll();
-  chrome.contextMenus.create({ id: 'nabitab-forward', title, contexts: ['page', 'frame', 'selection', 'link', 'image'] }, () => void chrome.runtime.lastError);
+  chrome.contextMenus.create({ id: 'nabitab-forward', title: MENU_TITLE[lang], contexts: ['page', 'frame', 'selection', 'link', 'image'] }, () => void chrome.runtime.lastError);
+  chrome.contextMenus.create({ id: 'nabitab-chat', title: CHAT_MENU_TITLE[lang], contexts: ['page', 'frame', 'selection', 'link', 'image'] }, () => void chrome.runtime.lastError);
 }
 chrome.runtime.onInstalled.addListener(setupMenus);
 chrome.runtime.onStartup.addListener(setupMenus);
@@ -442,6 +488,7 @@ async function readFrame(tabId, frameId, what) {
   return r?.result || '';
 }
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === 'nabitab-chat') return openChat(tab?.windowId);
   if (info.menuItemId !== 'nabitab-forward') return;
   const item = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString(), url: info.pageUrl || tab?.url || '', title: tab?.title || '' };
   if (info.frameUrl && info.frameUrl !== item.url) item.frame = info.frameUrl;
@@ -609,6 +656,11 @@ const API = {
 };
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (!m?.nabitabApi || !apiAllowed(sender)) return;
+  // 패널의 채팅 버튼: 사용자 동작이 이어지도록 기다리지 않고 바로 엽니다.
+  if (m.nabitabApi === 'openChat') {
+    openChat(sender.tab?.windowId ?? m.args?.windowId);
+    return void reply({ ok: true, result: null });
+  }
   const fn = API[m.nabitabApi];
   if (!fn) return void reply({ ok: false, error: `알 수 없는 요청입니다: ${m.nabitabApi}` });
   ready.then(() => fn(m.args || {})).then((result) => reply({ ok: true, result }), (e) => reply({ ok: false, error: String(e?.message || e) }));

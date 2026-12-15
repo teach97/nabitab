@@ -15,6 +15,7 @@ body { width: 360px; background: #141416; }
 .chip.bad { background: rgba(229, 72, 77, .25); color: #ffb4b6; }
 .head-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
 .head-row .pill.white { height: 38px; padding: 0 18px; }
+.head-row .chat-open { height: 38px; padding: 0 14px; gap: 6px; }
 .pill.brand { cursor: default; filter: none; }
 
 .now { background: rgba(255, 255, 255, .07); border-radius: 18px; padding: 12px 14px 10px; }

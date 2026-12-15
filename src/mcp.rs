@@ -74,7 +74,10 @@ pub fn run(space: Option<String>) {
     std::thread::spawn(reap_stale_spaces);
     serve();
     // 클라이언트가 연결을 끊으면 이 서버의 작업 공간 창을 닫습니다. 크롬이 꺼져 있으면 할 일이 없습니다.
-    let _ = crate::request("release", json!({ "argv": [], "space": space }));
+    // 사이드 채팅은 질문마다 서버가 새로 뜨므로 창을 남겨 다음 질문에서 이어서 씁니다(NABITAB_KEEP_SPACE).
+    if std::env::var_os("NABITAB_KEEP_SPACE").is_none() {
+        let _ = crate::request("release", json!({ "argv": [], "space": space }));
+    }
 }
 
 fn serve() {

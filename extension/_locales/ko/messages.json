@@ -1,5 +1,8 @@
 {
   "description": {
     "message": "AI 에이전트가 로그인된 내 크롬을 전용 창에서 쓰게 합니다. 작업 상태 표시, 정지 버튼, 사이트 차단을 지원합니다."
+  },
+  "openChat": {
+    "message": "Nabitab 채팅 열기"
   }
 }

@@ -6,6 +6,7 @@
 //! - 그 밖의 경우에는 CLI로 동작하여 호스트에 명령을 보내고 결과를 출력합니다.
 
 mod agents;
+mod chat;
 mod mcp;
 
 use base64::Engine;
@@ -97,7 +98,7 @@ Nabitab: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
       NABITAB_PROFILE로 ID나 이름을 정해야 합니다(다른 계정을 잘못 조작하지 않도록).
 ";
 
-fn state_dir() -> PathBuf {
+pub fn state_dir() -> PathBuf {
     PathBuf::from(std::env::var("USERPROFILE").expect("USERPROFILE이 없습니다.")).join(".nabitab")
 }
 
@@ -181,6 +182,14 @@ fn run_host() {
                 std::thread::spawn(move || {
                     let agent = msg["agent"].as_str().unwrap_or_default();
                     let r = match msg["op"].as_str() {
+                        // 사이드 채팅: 진행 중인 사건은 { chat: 요청 번호, ev } 로 보내고, 끝나면 hostRes로 답합니다.
+                        Some("chat") => {
+                            let ev_out = out.clone();
+                            chat::run(req, &msg, |ev| {
+                                let _ = write_native(&ev_out, &json!({ "chat": req, "ev": ev }));
+                            })
+                        }
+                        Some("chatStop") => chat::stop(msg["chat"].as_u64().unwrap_or_default()),
                         Some("agents") => Ok(agents::list()),
                         Some("connect") => agents::connect(agent).map(Value::from),
                         Some("disconnect") => agents::disconnect(agent).map(Value::from),

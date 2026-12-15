@@ -1,5 +1,8 @@
 {
   "description": {
     "message": "让 AI 代理在专用窗口中使用你已登录的 Chrome。支持状态显示、停止按钮和网站屏蔽。"
+  },
+  "openChat": {
+    "message": "打开 Nabitab 聊天"
   }
 }

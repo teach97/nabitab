@@ -229,6 +229,17 @@ Click the Nabitab icon in the Chrome toolbar to open a rounded, translucent pane
 
 Agents can't open or operate the popup or the settings page, so they can't change these settings themselves. The pages are built from `ui/` with React and Vite (`cd ui; npm install; npm run build` writes `extension/ui/`), and use Pretendard, Bitcount Single, and a few React Bits components (license in `ui/src/reactbits/LICENSE.md`).
 
+## Side chat
+
+The side chat runs an agent on your computer from Chrome's side panel (`ui/sidepanel.html`). Open it with **Alt+Shift+N**, the right-click menu item **Open Nabitab chat**, or **Chat** in the toolbar panel.
+
+- The panel sends each question to `background.js` over a port named `nabitab-chat`. `background.js` passes it to the host as `{ hostReq, op: "chat" }`, and the host streams progress back as `{ chat, ev }` messages before the final `hostRes`.
+- The host (`src/chat.rs`) runs `claude -p --output-format stream-json` with a fixed set of options. The model (`opus`, `sonnet`, `haiku`), effort, and approval mode come from allow lists, and the question and shared tab text go through standard input, not the command line.
+- The agent gets only a Nabitab MCP server made for this run (`--strict-mcp-config`) and works in the `sidechat` workspace. The window stays open between questions (`NABITAB_KEEP_SPACE`).
+- **Browser only** (default) uses `--permission-mode dontAsk` with `--allowedTools mcp__nabitab`, so every other tool is refused. **Auto approve** uses `--permission-mode auto`.
+- Chats are stored in `chrome.storage.local` (`chatSessions`, up to 30) and continue with `--resume`. Closing the panel stops a running question.
+- Shared tab: the text of the tab you are looking at (up to 20,000 characters) is added to the question. Tabs that are not http(s) can't be shared.
+
 ## Agent skill
 
 [skills/nabitab/SKILL.md](../skills/nabitab/SKILL.md) tells an agent when to use Nabitab (tasks that need your Chrome logins) and the rules for user control, writing on social sites, and debugging tools. An installed ego-browser skill says to prefer ego for browsing, so this skill is what makes the agent pick Nabitab for logged-in tasks. **Connect** in Settings → Agents installs it automatically; to install it by hand for Claude Code:

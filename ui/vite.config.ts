@@ -9,6 +9,6 @@ export default defineConfig({
   build: {
     outDir: resolve(__dirname, '../extension/ui'),
     emptyOutDir: true,
-    rollupOptions: { input: { popup: resolve(__dirname, 'popup.html'), options: resolve(__dirname, 'options.html') } },
+    rollupOptions: { input: { popup: resolve(__dirname, 'popup.html'), options: resolve(__dirname, 'options.html'), sidepanel: resolve(__dirname, 'sidepanel.html') } },
   },
 });

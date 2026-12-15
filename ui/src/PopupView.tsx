@@ -29,6 +29,15 @@ const press = { whileTap: { scale: 0.94 }, transition: { type: 'spring', stiffne
 
 // 팝업과 페이지 위 패널이 같이 쓰는 화면입니다. 메뉴를 누르면 그 설정을 이 화면 안에서 바로 바꿉니다.
 // onClose는 전체 설정 페이지를 연 뒤 화면을 닫습니다.
+// 사이드 채팅을 엽니다. 팝업(확장 페이지)은 직접 열고, 페이지 위 패널은 background에 부탁합니다.
+// 사이드 패널은 사용자 동작 안에서만 열리므로 창 번호는 미리 받아 둡니다.
+let currentWindow: number | undefined;
+chrome.windows?.getCurrent().then((w) => { currentWindow = w.id; }, () => {});
+function openChat() {
+  if (chrome.sidePanel && currentWindow != null) chrome.sidePanel.open({ windowId: currentWindow }).then(() => window.close(), () => {});
+  else call('openChat').catch(() => {});
+}
+
 export function PopupView({ onClose, panel = false }: { onClose: () => void; panel?: boolean }) {
   const [state, setState] = useState<State | null>(null);
   const [linked, setLinked] = useState<number | null>(null);
@@ -126,6 +135,7 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
               transition={working.length ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }} />
             Nabitab
           </div>
+          <motion.button className="pill chat-open" onClick={openChat} {...press}><Icon name="arrow" size={13} />{t.openChat}</motion.button>
         </div>
 
         <div className="now">
