@@ -191,6 +191,7 @@ fn run_host() {
                         }
                         Some("chatStop") => chat::stop(msg["chat"].as_u64().unwrap_or_default()),
                         Some("chatSessions") => chat::sessions(),
+                        Some("chatAgents") => chat::agents(),
                         Some("chatLoad") => chat::load(msg["session"].as_str().unwrap_or_default()),
                         Some("chatFollow") => chat::follow(msg["session"].as_str().unwrap_or_default(), msg["offset"].as_u64().unwrap_or_default()),
                         Some("agents") => Ok(agents::list()),

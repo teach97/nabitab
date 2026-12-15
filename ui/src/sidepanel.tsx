@@ -49,15 +49,19 @@ const settle = (all: Msg[]): Msg[] => all.map((m) => (m.role === 'assistant' && 
 type Msg =
   | { role: 'user'; text: string; tab?: { title: string; url: string } }
   | { role: 'assistant'; parts: Part[]; status: 'run' | 'done' | 'stopped' | 'error'; error?: string; ms?: number };
-type Session = { id: string; title: string; at: number; msgs: Msg[] };
+type Session = { id: string; title: string; at: number; msgs: Msg[]; agent?: string };
 // PC에 남은 Claude Code 세션(터미널·데스크톱 앱·사이드 채팅)입니다. 대화 내용은 고를 때 불러옵니다.
 type Remote = { id: string; title: string; at: number; project: string; side: boolean };
-type Opts = { model: string; effort: string; mode: string };
+type Opts = { agent: string; model: string; effort: string; mode: string };
+// 호스트가 알려 주는 에이전트입니다(설치 여부와 모델 목록).
+type Agent = { id: string; name: string; ok: boolean; models: string[] };
 type ShareTab = { id: number; title: string; url: string; icon?: string; ok: boolean };
 
 const MODELS = [{ id: 'opus', name: 'Opus 5.5' }, { id: 'sonnet', name: 'Sonnet 5.5' }, { id: 'haiku', name: 'Haiku 5.5' }];
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
-const AGENTS = [{ id: 'claude', name: 'Claude Code', ready: true }, { id: 'codex', name: 'Codex', ready: false }, { id: 'gemini', name: 'Gemini CLI', ready: false }];
+const CLAUDE: Agent = { id: 'claude', name: 'Claude Code', ok: true, models: MODELS.map((m) => m.id) };
+// gpt-6.2-sol → GPT-6.2 Sol
+const modelName = (id: string) => MODELS.find((m) => m.id === id)?.name || id.replace(/^gpt-/i, 'GPT-').split('-').map((w, i) => (i ? w[0].toUpperCase() + w.slice(1) : w)).join(' ').replace(/^GPT /, 'GPT-');
 const MAX_SESSIONS = 30;
 const TAB_TEXT = 20000;
 
@@ -249,7 +253,10 @@ function App() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [remote, setRemote] = useState<Remote[] | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
-  const [opts, setOpts] = useState<Opts>({ model: 'sonnet', effort: 'medium', mode: 'browser' });
+  const [opts, setOpts] = useState<Opts>({ agent: 'claude', model: 'sonnet', effort: 'medium', mode: 'browser' });
+  const [agents, setAgents] = useState<Agent[]>([CLAUDE]);
+  const agentRef = useRef('claude');
+  agentRef.current = opts.agent;
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<ShareTab | null>(null);
@@ -272,6 +279,7 @@ function App() {
       setSessions(r.chatSessions || []);
       if (r.chatOpts) setOpts((o) => ({ ...o, ...r.chatOpts }));
     });
+    call<Agent[]>('chatAgents').then((a) => a.length && setAgents(a), () => {});
   }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
@@ -320,12 +328,18 @@ function App() {
     setOpts(next);
     chrome.storage.local.set({ chatOpts: next });
   };
+  // 대화(세션)는 에이전트마다 따로라서, 에이전트를 바꾸면 새 대화로 시작합니다.
+  const pickAgent = (a: Agent) => {
+    if (!a.ok || a.id === opts.agent) return;
+    saveOpts({ agent: a.id, model: a.id === 'claude' ? 'sonnet' : a.models[0] || '' });
+    if (msgs.length) newChat();
+  };
 
   const persist = (id: string, all: Msg[]) => {
     const first = all.find((m) => m.role === 'user') as Extract<Msg, { role: 'user' }> | undefined;
     const done = all.map((m) => (m.role === 'assistant' && m.status === 'run' ? { ...m, status: 'stopped' as const } : m));
     setSessions((prev) => {
-      const next = [{ id, title: (first?.text || '').slice(0, 60), at: Date.now(), msgs: done }, ...prev.filter((s) => s.id !== id)].slice(0, MAX_SESSIONS);
+      const next = [{ id, title: (first?.text || '').slice(0, 60), at: Date.now(), msgs: done, agent: agentRef.current }, ...prev.filter((s) => s.id !== id)].slice(0, MAX_SESSIONS);
       chrome.storage.local.set({ chatSessions: next });
       return next;
     });
@@ -345,6 +359,11 @@ function App() {
       const parts = [...m.parts];
       const lastText = parts[parts.length - 1]?.k === 'text' ? (parts[parts.length - 1] as { k: 'text'; text: string }) : null;
       if (ev.t === 'block') parts.push({ k: 'text', text: '' });
+      else if (ev.t === 'think') parts.push({ k: 'think', text: String(ev.text || '') });
+      else if (ev.t === 'thinkDelta') {
+        const lt = parts[parts.length - 1];
+        if (lt?.k === 'think') parts[parts.length - 1] = { k: 'think', text: lt.text + String(ev.text || '') };
+      }
       else if (ev.t === 'delta') {
         if (lastText) parts[parts.length - 1] = { k: 'text', text: lastText.text + String(ev.text || '') };
         else parts.push({ k: 'text', text: String(ev.text || '') });
@@ -401,7 +420,7 @@ function App() {
     setBusy(true);
     const body = await readTab();
     const prompt = shared && body ? `${q}\n\n<shared_tab title=${JSON.stringify(shared.title)} url=${JSON.stringify(shared.url)}>\n${body}\n</shared_tab>` : q;
-    port().postMessage({ send: { prompt, session: sessionRef.current, model: opts.model, effort: opts.effort, mode: opts.mode === 'auto' ? 'auto' : 'browser' } });
+    port().postMessage({ send: { prompt, session: sessionRef.current, agent: opts.agent, model: opts.model, effort: opts.effort, mode: opts.mode === 'auto' ? 'auto' : 'browser' } });
   };
 
   const stop = () => portRef.current?.postMessage({ stop: true });
@@ -445,7 +464,13 @@ function App() {
   const openSession = async (id: string) => {
     if (busy || loadingId) return;
     const local = sessions.find((s) => s.id === id);
-    if (local) { followRef.current = null; setLive(false); setMsgs(local.msgs); setSessionId(id); setMenu(''); return; }
+    if (local) {
+      followRef.current = null; setLive(false); setMsgs(local.msgs); setSessionId(id); setMenu('');
+      const a = agents.find((x) => x.id === (local.agent || 'claude'));
+      if (a && a.id !== opts.agent) saveOpts({ agent: a.id, model: a.id === 'claude' ? 'sonnet' : a.models[0] || '' });
+      return;
+    }
+    if (opts.agent !== 'claude') saveOpts({ agent: 'claude', model: 'sonnet' });
     setLoadingId(id);
     try {
       await loadRemote(id);
@@ -456,7 +481,8 @@ function App() {
   const showWindow = () => call('focus', { name: 'sidechat' }).catch(() => {});
   const empty = msgs.length === 0;
   const title = sessions.find((s) => s.id === sessionId)?.title || remote?.find((s) => s.id === sessionId)?.title || (msgs[0]?.role === 'user' ? msgs[0].text : '');
-  const model = MODELS.find((m) => m.id === opts.model) || MODELS[1];
+  const agent = agents.find((a) => a.id === opts.agent) || CLAUDE;
+  const models = agent.id === 'claude' ? MODELS.map((m) => m.id) : agent.models;
 
   return (
     <div className={`side ${busy ? 'busy' : ''}`}>
@@ -574,18 +600,21 @@ function App() {
         </div>
         <div className="row tools">
           <div className="rel">
-            <motion.button className="pill" onClick={() => setMenu(menu === 'model' ? '' : 'model')} {...press}>Claude Code · {model.name}<I n="down" s={12} /></motion.button>
+            <motion.button className="pill" onClick={() => setMenu(menu === 'model' ? '' : 'model')} {...press}>{agent.name}{opts.model ? ` · ${modelName(opts.model)}` : ''}<I n="down" s={12} /></motion.button>
             <Menu open={menu === 'model'} onClose={() => setMenu('')} className="bottom left wide">
               <div className="sec">{t.agent}</div>
-              {AGENTS.map((a) => (
-                <button key={a.id} className={`mi ${a.ready ? 'on' : ''}`} disabled={!a.ready}>
-                  <span className="tick">{a.ready && <I n="check" s={13} />}</span>{a.name}{!a.ready && <span className="soon">{t.soon}</span>}
+              {agents.map((a) => (
+                <button key={a.id} className={`mi ${a.id === opts.agent ? 'on' : ''}`} disabled={!a.ok} onClick={() => pickAgent(a)}>
+                  <span className="tick">{a.id === opts.agent && <I n="check" s={13} />}</span>{a.name}{!a.ok && <span className="soon">{t.notInstalled}</span>}
                 </button>
               ))}
+              <button className="mi" disabled title={t.geminiNote}>
+                <span className="tick" />Gemini CLI<span className="soon">{t.apiKeyOnly}</span>
+              </button>
               <div className="sec">{t.model}</div>
-              {MODELS.map((m) => (
-                <button key={m.id} className={`mi ${opts.model === m.id ? 'on' : ''}`} onClick={() => saveOpts({ model: m.id })}>
-                  <span className="tick">{opts.model === m.id && <I n="check" s={13} />}</span>{m.name}
+              {models.map((m) => (
+                <button key={m} className={`mi ${opts.model === m ? 'on' : ''}`} onClick={() => saveOpts({ model: m })}>
+                  <span className="tick">{opts.model === m && <I n="check" s={13} />}</span>{modelName(m)}
                 </button>
               ))}
               <div className="sec">{t.effort}</div>

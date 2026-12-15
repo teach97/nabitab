@@ -1,4 +1,4 @@
-//! 사이드 채팅: 확장의 사이드 패널이 보낸 요청으로 Claude Code를 화면 없이 실행하고,
+//! 사이드 채팅: 확장의 사이드 패널이 보낸 요청으로 Claude Code나 Codex를 화면 없이 실행하고,
 //! 답변 조각과 도구 사용 단계를 실시간으로 확장에 보냅니다.
 //!
 //! - 실행 파일과 옵션은 정해진 값만 씁니다. 모델·추론 강도·승인 모드는 허용 목록에서만 고르고,
@@ -17,6 +17,8 @@ use std::sync::{Mutex, OnceLock};
 pub const SPACE: &str = "sidechat";
 
 const MODELS: &[&str] = &["opus", "sonnet", "haiku"];
+/// Codex 모델 목록에서 뺄 항목입니다(대화용이 아닌 모델).
+const CODEX_SKIP: &[&str] = &["codex-auto-review", "gpt-reserve"];
 const EFFORTS: &[&str] = &["low", "medium", "high", "xhigh", "max"];
 
 const SYSTEM: &str = "You are answering in Nabitab's side chat inside the user's Chrome. \
@@ -37,6 +39,43 @@ fn claude_exe() -> Option<PathBuf> {
         dirs.push(PathBuf::from(h).join(r".local\bin"));
     }
     dirs.into_iter().map(|d| d.join("claude.exe")).find(|p| p.is_file())
+}
+
+/// Codex는 npm으로 설치되면 .cmd 실행기가 PATH에 있고 실제 실행 파일은 패키지 안에 있습니다.
+/// cmd.exe를 거치지 않도록 실제 codex.exe를 찾습니다.
+fn codex_exe() -> Option<PathBuf> {
+    let mut c = vec![];
+    if let Ok(a) = std::env::var("APPDATA") {
+        c.push(PathBuf::from(a).join(r"npm\node_modules\@openai\codex\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe"));
+    }
+    if let Some(p) = std::env::var_os("PATH") {
+        c.extend(std::env::split_paths(&p).map(|d| d.join("codex.exe")));
+    }
+    c.into_iter().find(|p| p.is_file())
+}
+
+/// Codex가 마지막으로 받아 둔 모델 목록(~/.codex/models_cache.json)입니다.
+fn codex_models() -> Vec<String> {
+    let Ok(h) = std::env::var("USERPROFILE") else { return vec![] };
+    let Ok(text) = std::fs::read_to_string(PathBuf::from(h).join(r".codex\models_cache.json")) else { return vec![] };
+    let Ok(v) = serde_json::from_str::<Value>(&text) else { return vec![] };
+    let list = if v.is_array() { &v } else { &v["models"] };
+    list.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|m| m["slug"].as_str())
+        .filter(|s| !CODEX_SKIP.contains(s))
+        .map(str::to_string)
+        .collect()
+}
+
+/// 사이드 채팅에서 고를 수 있는 에이전트입니다. 설치되지 않은 것은 ok가 false입니다.
+/// Gemini CLI는 개인 Google 계정 로그인으로는 화면 없는 실행을 더 이상 지원하지 않아 목록에서 안내만 합니다.
+pub fn agents() -> Result<Value, String> {
+    Ok(json!([
+        { "id": "claude", "name": "Claude Code", "ok": claude_exe().is_some(), "models": MODELS },
+        { "id": "codex", "name": "Codex", "ok": codex_exe().is_some(), "models": codex_models().into_iter().take(6).collect::<Vec<_>>() },
+    ]))
 }
 
 fn chat_dir() -> PathBuf {
@@ -80,7 +119,9 @@ fn events(line: &Value) -> Vec<Value> {
             let e = &line["event"];
             match e["type"].as_str() {
                 Some("content_block_start") if e["content_block"]["type"] == "text" => vec![json!({ "t": "block" })],
+                Some("content_block_start") if e["content_block"]["type"] == "thinking" => vec![json!({ "t": "think", "text": "" })],
                 Some("content_block_delta") if e["delta"]["type"] == "text_delta" => vec![json!({ "t": "delta", "text": e["delta"]["text"] })],
+                Some("content_block_delta") if e["delta"]["type"] == "thinking_delta" => vec![json!({ "t": "thinkDelta", "text": e["delta"]["thinking"] })],
                 _ => vec![],
             }
         }
@@ -106,8 +147,74 @@ fn events(line: &Value) -> Vec<Value> {
     }
 }
 
+/// Codex exec --json의 한 줄을 Claude Code와 같은 사건 형식으로 바꿉니다.
+/// Codex는 답변을 조각으로 나눠 보내지 않으므로 글은 완성된 뒤 한 번에 보냅니다.
+fn codex_events(line: &Value, last_error: &mut Option<String>) -> Vec<Value> {
+    let item = &line["item"];
+    let id = &item["id"];
+    match (line["type"].as_str(), item["type"].as_str()) {
+        (Some("thread.started"), _) => vec![json!({ "t": "init", "session": line["thread_id"] })],
+        (Some("item.started"), Some("mcp_tool_call")) => {
+            vec![json!({ "t": "tool", "id": id, "name": format!("mcp__{}__{}", item["server"].as_str().unwrap_or("mcp"), item["tool"].as_str().unwrap_or("tool")), "input": brief(&item["arguments"]) })]
+        }
+        (Some("item.started"), Some("command_execution")) => vec![json!({ "t": "tool", "id": id, "name": "Shell", "input": brief(&item["command"]) })],
+        (Some("item.completed"), Some("mcp_tool_call")) => vec![json!({ "t": "toolDone", "id": id, "error": item["status"] == "failed" || !item["error"].is_null() })],
+        (Some("item.completed"), Some("command_execution")) => vec![json!({ "t": "toolDone", "id": id, "error": item["exit_code"].as_i64().is_some_and(|c| c != 0) })],
+        (Some("item.completed"), Some("reasoning")) if item["text"].as_str().is_some_and(|t| !t.trim().is_empty()) => vec![json!({ "t": "think", "text": item["text"] })],
+        (Some("item.completed"), Some("agent_message")) => vec![json!({ "t": "block" }), json!({ "t": "delta", "text": item["text"] })],
+        (Some("error"), _) => {
+            *last_error = line["message"].as_str().map(str::to_string);
+            vec![]
+        }
+        (Some("turn.failed"), _) => {
+            let e = line["error"]["message"].as_str().map(str::to_string).or(last_error.take()).unwrap_or_default();
+            vec![json!({ "t": "result", "text": e, "error": true })]
+        }
+        (Some("turn.completed"), _) => vec![json!({ "t": "result", "text": "", "error": false })],
+        _ => vec![],
+    }
+}
+
+/// TOML 문자열 값으로 씁니다(-c 설정용).
+fn toml_str(s: &str) -> String {
+    serde_json::to_string(s).unwrap_or_default()
+}
+
+/// Codex를 화면 없이 실행하는 명령입니다. 사용자 설정 파일은 읽지 않고(다른 MCP 서버가 섞이지 않도록)
+/// 이 실행에 필요한 설정만 -c로 넘깁니다. 브라우저만: 읽기 전용 샌드박스, 자동: 작업 폴더 쓰기 허용.
+fn codex_command(msg: &Value, session: Option<&str>) -> Result<Command, String> {
+    let exe = codex_exe().ok_or("Codex(codex.exe)를 찾지 못했습니다. Codex를 설치했는지 확인하십시오.")?;
+    let me = std::env::current_exe().map_err(|e| e.to_string())?;
+    let models = codex_models();
+    let mut cmd = Command::new(exe);
+    cmd.arg("exec");
+    if let Some(s) = session {
+        cmd.args(["resume", s]);
+    }
+    cmd.args(["--json", "--skip-git-repo-check", "--ignore-user-config"]);
+    if let Some(m) = msg["model"].as_str().filter(|m| models.iter().any(|x| x == m)) {
+        cmd.args(["-m", m]);
+    }
+    let sandbox = if msg["mode"] == "auto" { "workspace-write" } else { "read-only" };
+    for c in [
+        format!("sandbox_mode={}", toml_str(sandbox)),
+        "approval_policy=\"never\"".to_string(),
+        format!("model_reasoning_effort={}", toml_str(pick(&msg["effort"], EFFORTS, "medium"))),
+        format!("mcp_servers.nabitab.command={}", toml_str(&me.to_string_lossy())),
+        format!("mcp_servers.nabitab.args=[\"mcp\",\"--space\",{}]", toml_str(SPACE)),
+        "mcp_servers.nabitab.env={NABITAB_KEEP_SPACE=\"1\"}".to_string(),
+    ] {
+        cmd.arg("-c").arg(c);
+    }
+    cmd.arg("-");
+    Ok(cmd)
+}
+
 /// 한 번의 질문을 실행합니다. 사건마다 send를 부르고, 끝나면 종료 상태를 돌려줍니다.
 pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String> {
+    if msg["agent"] == "codex" {
+        return run_codex(req, msg, send);
+    }
     let exe = claude_exe().ok_or("Claude Code(claude.exe)를 찾지 못했습니다. Claude Code를 설치했는지 확인하십시오.")?;
     let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or("보낼 내용이 없습니다.")?;
     let session = msg["session"].as_str().filter(|s| valid_session(s));
@@ -130,17 +237,37 @@ pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String>
     if let Some(s) = session {
         cmd.args(["--resume", s]);
     }
+    let mut parse = |v: &Value| events(v);
+    drive(req, cmd, prompt.to_string(), "Claude Code", &mut parse, send)
+}
+
+fn run_codex(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String> {
+    let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or("보낼 내용이 없습니다.")?;
+    let session = msg["session"].as_str().filter(|s| valid_session(s));
+    let mut cmd = codex_command(msg, session)?;
+    std::fs::create_dir_all(chat_dir()).map_err(|e| e.to_string())?;
+    cmd.current_dir(chat_dir()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    // Codex에는 시스템 프롬프트를 더할 옵션이 없어 첫 질문 앞에만 안내를 붙입니다.
+    let text = if session.is_some() { prompt.to_string() } else { format!("{SYSTEM}\n\n{prompt}") };
+    let mut last_error = None;
+    let mut parse = |v: &Value| codex_events(v, &mut last_error);
+    drive(req, cmd, text, "Codex", &mut parse, send)
+}
+
+/// 에이전트를 실행하고 표준 출력의 JSON 줄을 사건으로 바꿔 보냅니다.
+fn drive(req: u64, mut cmd: Command, text: String, name: &str, parse: &mut dyn FnMut(&Value) -> Vec<Value>, send: impl Fn(Value)) -> Result<Value, String> {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // 콘솔 창을 띄우지 않습니다.
     }
-    let mut child = cmd.spawn().map_err(|e| format!("Claude Code를 실행하지 못했습니다: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| format!("{name}를 실행하지 못했습니다: {e}"))?;
     running().lock().unwrap().insert(req, child.id());
     let mut stdin = child.stdin.take().unwrap();
-    let text = prompt.to_string();
     std::thread::spawn(move || {
         let _ = stdin.write_all(text.as_bytes());
+        // 표준 입력을 닫아야 Codex가 질문을 다 받은 것으로 압니다.
+        drop(stdin);
     });
     let mut stderr = child.stderr.take().unwrap();
     let err_text = std::thread::spawn(move || {
@@ -152,7 +279,7 @@ pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String>
     for line in BufReader::new(child.stdout.take().unwrap()).lines() {
         let Ok(line) = line else { break };
         let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
-        for ev in events(&v) {
+        for ev in parse(&v) {
             if ev["t"] == "result" {
                 result = Some(ev.clone());
             }
@@ -169,7 +296,7 @@ pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String>
         None => {
             let e = err_text.join().unwrap_or_default();
             let tail: String = e.trim().chars().rev().take(400).collect::<Vec<_>>().into_iter().rev().collect();
-            Err(if tail.is_empty() { format!("Claude Code가 답 없이 끝났습니다(종료 코드 {:?}).", status.code()) } else { tail })
+            Err(if tail.is_empty() { format!("{name}가 답 없이 끝났습니다(종료 코드 {:?}).", status.code()) } else { tail })
         }
     }
 }
