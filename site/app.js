@@ -54,7 +54,7 @@ const I18N = {
     'nav.how': '사용 방법', 'nav.features': '기능', 'nav.bench': '벤치마크', 'nav.privacy': '개인정보처리방침',
     'cta.add': 'Chrome에 추가', 'cta.addFree': 'Chrome에 무료로 추가', copy: '복사', copied: '복사됨',
     'hero.eyebrow': 'Claude Code, Codex, Antigravity 등 다양한 에이전트를 연결하세요',
-    'hero.title': '내 AI 에이전트가,<br>내 크롬에서.',
+    'hero.title': '내 AI 에이전트가,<br>내 크롬에서',
     'hero.sub': 'Nabitab은 에이전트가 이미 로그인된 내 크롬을 쓰게 합니다. 에이전트는 자기 창에서 일하고, 정지 버튼은 언제나 손 닿는 곳에 있습니다.',
     'hero.note': 'Windows 10/11 · 무료 오픈소스(MIT)',
     'how.title': '세 단계면 됩니다. 그다음엔 말만 하세요.',
