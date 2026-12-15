@@ -18,7 +18,7 @@ const I18N = {
     'nav.how': 'How it works', 'nav.features': 'Features', 'nav.bench': 'Benchmarks', 'nav.privacy': 'Privacy',
     'cta.add': 'Add to Chrome', 'cta.addFree': "Add to Chrome — it's free", copy: 'Copy', copied: 'Copied',
     'hero.eyebrow': 'Connect Claude Code, Codex, Antigravity, and many more agents',
-    'hero.title': 'Your AI agent,<br>in your own Chrome.',
+    'hero.title': 'Your AI agent,<br>in your own Chrome',
     'hero.sub': "Nabitab lets your agent use the Chrome you're already signed in to — in its own window, with a Stop button always in reach.",
     'hero.note': 'Windows 10/11 · Free and open source (MIT)',
     'how.title': 'Three steps, then just ask.',
@@ -90,7 +90,7 @@ const I18N = {
     'nav.how': '使い方', 'nav.features': '機能', 'nav.bench': 'ベンチマーク', 'nav.privacy': 'プライバシー',
     'cta.add': 'Chrome に追加', 'cta.addFree': 'Chrome に無料で追加', copy: 'コピー', copied: 'コピー済み',
     'hero.eyebrow': 'Claude Code、Codex、Antigravity など、さまざまなエージェントを接続しましょう',
-    'hero.title': 'あなたの AI エージェントを、<br>あなたの Chrome で。',
+    'hero.title': 'あなたの AI エージェントを、<br>あなたの Chrome で',
     'hero.sub': 'Nabitab は、ログイン済みの Chrome をエージェントが使えるようにします。エージェントは専用ウィンドウで動き、停止ボタンはいつでも手の届く所にあります。',
     'hero.note': 'Windows 10/11 · 無料のオープンソース(MIT)',
     'how.title': '3 ステップで準備完了。あとは頼むだけ。',
@@ -126,7 +126,7 @@ const I18N = {
     'nav.how': '使用方法', 'nav.features': '功能', 'nav.bench': '基准测试', 'nav.privacy': '隐私政策',
     'cta.add': '添加到 Chrome', 'cta.addFree': '免费添加到 Chrome', copy: '复制', copied: '已复制',
     'hero.eyebrow': '连接 Claude Code、Codex、Antigravity 等各种代理',
-    'hero.title': '你的 AI 代理，<br>就在你自己的 Chrome 里。',
+    'hero.title': '你的 AI 代理，<br>就在你自己的 Chrome 里',
     'hero.sub': 'Nabitab 让代理使用你已经登录的 Chrome。代理在自己的窗口里工作，停止按钮始终触手可及。',
     'hero.note': 'Windows 10/11 · 免费开源(MIT)',
     'how.title': '三步即可，然后只管开口。',
@@ -176,11 +176,28 @@ const t = (k) => I18N[lang][k] ?? I18N.en[k] ?? k;
 function applyLang() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.innerHTML = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-blur]').forEach(blurText);
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); });
   if (langSel) langSel.value = lang;
   demo?.relabel();
 }
 langSel?.addEventListener('change', () => { lang = langSel.value; localStorage.setItem('lang', lang); applyLang(); });
+
+// ── 제목 흐림 효과 ──
+// React Bits의 Blur Text(https://reactbits.dev/text-animations/blur-text)를 React 없이 옮겼습니다.
+// 단어마다 흐리고 투명하게 위에서 시작해, 0.2초 간격으로 차례로 또렷해집니다. 화면에 들어올 때 한 번 재생합니다.
+const blurIO = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  e.target.dataset.seen = '1'; e.target.classList.add('bt-in'); blurIO.unobserve(e.target);
+}), { threshold: 0.1 });
+function blurText(el) {
+  let i = 0;
+  el.innerHTML = el.innerHTML.split(/(<br\s*\/?>)/i).map((part) => /^<br/i.test(part) ? part
+    : part.split(/(\s+)/).map((w) => (!w || /^\s+$/.test(w)) ? w : `<span class="bt" style="--i:${i++}">${w}</span>`).join('')).join('');
+  el.classList.remove('bt-in');
+  // 언어를 바꿔 다시 쓸 때는 이미 본 제목이므로 바로 다시 재생합니다.
+  if (el.dataset.seen) requestAnimationFrame(() => el.classList.add('bt-in')); else blurIO.observe(el);
+}
 
 // ── 설치 버튼, 명령 복사 ──
 if (STORE_URL) {
