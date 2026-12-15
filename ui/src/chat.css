@@ -46,6 +46,11 @@ body { overflow: hidden; background: #0b0c0e; }
 .md ul, .md ol { margin: 0 0 8px; padding-left: 20px; } .md li { margin: 2px 0; }
 .md code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: rgba(255, 255, 255, .08); padding: 1px 5px; border-radius: 5px; }
 .md pre { font: 12px/1.5 ui-monospace, Consolas, monospace; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .07); border-radius: 10px; padding: 10px; overflow-x: auto; margin: 0 0 8px; }
+.md-table { overflow-x: auto; margin: 0 0 8px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; }
+.md table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.md th, .md td { padding: 6px 10px; border-bottom: 1px solid rgba(255, 255, 255, .07); vertical-align: top; }
+.md th { font-weight: 600; color: #fff; background: rgba(255, 255, 255, .05); white-space: nowrap; }
+.md tbody tr:last-child td { border-bottom: 0; }
 .md a, .link { color: #8fbaff; text-decoration: none; }
 .md a:hover, .link:hover { text-decoration: underline; }
 .md strong { color: #fff; }

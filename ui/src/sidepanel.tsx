@@ -124,6 +124,21 @@ function Markdown({ text }: { text: string }) {
       for (; i < lines.length && /^\s*([-*]|\d+\.)\s/.test(lines[i]); i++) items.push(lines[i].replace(/^\s*([-*]|\d+\.)\s/, ''));
       const Tag = ordered ? 'ol' : 'ul';
       blocks.push(<Tag key={i}>{items.map((it, j) => <li key={j}>{inline(it)}</li>)}</Tag>);
+    } else if (/^\s*\|/.test(l) && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1] ?? '')) {
+      // 표: 머리 줄, 구분 줄(|---|:--:|), 본문 줄
+      const cells = (row: string) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+      const align = cells(lines[i + 1]).map((c) => (c.endsWith(':') ? (c.startsWith(':') ? 'center' : 'right') : 'left') as 'left' | 'center' | 'right');
+      const head = cells(l);
+      const rows: string[][] = [];
+      for (i += 2; i < lines.length && /^\s*\|/.test(lines[i]); i++) rows.push(cells(lines[i]));
+      blocks.push(
+        <div key={i} className="md-table">
+          <table>
+            <thead><tr>{head.map((c, j) => <th key={j} style={{ textAlign: align[j] }}>{inline(c)}</th>)}</tr></thead>
+            <tbody>{rows.map((r, k) => <tr key={k}>{head.map((_, j) => <td key={j} style={{ textAlign: align[j] }}>{inline(r[j] ?? '')}</td>)}</tr>)}</tbody>
+          </table>
+        </div>,
+      );
     } else if (l.trim()) {
       const head = /^#{1,4}\s/.test(l);
       blocks.push(head ? <p key={i} className="md-h">{inline(l.replace(/^#+\s/, ''))}</p> : <p key={i}>{inline(l)}</p>);
