@@ -78,6 +78,22 @@ fn agents() -> Vec<Agent> {
     ]
 }
 
+/// 사용 안내 스킬(SKILL.md) 원문입니다. `nabitab skill`이 출력합니다.
+pub fn skill_text() -> &'static str {
+    SKILL
+}
+
+/// 에이전트에게 붙여 넣으면 스스로 Nabitab을 연결하게 하는 프롬프트입니다. 목록에 없는 에이전트도 이것으로 연결합니다.
+pub fn setup_prompt() -> String {
+    let exe = exe_path();
+    format!(
+        "Connect yourself to Nabitab, which lets you use my logged-in Chrome.\n\
+1. Run `\"{exe}\" agents`. If you are in that list, run `\"{exe}\" connect <id>` with your id and skip step 2.\n\
+2. Otherwise, add a stdio MCP server named \"nabitab\" to your own user-level MCP settings, with command \"{exe}\" and args [\"mcp\"]. If you support Agent Skills, save the output of `\"{exe}\" skill` as nabitab/SKILL.md in your user-level skills folder.\n\
+3. Then tell me to restart you so the Nabitab tools load."
+    )
+}
+
 fn exe_path() -> String {
     crate::state_dir().join("nabitab.exe").to_string_lossy().into_owned()
 }

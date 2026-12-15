@@ -69,7 +69,7 @@ Windows 10 또는 11, Google Chrome, Rust(소스에서 빌드할 때)가 필요�
 
 ### 2. 에이전트 연결
 
-크롬 툴바의 Nabitab 아이콘을 누르고 **설정 → 에이전트**에서 쓰는 에이전트의 **연결**을 누릅니다. 그 에이전트의 설정에 MCP 서버가 등록되고(기존 설정은 `.nabitab.bak`으로 백업), [에이전트 스킬](skills/nabitab/SKILL.md)도 함께 설치됩니다(Claude Desktop 채팅은 설정에서 올린 스킬만 읽어서 제외). 지원하는 에이전트는 Claude Code, Claude Desktop, Codex(CLI, IDE 확장, 앱), Cursor, VS Code, Gemini CLI, Antigravity, OpenCode입니다. 연결한 뒤에는 에이전트를 다시 시작합니다.
+크롬 툴바의 Nabitab 아이콘을 누르고 **설정 → 에이전트**에서 쓰는 에이전트의 **연결**을 누릅니다. 그 에이전트의 설정에 MCP 서버가 등록되고(기존 설정은 `.nabitab.bak`으로 백업), [에이전트 스킬](skills/nabitab/SKILL.md)도 함께 설치됩니다(Claude Desktop 채팅은 설정에서 올린 스킬만 읽어서 제외). 지원하는 에이전트는 Claude Code, Claude Desktop, Codex(CLI, IDE 확장, 앱), Cursor, VS Code, Gemini CLI, Antigravity, OpenCode입니다. **모두 연결**을 누르면 설치된 에이전트를 한 번에 연결합니다. 목록에 없는 에이전트는 **프롬프트 복사**를 눌러 그 에이전트에 붙여 넣으면 스스로 연결하고 스킬을 설치합니다. 연결한 뒤에는 에이전트를 다시 시작합니다.
 
 명령줄에서도 할 수 있습니다.
 

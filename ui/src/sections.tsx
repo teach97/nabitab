@@ -44,6 +44,25 @@ function Agents({ t, connected }: { t: Dict; connected: boolean }) {
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ id: string; text: string; bad?: boolean } | null>(null);
+  const [prompt, setPrompt] = useState('');
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { call<string>('agentPrompt').then(setPrompt, () => {}); }, [connected]);
+  // 패널은 사이트 페이지 안에서 돌기 때문에 클립보드 API가 막힐 수 있어, 그때는 선택 후 복사로 대신합니다.
+  const copyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = prompt;
+      ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.append(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
   const load = () => call<Agent[]>('agents').then(setAgents, (e) => setMsg({ id: '', text: e.message, bad: true }));
   useEffect(() => { load(); }, [connected]);
   const run = async (a: Agent) => {
@@ -105,6 +124,18 @@ function Agents({ t, connected }: { t: Dict; connected: boolean }) {
         ))}
       </div>
       <p className="note">{t.restartNote}</p>
+      {prompt && (
+        <div className="group prompt-box">
+          <div className="prompt-head">
+            <div>
+              <div className="item-title">{t.promptTitle}</div>
+              <div className="item-desc">{t.promptDesc}</div>
+            </div>
+            <button className="pill white sm" onClick={copyPrompt}>{copied ? t.copiedPrompt : t.copyPrompt}</button>
+          </div>
+          <pre className="prompt-text">{prompt}</pre>
+        </div>
+      )}
     </>
   );
 }

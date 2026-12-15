@@ -76,6 +76,8 @@ Nabitab: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   agents                  에이전트 목록과 연결 상태 (Claude Code, Claude Desktop, Codex, Cursor, VS Code, Gemini CLI, Antigravity, OpenCode)
   connect <에이전트>      에이전트에 Nabitab MCP 서버 등록 (설정 파일은 .nabitab.bak으로 백업, 스킬도 설치. Claude Desktop 채팅 제외)
   disconnect <에이전트>   등록 해제
+  prompt                  아무 에이전트에게 붙여 넣으면 스스로 연결하게 하는 프롬프트 (목록에 없는 에이전트용)
+  skill                   사용 안내 스킬(SKILL.md) 출력
 
 대상: 참조(e12) · 좌표(x,y) · text=문구(부분 일치) · text=\"문구\"(정확히 일치)
       · role=button[name=\"이름\"] · role=button[name*=\"이름 일부\"] · css=선택자
@@ -181,6 +183,7 @@ fn run_host() {
                         Some("agents") => Ok(agents::list()),
                         Some("connect") => agents::connect(agent).map(Value::from),
                         Some("disconnect") => agents::disconnect(agent).map(Value::from),
+                        Some("prompt") => Ok(Value::from(agents::setup_prompt())),
                         _ => Err("모르는 요청입니다.".to_string()),
                     };
                     let reply = match r {
@@ -283,6 +286,14 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
                 let state = if a["connected"] == true { "연결됨" } else if a["installed"] == true { "연결 가능" } else { "설치 안 됨" };
                 println!("{:<15} {:<15} {state}", a["id"].as_str().unwrap(), a["name"].as_str().unwrap());
             }
+            return Ok(());
+        }
+        "skill" => {
+            print!("{}", agents::skill_text());
+            return Ok(());
+        }
+        "prompt" => {
+            println!("{}", agents::setup_prompt());
             return Ok(());
         }
         "connect" | "disconnect" => {

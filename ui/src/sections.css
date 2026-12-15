@@ -66,3 +66,7 @@ table.log td.ok { color: var(--ok); white-space: nowrap; }
 table.log td.bad { color: #ffb4b6; white-space: nowrap; }
 .kv { display: flex; justify-content: space-between; max-width: 420px; padding: 6px 0; font-size: 13px; }
 .reset-actions { display: inline-flex; gap: 6px; flex: none; }
+.prompt-box { margin-top: 18px; }
+.prompt-head { display: flex; align-items: flex-start; gap: 14px; justify-content: space-between; }
+.prompt-head .pill { flex: none; }
+.prompt-text { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, .28); color: #c9d2de; font: 11.5px/1.55 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; max-height: 150px; overflow-y: auto; }
