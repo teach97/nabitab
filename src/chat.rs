@@ -276,52 +276,94 @@ pub fn sessions() -> Result<Value, String> {
     Ok(Value::from(list))
 }
 
-/// 세션의 대화를 화면 형식(사용자 글, 답변의 글과 도구 단계)으로 바꿔 최근 것부터 돌려줍니다.
-pub fn load(id: &str) -> Result<Value, String> {
-    let path = find_session(id).ok_or("세션을 찾지 못했습니다.")?;
-    let file = std::fs::File::open(&path).map_err(|e| e.to_string())?;
-    let mut msgs: Vec<Value> = vec![];
-    for line in BufReader::new(file).lines().map_while(Result::ok) {
-        let Ok(l) = serde_json::from_str::<Value>(&line) else { continue };
+/// 세션 파일의 줄들을 화면에 적용할 변경으로 바꿉니다.
+/// user: 사용자 글, parts: 답변 조각(글·생각·도구 단계), done: 도구 결과(성공·실패)입니다.
+/// 불러올 때와 실시간으로 따라갈 때 같은 형식을 쓰므로, 도구 결과가 다음 읽기에 와도 화면에서 이어 붙습니다.
+fn ops(text: &str) -> Vec<Value> {
+    let mut out = vec![];
+    for line in text.lines() {
+        let Ok(l) = serde_json::from_str::<Value>(line) else { continue };
         if l["isSidechain"] == true {
             continue;
         }
         if let Some(t) = user_text(&l) {
-            msgs.push(json!({ "role": "user", "text": t.chars().take(4000).collect::<String>() }));
+            out.push(json!({ "op": "user", "text": t.chars().take(4000).collect::<String>() }));
+            continue;
+        }
+        let content = l["message"]["content"].as_array();
+        if l["type"] == "user" {
+            for b in content.into_iter().flatten().filter(|b| b["type"] == "tool_result") {
+                out.push(json!({ "op": "done", "id": b["tool_use_id"], "error": b["is_error"] == true }));
+            }
             continue;
         }
         if l["type"] != "assistant" {
             continue;
         }
         let mut parts = vec![];
-        for b in l["message"]["content"].as_array().into_iter().flatten() {
+        for b in content.into_iter().flatten() {
             match b["type"].as_str() {
                 Some("text") if b["text"].as_str().is_some_and(|t| !t.trim().is_empty()) => parts.push(json!({ "k": "text", "text": b["text"] })),
-                Some("tool_use") => parts.push(json!({ "k": "tool", "id": b["id"], "name": b["name"], "input": brief(&b["input"]), "state": "ok" })),
+                Some("thinking") if b["thinking"].as_str().is_some_and(|t| !t.trim().is_empty()) => {
+                    parts.push(json!({ "k": "think", "text": b["thinking"].as_str().unwrap_or_default().chars().take(3000).collect::<String>() }))
+                }
+                Some("tool_use") => parts.push(json!({ "k": "tool", "id": b["id"], "name": b["name"], "input": brief(&b["input"]), "state": "run" })),
                 _ => {}
             }
         }
-        if parts.is_empty() {
-            continue;
-        }
-        // 답변은 블록마다 줄이 나뉘어 저장되므로, 사용자 글이 나오기 전까지 한 답변으로 합칩니다.
-        match msgs.last_mut() {
-            Some(m) if m["role"] == "assistant" => m["parts"].as_array_mut().unwrap().extend(parts),
-            _ => msgs.push(json!({ "role": "assistant", "parts": parts, "status": "done" })),
+        if !parts.is_empty() {
+            out.push(json!({ "op": "parts", "parts": parts }));
         }
     }
-    // 네이티브 메시지 한 통은 1MB를 넘을 수 없으므로 최근 대화부터 600KB까지만 보냅니다.
+    out
+}
+
+/// 파일의 [from, to) 구간을 읽습니다. 마지막 줄이 아직 쓰는 중이면 그 줄은 다음 읽기로 미룹니다.
+fn read_span(path: &PathBuf, from: u64, to: u64, skip_partial_head: bool) -> Result<(String, u64), String> {
+    use std::io::{Seek, SeekFrom};
+    let mut f = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    f.seek(SeekFrom::Start(from)).map_err(|e| e.to_string())?;
+    let mut buf = vec![];
+    f.take(to - from).read_to_end(&mut buf).map_err(|e| e.to_string())?;
+    let end = buf.iter().rposition(|&c| c == b'\n').map(|i| i + 1).unwrap_or(0);
+    let start = if skip_partial_head { buf[..end].iter().position(|&c| c == b'\n').map(|i| i + 1).unwrap_or(end) } else { 0 };
+    Ok((String::from_utf8_lossy(&buf[start..end]).into_owned(), from + end as u64))
+}
+
+fn age_ms(path: &PathBuf) -> u64 {
+    std::fs::metadata(path).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).map(|d| d.as_millis() as u64).unwrap_or(u64::MAX)
+}
+
+/// 세션의 최근 대화를 불러옵니다. 세션 파일은 100MB를 넘기도 하므로 끝에서 12MB만 읽고,
+/// 네이티브 메시지 한 통(1MB) 안에 들도록 최근 변경부터 600KB까지만 보냅니다.
+/// offset은 다음에 follow로 이어 읽을 위치이고, age는 파일이 마지막으로 바뀐 뒤 지난 시간(ms)입니다.
+pub fn load(id: &str) -> Result<Value, String> {
+    let path = find_session(id).ok_or("세션을 찾지 못했습니다.")?;
+    let len = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
+    let from = len.saturating_sub(12 * 1024 * 1024);
+    let (text, offset) = read_span(&path, from, len, from > 0)?;
     let mut size = 0;
     let mut keep = vec![];
-    for m in msgs.into_iter().rev() {
-        size += m.to_string().len();
-        if size > 600_000 || keep.len() >= 80 {
+    for op in ops(&text).into_iter().rev() {
+        size += op.to_string().len();
+        if size > 600_000 {
             break;
         }
-        keep.push(m);
+        keep.push(op);
     }
     keep.reverse();
-    Ok(Value::from(keep))
+    Ok(json!({ "ops": keep, "offset": offset, "age": age_ms(&path) }))
+}
+
+/// 불러온 뒤에 세션 파일에 붙은 줄을 읽어 변경으로 돌려줍니다. 한 번에 512KB까지 읽고 나머지는 다음 호출에서 읽습니다.
+pub fn follow(id: &str, offset: u64) -> Result<Value, String> {
+    let path = find_session(id).ok_or("세션을 찾지 못했습니다.")?;
+    let len = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
+    if len < offset {
+        return Ok(json!({ "reset": true }));
+    }
+    let (text, next) = if len > offset { read_span(&path, offset, len.min(offset + 512 * 1024), false)? } else { (String::new(), offset) };
+    Ok(json!({ "ops": ops(&text), "offset": next, "age": age_ms(&path) }))
 }
 
 /// 이어서 대화할 때 쓸 폴더입니다. 세션 파일에 적힌 프로젝트 폴더가 남아 있으면 그곳에서 실행해야 Claude Code가 세션을 찾습니다.

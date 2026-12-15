@@ -17,7 +17,35 @@ declare global {
 }
 
 type Tool = { k: 'tool'; id: string; name: string; input: string; state: 'run' | 'ok' | 'err' | 'halt' };
-type Part = { k: 'text'; text: string } | Tool;
+type Part = { k: 'text'; text: string } | { k: 'think'; text: string } | Tool;
+// 호스트가 세션 파일을 읽어 보내는 변경입니다(불러오기·실시간 따라가기 공통).
+type Op = { op: 'user'; text: string } | { op: 'parts'; parts: Part[] } | { op: 'done'; id: string; error: boolean };
+type Loaded = { ops?: Op[]; offset?: number; age?: number; reset?: boolean };
+// 파일이 이 시간 안에 바뀌었으면 그 세션이 지금 작업 중인 것으로 봅니다.
+const LIVE_MS = 6000;
+
+function applyOps(prev: Msg[], ops: Op[]): Msg[] {
+  if (!ops.length) return prev;
+  const all = [...prev];
+  for (const o of ops) {
+    const last = all[all.length - 1];
+    if (o.op === 'user') all.push({ role: 'user', text: o.text });
+    else if (o.op === 'parts') {
+      if (last?.role === 'assistant') all[all.length - 1] = { ...last, parts: [...last.parts, ...o.parts] };
+      else all.push({ role: 'assistant', parts: o.parts, status: 'done' });
+    } else {
+      for (let i = all.length - 1; i >= Math.max(0, all.length - 6); i--) {
+        const m = all[i];
+        if (m.role !== 'assistant' || !m.parts.some((p) => p.k === 'tool' && p.id === o.id)) continue;
+        all[i] = { ...m, parts: m.parts.map((p) => (p.k === 'tool' && p.id === o.id ? { ...p, state: o.error ? ('err' as const) : ('ok' as const) } : p)) };
+        break;
+      }
+    }
+  }
+  return all;
+}
+// 작업이 끝난 세션에서 결과가 없는 도구(중간에 멈춘 것)는 돌아가는 표시 대신 중립 표시로 바꿉니다.
+const settle = (all: Msg[]): Msg[] => all.map((m) => (m.role === 'assistant' && m.parts.some((p) => p.k === 'tool' && p.state === 'run') ? { ...m, parts: m.parts.map((p) => (p.k === 'tool' && p.state === 'run' ? { ...p, state: 'halt' as const } : p)) } : m));
 type Msg =
   | { role: 'user'; text: string; tab?: { title: string; url: string } }
   | { role: 'assistant'; parts: Part[]; status: 'run' | 'done' | 'stopped' | 'error'; error?: string; ms?: number };
@@ -139,11 +167,12 @@ function Menu({ open, onClose, className, children }: { open: boolean; onClose: 
 }
 
 function toolLabel(t: ChatDict, name: string) {
-  const short = name.replace(/^mcp__nabitab__/, '');
+  const short = name.startsWith('mcp__') ? name.slice(name.lastIndexOf('__') + 2) : name;
+  if (!name.startsWith('mcp__nabitab__') && name.startsWith('mcp__')) return short;
   return t.tools[short] || short;
 }
-// 단계 상자에는 브라우저 도구만 보여 줍니다(다른 세션의 파일 편집·명령 같은 도구는 숨깁니다).
-const hidden = (name: string) => !name.startsWith('mcp__nabitab__');
+// 도구 검색처럼 실제 작업이 아닌 단계만 숨깁니다.
+const hidden = (name: string) => name === 'ToolSearch';
 
 function Steps({ tools, t }: { tools: Tool[]; t: ChatDict }) {
   const shown = tools.filter((x) => !hidden(x.name));
@@ -171,18 +200,27 @@ function Steps({ tools, t }: { tools: Tool[]; t: ChatDict }) {
 
 function Assistant({ m, t, onWindow }: { m: Extract<Msg, { role: 'assistant' }>; t: ChatDict; onWindow: () => void }) {
   // 도구 단계는 연속된 것끼리 한 상자로 묶고, 글은 그 사이사이에 둡니다.
-  const groups: (Tool[] | string)[] = [];
+  const groups: (Tool[] | string | { think: string })[] = [];
   for (const p of m.parts) {
     if (p.k === 'tool') {
       const g = groups[groups.length - 1];
       if (Array.isArray(g)) g.push(p);
       else groups.push([p]);
-    } else if (p.text.trim()) groups.push(p.text);
+    } else if (p.k === 'think') groups.push({ think: p.text });
+    else if (p.text.trim()) groups.push(p.text);
   }
-  const usedBrowser = m.parts.some((p) => p.k === 'tool' && !hidden(p.name));
+  const usedBrowser = m.parts.some((p) => p.k === 'tool' && p.name.startsWith('mcp__nabitab__'));
   return (
     <motion.div className="ai" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
-      {groups.map((g, i) => (Array.isArray(g) ? <Steps key={i} tools={g} t={t} /> : <Markdown key={i} text={g} />))}
+      {groups.map((g, i) =>
+        Array.isArray(g) ? <Steps key={i} tools={g} t={t} />
+          : typeof g === 'string' ? <Markdown key={i} text={g} />
+            : (
+              <motion.details key={i} className="think" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
+                <summary><I n="more" s={12} />{t.thought}</summary>
+                <div className="think-t">{g.think}</div>
+              </motion.details>
+            ))}
       <AnimatePresence>
         {m.status === 'run' && !groups.length && (
           <motion.div className="thinking" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -221,6 +259,9 @@ function App() {
   const portRef = useRef<chrome.runtime.Port | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
+  // 대화 기록에서 연 세션을 실시간으로 따라갈 때 쓰는 위치(파일에서 다음에 읽을 곳)입니다.
+  const followRef = useRef<{ id: string; offset: number } | null>(null);
+  const [live, setLive] = useState(false);
   const sessionRef = useRef<string | null>(null);
   sessionRef.current = sessionId;
 
@@ -326,6 +367,8 @@ function App() {
       if (m.ev) return onEvent(m.ev);
       if (!m.done) return;
       setBusy(false);
+      // 따라가던 세션에 이어 물었으면, 답이 파일에 남았으므로 파일에서 다시 불러와 계속 따라갑니다.
+      if (followRef.current && sessionRef.current) setTimeout(() => sessionRef.current && loadRemote(sessionRef.current), 300);
       setMsgs((all) => {
         const last = all[all.length - 1];
         if (last?.role !== 'assistant') return all;
@@ -362,7 +405,36 @@ function App() {
   };
 
   const stop = () => portRef.current?.postMessage({ stop: true });
-  const newChat = () => { if (busy) stop(); setMsgs([]); setSessionId(null); setMenu(''); boxRef.current?.focus(); };
+  const newChat = () => { if (busy) stop(); followRef.current = null; setLive(false); setMsgs([]); setSessionId(null); setMenu(''); boxRef.current?.focus(); };
+  const loadRemote = async (id: string) => {
+    const r = await call<Loaded>('chatLoad', { id });
+    const fresh = (r.age ?? Infinity) < LIVE_MS;
+    const loaded = applyOps([], r.ops || []);
+    setMsgs(fresh ? loaded : settle(loaded));
+    setSessionId(id);
+    followRef.current = { id, offset: r.offset || 0 };
+    setLive(fresh);
+  };
+  // 연 세션의 파일에 새 줄이 붙으면 1.5초마다 읽어 화면에 이어 붙입니다. 이 패널이 직접 답을 받는 동안은 쉽니다.
+  useEffect(() => {
+    if (busy) return;
+    let alive = true;
+    const tick = async () => {
+      const f = followRef.current;
+      if (!f || !alive) return;
+      try {
+        const r = await call<Loaded>('chatFollow', f);
+        if (!alive || followRef.current !== f) return;
+        if (r.reset) return void loadRemote(f.id);
+        followRef.current = { id: f.id, offset: r.offset ?? f.offset };
+        const fresh = (r.age ?? Infinity) < LIVE_MS;
+        setLive(fresh);
+        setMsgs((all) => { const next = applyOps(all, r.ops || []); return fresh ? next : settle(next); });
+      } catch { /* 다음 차례에 다시 읽습니다. */ }
+    };
+    const timer = setInterval(tick, 1500);
+    return () => { alive = false; clearInterval(timer); };
+  }, [busy, sessionId]);
   // 대화 기록을 열 때마다 PC의 세션 목록을 새로 받습니다.
   const openHistory = () => {
     if (menu === 'history') return setMenu('');
@@ -373,12 +445,10 @@ function App() {
   const openSession = async (id: string) => {
     if (busy || loadingId) return;
     const local = sessions.find((s) => s.id === id);
-    if (local) { setMsgs(local.msgs); setSessionId(id); setMenu(''); return; }
+    if (local) { followRef.current = null; setLive(false); setMsgs(local.msgs); setSessionId(id); setMenu(''); return; }
     setLoadingId(id);
     try {
-      const loaded = await call<Msg[]>('chatLoad', { id });
-      setMsgs(loaded);
-      setSessionId(id);
+      await loadRemote(id);
       setMenu('');
     } catch { /* 목록을 다시 열면 됩니다. */ } finally { setLoadingId(null); }
   };
@@ -445,6 +515,13 @@ function App() {
               <Assistant key={i} m={m} t={t} onWindow={showWindow} />
             ),
           )}
+          <AnimatePresence>
+            {live && !busy && (
+              <motion.div className="thinking live" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={spring}>
+                <span className="dots"><i /><i /><i /></span>{t.liveWorking}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 

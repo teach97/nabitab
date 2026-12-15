@@ -625,6 +625,7 @@ const API = {
   // 사이드 채팅의 대화 기록: PC에 남은 Claude Code 세션 목록과 한 세션의 대화입니다.
   chatSessions: () => hostRequest('chatSessions'),
   chatLoad: ({ id }) => hostRequest('chatLoad', null, { session: String(id || '') }),
+  chatFollow: ({ id, offset }) => hostRequest('chatFollow', null, { session: String(id || ''), offset: Number(offset) || 0 }),
   async getSettings() { return settings(); },
   // 설정과 상태 표시 위치를 기본값으로 되돌립니다. 동작 기록, 받은 편지함, 작업 공간, 에이전트 연결은 그대로 둡니다.
   async resetSettings() {
