@@ -152,10 +152,10 @@ let lastCommandAt = 0;
 // 사람이 낼 수 없는 연타(특히 batch)를 막는 것이 목적입니다. 규칙은 chrome.storage.local의 pace에 저장합니다.
 // 작업 공간을 사용자가 쓰는 동안에도 쓸 수 있는 명령(읽기와 관리)입니다.
 // 탭을 보지 않는 명령입니다(막은 사이트 확인을 하지 않습니다).
-const NO_TAB = new Set(['status', 'tabs', 'spaces', 'release', 'reclaim', 'handoff', 'reload', 'profile', 'pace', 'downloads', 'log', 'net', 'close', 'use', 'open', 'go']);
+const NO_TAB = new Set(['inbox', 'status', 'tabs', 'spaces', 'release', 'reclaim', 'handoff', 'reload', 'profile', 'pace', 'downloads', 'log', 'net', 'close', 'use', 'open', 'go']);
 // 마우스 입력을 보낼 수 있는 명령: 도는 동안 창의 상태 표시가 클릭을 통과시켜, 에이전트의 클릭이 표시에 걸리지 않게 합니다.
 const POINTER = new Set(['click', 'dblclick', 'hover', 'drag', 'select', 'upload', 'type', 'paste', 'scroll', 'mouse', 'cdp']);
-const USER_OK = new Set(['status', 'tabs', 'spaces', 'snap', 'text', 'extract', 'shot', 'downloads', 'net', 'log', 'pdf', 'profile', 'pace', 'release', 'reclaim', 'handoff', 'reload']);
+const USER_OK = new Set(['inbox', 'status', 'tabs', 'spaces', 'snap', 'text', 'extract', 'shot', 'downloads', 'net', 'log', 'pdf', 'profile', 'pace', 'release', 'reclaim', 'handoff', 'reload']);
 const PACED = new Set(['click', 'dblclick', 'drag', 'type', 'paste', 'press', 'select', 'upload']);
 const DEFAULT_PACE = { 'instagram.com': [1000, 3000], 'x.com': [1000, 3000], 'facebook.com': [1000, 3000], 'threads.com': [1000, 3000] };
 const paceLast = new Map(); // 규칙(호스트) -> 마지막 쓰기 동작 시각(예약된 시각 포함)
@@ -411,6 +411,47 @@ function answerApproval(name, allow) {
   refreshSpaceUi(name);
 }
 
+// ---- 받은 편지함: 사용자가 우클릭 메뉴로 에이전트에게 전달한 페이지·글·링크·이미지 ----
+// 에이전트는 사용자의 일반 탭을 볼 수 없으므로, 사용자가 직접 고른 것만 여기에 쌓고 에이전트가 inbox 명령으로 꺼내 읽습니다.
+const INBOX_MAX = 50;
+const INBOX_TEXT = 20000;
+const MENU_TITLE = { en: 'Send to Nabitab agent', ko: 'Nabitab 에이전트에게 전달하기', ja: 'Nabitab エージェントに送る', zh: '发送给 Nabitab 代理' };
+async function setupMenus() {
+  const title = MENU_TITLE[uiLang(await settings())];
+  await chrome.contextMenus.removeAll();
+  chrome.contextMenus.create({ id: 'nabitab-forward', title, contexts: ['page', 'frame', 'selection', 'link', 'image'] }, () => void chrome.runtime.lastError);
+}
+chrome.runtime.onInstalled.addListener(setupMenus);
+chrome.runtime.onStartup.addListener(setupMenus);
+async function inboxItems() {
+  return (await chrome.storage.local.get('inbox')).inbox || [];
+}
+async function saveInbox(items) {
+  await chrome.storage.local.set({ inbox: items });
+  const unread = items.filter((x) => !x.read).length;
+  chrome.action.setBadgeBackgroundColor({ color: '#2f7cf6' });
+  chrome.action.setBadgeText({ text: unread ? String(unread) : '' });
+}
+// 선택한 글은 줄바꿈을 살리려고 그 프레임에서 다시 읽고, 페이지 전체를 보낼 때는 본문 텍스트를 읽습니다.
+async function readFrame(tabId, frameId, what) {
+  const [r] = await chrome.scripting.executeScript({
+    target: { tabId, frameIds: [frameId || 0] },
+    func: (w, max) => (w === 'selection' ? getSelection().toString() : (document.body?.innerText || '')).slice(0, max),
+    args: [what, INBOX_TEXT],
+  }).catch(() => []);
+  return r?.result || '';
+}
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId !== 'nabitab-forward') return;
+  const item = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString(), url: info.pageUrl || tab?.url || '', title: tab?.title || '' };
+  if (info.frameUrl && info.frameUrl !== item.url) item.frame = info.frameUrl;
+  if (info.selectionText) Object.assign(item, { kind: 'selection', selection: (tab?.id != null && (await readFrame(tab.id, info.frameId, 'selection'))) || info.selectionText });
+  else if (info.mediaType === 'image' && info.srcUrl) Object.assign(item, { kind: 'image', image: info.srcUrl }, info.linkUrl ? { link: info.linkUrl } : {});
+  else if (info.linkUrl) Object.assign(item, { kind: 'link', link: info.linkUrl });
+  else Object.assign(item, { kind: 'page', text: tab?.id != null ? await readFrame(tab.id, info.frameId, 'text') : '' });
+  await saveInbox([...(await inboxItems()), item].slice(-INBOX_MAX));
+});
+
 // ---- 툴바 아이콘: 페이지 위 패널 ----
 // 아이콘을 누르면 지금 보는 탭 위에 패널(ui/panel.js)을 띄웁니다. 다시 누르면 닫힙니다.
 // 패널을 넣을 수 없는 탭(chrome:// 페이지, 새 탭, 웹스토어 등)과 에이전트 창의 탭에서는 기존 팝업을 엽니다.
@@ -477,6 +518,7 @@ const API = {
     const next = { ...(await settings()), ...patch };
     await chrome.storage.local.set({ settings: next });
     settingsCache = next;
+    if ('lang' in patch) setupMenus();
     return next;
   },
   async getPace() { return paceRules(); },
@@ -2461,6 +2503,21 @@ const COMMANDS = {
   },
 
   // 사용자가 쓰던 작업 공간을 에이전트가 되찾습니다. 사용자가 끝났다고 확인한 뒤에만 쓰십시오.
+  // 사용자가 우클릭 메뉴로 전달한 것을 읽습니다. 기본은 아직 읽지 않은 것만(읽으면 읽음으로 표시), all은 전부, clear는 비우기.
+  async inbox(a) {
+    const mode = a.argv?.[0] || 'new';
+    if (!['new', 'all', 'clear'].includes(mode)) throw new Error('inbox 뒤에는 new(기본), all, clear 중 하나를 쓰십시오.');
+    const box = await inboxItems();
+    if (mode === 'clear') {
+      await saveInbox([]);
+      return `받은 편지함을 비웠습니다(${box.length}개).`;
+    }
+    const items = mode === 'all' ? box : box.filter((x) => !x.read);
+    if (!items.length) return mode === 'all' ? '받은 편지함이 비어 있습니다.' : '새로 전달된 것이 없습니다. 사용자는 페이지·글·링크·이미지를 우클릭해 "Nabitab 에이전트에게 전달하기"로 보낼 수 있습니다.';
+    await saveInbox(box.map((x) => ({ ...x, read: true })));
+    return { count: items.length, items: items.map(({ read, ...x }) => x) };
+  },
+
   async reclaim(a) {
     const s = spaces.get(a.space);
     if (!s) throw new Error(`${a.space} 작업 공간이 없습니다.`);

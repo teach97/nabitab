@@ -188,7 +188,6 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
           ))}
         </nav>
         <div className="foot">
-          <span className={`host-dot ${state && !state.connected ? 'off' : ''}`} />
           <span>v{state?.version}</span>
         </div>
       </motion.div>

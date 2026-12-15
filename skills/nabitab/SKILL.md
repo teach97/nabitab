@@ -12,6 +12,7 @@ Nabitab drives the user's real Chrome profile, logins included, in a dedicated a
 - Use the MCP tools (`mcp__nabitab__*`) when available. Each MCP server gets its own workspace window, closed when the server exits.
 - Otherwise use the CLI: `%USERPROFILE%\.nabitab\nabitab.exe --space <task-name> <command>`. Run `nabitab help` for all commands.
 - Check the connection first (CLI `status`, MCP `tabs`). If it is not connected, ask the user whether Chrome is running, then stop.
+- You cannot see the user's own tabs. When the user says they sent you a page, text, link, or image ("보낸 거 봐줘", "I sent it to you"), read it with `inbox`. If it is empty, tell them to right-click and choose **Send to Nabitab agent**.
 
 ## Basic flow
 

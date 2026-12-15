@@ -105,7 +105,7 @@ fn tools() -> Value {
     let tab = json!({ "type": "integer", "description": "탭 번호. 생략하면 에이전트 창의 활성 탭" });
     let tool = |name: &str, desc: &str, props: Value, required: &[&str]| {
         let mut props = props;
-        if !["handoff", "batch", "reclaim"].contains(&name) {
+        if !["handoff", "batch", "reclaim", "inbox"].contains(&name) {
             props["tab"] = tab.clone();
         }
         json!({ "name": name, "description": desc, "inputSchema": { "type": "object", "properties": props, "required": required } })
@@ -125,6 +125,8 @@ fn tools() -> Value {
             "target": { "type": "string" }, "values": { "type": "array", "items": { "type": "string" } } }), &["target", "values"]),
         tool("upload", "파일 입력(숨겨져 있어도) 또는 파일 선택 창을 여는 버튼에 파일을 넣습니다.", json!({
             "target": { "type": "string" }, "files": { "type": "array", "items": { "type": "string" }, "description": "파일 경로" } }), &["target", "files"]),
+        tool("inbox", "사용자가 자기 탭에서 우클릭 > 'Nabitab 에이전트에게 전달하기'로 보낸 페이지(주소·제목·본문), 선택한 글, 링크, 이미지를 읽습니다. 사용자가 '보낸 것 봐줘'라고 하면 씁니다. mode: new(기본, 새로 온 것만 읽고 읽음 처리), all, clear", json!({
+            "mode": { "type": "string", "enum": ["new", "all", "clear"] } }), &[]),
         tool("downloads", "에이전트 탭이 받은 최근 파일과 저장 경로를 보여 줍니다.", json!({
             "wait": { "type": "boolean", "description": "true면 진행 중인 다운로드가 끝날 때까지 기다립니다." }, "timeout": { "type": "integer" } }), &[]),
         tool("type", "텍스트를 입력합니다. ref(참조 또는 선택자)를 주면 먼저 클릭합니다.", json!({
@@ -244,6 +246,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         "select" => ("select", [req("target")?].into_iter().chain(strings(&a["values"])).collect()),
         "upload" => ("upload", [req("target")?].into_iter().chain(crate::upload_paths(&strings(&a["files"]))?).collect()),
         "downloads" => ("downloads", vec![]),
+        "inbox" => ("inbox", a["mode"].as_str().filter(|m| *m != "new").map(str::to_string).into_iter().collect()),
         "type" => ("type", a["ref"].as_str().map(str::to_string).into_iter().chain([req("text")?]).collect()),
         "paste" => ("paste", a["ref"].as_str().map(str::to_string).into_iter().chain([req("text")?]).collect()),
         "press" => ("press", vec![req("key")?]),

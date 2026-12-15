@@ -41,7 +41,7 @@ check('initialize', init.result?.serverInfo?.name === 'nabitab');
 child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
 const list = await rpc('tools/list', {});
-check('tools/list', list.result.tools.length === 30, `${list.result.tools.length}개`);
+check('tools/list', list.result.tools.length === 31, `${list.result.tools.length}개`);
 
 const nav = await tool('navigate', { url, new_tab: true });
 check('navigate', !nav.isError, `${nav.ms}ms`);
