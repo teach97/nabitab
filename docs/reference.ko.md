@@ -218,7 +218,7 @@ Playwright CLI, agent-browser, ego lite, Aside와 같은 시나리오로 비교�
 
 | 메뉴 | 설정할 수 있는 것 |
 |---|---|
-| 에이전트 | Claude Code, Claude Desktop(스토어판 포함), Codex(CLI, IDE 확장, 앱), Cursor, VS Code, Gemini CLI, Windsurf에 원클릭 연결·해제. 호스트가 에이전트의 MCP 설정(JSON 또는 Codex TOML)을 `<파일>.nabitab.bak`으로 복사한 뒤 고치며, 읽지 못하는 파일(주석이 든 JSON 등)은 건드리지 않습니다. Claude Code는 `claude mcp add/remove`를 쓰고 스킬도 설치합니다. CLI: `nabitab agents`, `nabitab connect <ID>`, `nabitab disconnect <ID>`. |
+| 에이전트 | Claude Code, Claude Desktop(스토어판 포함), Codex(CLI, IDE 확장, 앱), Cursor, VS Code, Gemini CLI, Windsurf에 원클릭 연결·해제. 호스트가 에이전트의 MCP 설정(JSON 또는 Codex TOML)을 `<파일>.nabitab.bak`으로 복사한 뒤 고치며, 읽지 못하는 파일(주석이 든 JSON 등)은 건드리지 않습니다. Claude Code는 `claude mcp add/remove`를 씁니다. Claude Desktop 채팅을 뺀 모든 에이전트에 스킬도 설치합니다: Claude Code는 `~/.claude/skills`, 나머지는 공용 위치 `~/.agents/skills`(VS Code는 `~/.copilot/skills`에도). 공용 위치의 스킬은 그것을 쓰는 마지막 에이전트를 해제할 때만 지웁니다. CLI: `nabitab agents`, `nabitab connect <ID>`, `nabitab disconnect <ID>`. |
 | 안전 | **에이전트의 제어 복귀**(자동, 수동 승인): 수동 승인을 고르면 에이전트의 `reclaim`이 에이전트 창과 패널에 허용·거부를 띄우고, 25초 안에 답이 없으면 실패합니다. **승인**(끔, SNS에서만, 모든 사이트): 에이전트가 보내기, 게시, 제출, 결제, 구매, 삭제, 팔로우, 좋아요 같은 이름의 버튼(영어·한국어)을 누르기 전에 에이전트 창에 허용·거부를 띄우고 25초까지 기다립니다. 답이 없으면 명령은 실패하며 사용자에게 물으라고 알리고, 나중에 허용하면 같은 클릭이 2분 동안 통과합니다. 작업 공간마다 승인은 하나만 기다립니다. **차단할 사이트**: 이 도메인(하위 도메인 포함)은 열기, 읽기, 조작 모두 막습니다. **동작 간격**: `pace`와 같은 규칙입니다. |
 | 창 | 가장자리 빛 켜기·끄기, 상태 표시 위·아래, 새 에이전트 창을 다른 모니터 또는 최소화로 열기, 쉬는 작업 공간을 10·30·60분 뒤 닫기. |
 | 알림 | CAPTCHA·로그인 화면과 승인 요청을 Windows 알림으로 띄웁니다. 알림을 누르면 에이전트 창이 앞으로 옵니다. |
@@ -229,7 +229,7 @@ Playwright CLI, agent-browser, ego lite, Aside와 같은 시나리오로 비교�
 
 ## 에이전트용 스킬
 
-[skills/nabitab/SKILL.md](../skills/nabitab/SKILL.md)는 Claude Code 에이전트에게 언제 Nabitab을 쓰는지(사용자 크롬의 로그인이 필요한 작업)와 사용자 제어·SNS 쓰기 동작·디버깅 기능의 규칙을 알려 줍니다. 설치된 ego-browser 스킬이 "브라우저는 ego를 우선"이라고 안내하므로, 이 스킬이 있어야 로그인이 필요한 작업에서 Nabitab을 고릅니다. 설치:
+[skills/nabitab/SKILL.md](../skills/nabitab/SKILL.md)는 에이전트에게 언제 Nabitab을 쓰는지(사용자 크롬의 로그인이 필요한 작업)와 사용자 제어·SNS 쓰기 동작·디버깅 기능의 규칙을 알려 줍니다. 설치된 ego-browser 스킬이 "브라우저는 ego를 우선"이라고 안내하므로, 이 스킬이 있어야 로그인이 필요한 작업에서 Nabitab을 고릅니다. 설정 → 에이전트의 **연결**이 자동으로 설치하며, Claude Code에 직접 설치하려면:
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"

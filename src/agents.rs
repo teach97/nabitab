@@ -159,8 +159,36 @@ fn claude(args: &[&str]) -> Result<(), String> {
     }
 }
 
-fn skill_dir() -> PathBuf {
-    home().join(r".claude\skills").join(SERVER)
+/// 에이전트가 스킬(SKILL.md)을 읽는 사용자 폴더입니다.
+/// ~/.agents/skills는 Codex, Gemini CLI, Cursor, VS Code, Windsurf가 함께 읽는 공용 위치이고,
+/// VS Code는 공식 위치인 ~/.copilot/skills에도 둡니다. Claude Desktop 채팅은 로컬 폴더를 읽지 않습니다(설정에서 ZIP 업로드만 가능).
+fn skill_dirs(id: &str) -> Vec<PathBuf> {
+    let h = home();
+    let shared = h.join(r".agents\skills").join(SERVER);
+    match id {
+        "claude-code" => vec![h.join(r".claude\skills").join(SERVER)],
+        "claude-desktop" => vec![],
+        "vscode" => vec![h.join(r".copilot\skills").join(SERVER), shared],
+        _ => vec![shared],
+    }
+}
+
+fn install_skill(id: &str) -> Result<(), String> {
+    for dir in skill_dirs(id) {
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        std::fs::write(dir.join("SKILL.md"), SKILL).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// 연결을 푼 에이전트의 스킬 폴더를 지웁니다. 공용 폴더는 아직 연결된 다른 에이전트가 쓰면 남겨 둡니다.
+fn remove_skill(id: &str) {
+    let still: Vec<PathBuf> = agents().iter().filter(|a| a.id != id && connected(a)).flat_map(|a| skill_dirs(a.id)).collect();
+    for dir in skill_dirs(id) {
+        if !still.contains(&dir) {
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
 }
 
 // ---------------- 공통 ----------------
@@ -197,8 +225,6 @@ pub fn connect(id: &str) -> Result<String, String> {
         Kind::ClaudeCode => {
             let _ = claude(&["mcp", "remove", SERVER, "-s", "user"]);
             claude(&["mcp", "add", SERVER, "-s", "user", "--", &exe, "mcp"])?;
-            std::fs::create_dir_all(skill_dir()).map_err(|e| e.to_string())?;
-            std::fs::write(skill_dir().join("SKILL.md"), SKILL).map_err(|e| e.to_string())?;
         }
         Kind::Json { key, typed } => {
             let mut v = read_json(&a.path)?;
@@ -225,7 +251,9 @@ pub fn connect(id: &str) -> Result<String, String> {
             write(&a.path, body.trim_start())?;
         }
     }
-    Ok(format!("{}에 연결했습니다. 열려 있는 {}은(는) 다시 시작해야 적용됩니다.", a.name, a.name))
+    install_skill(a.id)?;
+    let skill = if skill_dirs(a.id).is_empty() { " (Claude Desktop 채팅은 스킬을 파일로 설치할 수 없어 MCP만 연결했습니다.)" } else { " 사용 안내 스킬도 함께 설치했습니다." };
+    Ok(format!("{}에 연결했습니다.{skill} 열려 있는 {}은(는) 다시 시작해야 적용됩니다.", a.name, a.name))
 }
 
 pub fn disconnect(id: &str) -> Result<String, String> {
@@ -233,7 +261,6 @@ pub fn disconnect(id: &str) -> Result<String, String> {
     match a.kind {
         Kind::ClaudeCode => {
             claude(&["mcp", "remove", SERVER, "-s", "user"])?;
-            let _ = std::fs::remove_dir_all(skill_dir());
         }
         Kind::Json { key, .. } => {
             let mut v = read_json(&a.path)?;
@@ -251,5 +278,6 @@ pub fn disconnect(id: &str) -> Result<String, String> {
             write(&a.path, &toml_without_block(&text))?;
         }
     }
+    remove_skill(a.id);
     Ok(format!("{} 연결을 해제했습니다.", a.name))
 }

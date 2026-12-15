@@ -1,6 +1,6 @@
 ---
 name: nabitab
-description: Use when a browser task needs the user's own logged-in Chrome (Instagram, X, Gmail, or any site signed in there), when mcp__nabitab__* tools or the nabitab CLI are available, or when ego-browser, Playwright, or a fresh browser would lack the user's login or get blocked by bot protection. 로그인된 크롬, 내 계정, 인스타, X, SNS 조작·읽기.
+description: Use when a browser task needs the user's own logged-in Chrome (Instagram, X, Gmail, or any site signed in there), when the nabitab MCP tools (named nabitab or mcp__nabitab__*) or the nabitab CLI are available, or when ego-browser, Playwright, or a fresh browser would lack the user's login or get blocked by bot protection. 로그인된 크롬, 내 계정, 인스타, X, SNS 조작·읽기.
 ---
 
 # Nabitab
@@ -9,7 +9,7 @@ description: Use when a browser task needs the user's own logged-in Chrome (Inst
 
 Nabitab drives the user's real Chrome profile, logins included, in a dedicated agent window. ego-browser and Playwright cannot use the user's Chrome logins, so use Nabitab for anything that needs the user's accounts.
 
-- Use the MCP tools (`mcp__nabitab__*`) when available. Each MCP server gets its own workspace window, closed when the server exits.
+- Use the `nabitab` MCP server's tools when available (Claude Code shows them as `mcp__nabitab__*`). Each MCP server gets its own workspace window, closed when the server exits.
 - Otherwise use the CLI: `%USERPROFILE%\.nabitab\nabitab.exe --space <task-name> <command>`. Run `nabitab help` for all commands.
 - Check the connection first (CLI `status`, MCP `tabs`). If it is not connected, ask the user whether Chrome is running, then stop.
 - You cannot see the user's own tabs. When the user says they sent you a page, text, link, or image ("보낸 거 봐줘", "I sent it to you"), read it with `inbox`. If it is empty, tell them to right-click and choose **Send to Nabitab agent**.
