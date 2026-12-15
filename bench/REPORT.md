@@ -4,11 +4,11 @@
 
 > Results of an agent completing 20 real web tasks end to end (time per task, full success rate, and cost) are in [agent/README.md](agent/README.md). Nabitab ranks first on all three: 100%, 9.8 s, $0.0018.
 
-Nabitab 0.20.1, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, and Aside 2.0 (CLI 2.26) ran the same scenarios in one session on 2026-12-15. The previous run (2026-12-14, Nabitab 0.13.0) is kept in the raw data. The script is [run.mjs](run.mjs) and the raw data is in [results/](results/).
+Nabitab 0.20.3, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, and Aside 2.0 (CLI 2.26) ran the same scenarios in one session on 2026-12-15. The previous runs (Nabitab 0.20.1 on 2026-12-15 and 0.13.0 on 2026-12-14) are kept in the raw data. The script is [run.mjs](run.mjs) and the raw data is in [results/](results/).
 
 ![Benchmark summary](agent/benchmark-hero.png)
 
-The same results as a table and charts. The source is [report.html](report.html), and the images were captured with Nabitab's element screenshot.
+The same results as a table and charts. The source is [report.html](report.html), and each image is a section of that page captured in a browser at 1.5× scale.
 
 ![Benchmark table](benchmark-table.png)
 
@@ -22,9 +22,10 @@ The overall pass rate counts 16 checks: 3 logins, 5 bot-protected sites, 1 Reddi
 
 | Raw data | Contents |
 |---|---|
-| `2026-12-15T11-19-28` | **Current comparison**: five tools, Nabitab 0.20.1 |
+| `2026-12-15T14-35-03` | **Current comparison**: five tools, Nabitab 0.20.3 |
+| `2026-12-15T11-19-28` | Previous comparison: five tools, Nabitab 0.20.1 |
 | `2026-12-15T10-18` to `11-04` | Nabitab only, before and after the 0.20.1 speed changes (10 runs) |
-| `09-12-23` | Previous comparison (2026-12-14): five tools, Nabitab 0.13.0 |
+| `09-12-23` | Earlier comparison (2026-12-14): five tools, Nabitab 0.13.0 |
 | `08-32-48` · `08-34-38` | Four-tool comparison (DCinside post read), Nabitab 0.13.0 |
 | `08-17-22` · `07-40-03` · `07-12-43` and others | Nabitab 0.12.0, 0.11.0, 0.10.1 and the first comparison |
 
@@ -78,22 +79,23 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 | Crunchbase | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Zillow (PerimeterX) | ✅ | ❌ | ❌ | ✅ | ✅ |
 | **Passed (of 5)** | **5** | 3 | 3 | **5** | **5** |
-| Reddit thread read | ✅ 94 comments | ❌ blocked | ❌ blocked | ✅ 94 comments | △ 37 of 94 comments |
+| Reddit thread read | ✅ 94 comments | ❌ blocked | ❌ blocked | ✅ 94 comments | ✅ 94 comments |
 | sannysoft failed checks | **0** | 3 | 4 (`webdriver: true`) | **0** | **0** |
 
 - G2 let ego and Aside through this time (both were blocked on 2026-12-14). G2 reacts to the pace and history of visits, so single runs vary.
 - Indeed showed a Cloudflare check after many visits in a short time while Nabitab was being measured repeatedly that evening; in this run every tool passed.
+- Aside received 37 of 94 Reddit comments in the previous run and all 94 in this one.
 
 ### 3. Agent cost (tokens)
 
 | | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
-| Default snapshot, Reddit thread | **2,166 chars** | (block page) | (block page) | 5,644 chars | 13,987 chars |
+| Default snapshot, Reddit thread | **1,147 chars** | (block page) | (block page) | 6,281 chars | 14,020 chars |
 | Default snapshot, DCinside post (earlier run) | **1,325 chars** | 107,408 chars | 27,302 chars | 3,036 chars | — |
 | Calls for infinite-scroll scraping | **1** | **1** | 27 | **1** | **1** |
 
 - The default snapshot is what an agent receives when it first looks at a page. Nabitab returns only the visible part (`snap --all` returns everything). agent-browser was measured with `-i`, and Aside with the interactive snapshot (`interactive: true`) that its guide recommends first.
-- Reddit now shows signed-in users more page chrome (a moderation banner and extra menus), so Nabitab's snapshot grew from 1,147 to 2,166 characters. It is still 1/2.6 of ego's and 1/6.5 of Aside's.
+- Reddit's signed-in page chrome varies between runs: Nabitab's snapshot was 2,166 characters in the previous run and 1,147 in this one, 1/5.5 of ego's 6,281 and 1/12.2 of Aside's 14,020.
 
 ### 4. Accuracy and compatibility
 
@@ -113,7 +115,7 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 
 | | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
-| Focus taken by windows the tool created | **0** | **0** | 2 | 1 | **0** |
+| Focus taken by windows the tool created | **0** | **0** | **0** | **0** | **0** |
 
 - The benchmark records the foreground window's handle every 100 ms (not its title). The row counts switches to windows that appeared during the run and were gone after cleanup, which separates focus taken by the tool from the user's own window changes. Earlier runs counted title changes too, so their numbers are not comparable.
 - Nabitab opens its dedicated window without focusing it. ego and Aside use their own browser windows.
@@ -122,16 +124,16 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 
 | | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
-| First launch | **99 ms** | 1,286 ms | 820 ms | 437 ms | 21,771 ms |
-| Single snapshot (average) | 34 ms | 434 ms | 56 ms | 166 ms | **16 ms** |
-| Form fill (median) | **126 ms**, 3 calls | 1,930 ms, 1 call | 155 ms, 3 calls | 461 ms, 1 call | 583 ms, 1 call |
-| Infinite scroll, 60 items | **1,672 ms** | 4,374 ms | 3,694 ms | 4,321 ms | 11,369 ms |
-| Reddit thread read | **3,441 ms** | (blocked) | (blocked) | 3,460 ms | 1,925 ms (37 comments) |
-| X feed scraping, 10 posts | **726 ms** | N/A | N/A | 2,038 ms | Failed (logged out) |
+| First launch | **122 ms** | 1,134 ms | 809 ms | 507 ms | 36,862 ms |
+| Single snapshot (average) | 37 ms | 440 ms | 53 ms | 169 ms | **14 ms** |
+| Form fill (median) | **117 ms**, 3 calls | 1,915 ms, 1 call | 131 ms, 3 calls | 435 ms, 1 call | 579 ms, 1 call |
+| Infinite scroll, 60 items | **1,397 ms** | 4,382 ms | 3,447 ms | 4,337 ms | 11,462 ms |
+| Reddit thread read | 2,576 ms | (blocked) | (blocked) | 2,997 ms | **2,345 ms** (94 comments) |
+| X feed scraping, 10 posts | **1,065 ms** | N/A | N/A | 1,998 ms | Failed (logged out) |
 
-- Starting programs was slower on this PC than on 2026-12-14 (a plain `hostname.exe` took 21 to 37 ms), so every tool's times went up. Compare tools within this run, not against the previous one.
-- Aside's first launch includes starting its MCP server and opening the first tab; this time it also started the Aside browser. Aside has the fastest snapshot.
-- Checks that involve the network vary by hundreds of milliseconds between runs.
+- First-launch time varies between runs with the state of the PC (a plain `hostname.exe` took 21 to 37 ms that day, and Nabitab's first launch went from 99 ms in the 0.20.1 run to 122 ms in this one). Compare tools within this run, not against the previous one.
+- Aside's first launch includes starting its MCP server and opening the first tab; when the Aside browser is not already running, as in this run, it also includes starting the browser (36,862 ms). Aside has the fastest snapshot.
+- Checks that involve the network vary by hundreds of milliseconds between runs. The full Reddit read was 231 ms faster on Aside (2,345 ms) than on Nabitab (2,576 ms) this time.
 
 ### 7. Memory (2026-12-15, Nabitab 0.18.0)
 
@@ -148,14 +150,14 @@ Extra memory (working set) used to open the same page, the English Wikipedia art
 - ego and Aside were started with `--disable-extensions` and an empty temporary profile, twice each. With their usual profiles (13 and up to 12 extensions), they used about 1,740 MB and 2,040 MB. Playwright and agent-browser run without extensions by default and were measured once.
 - In real use each tool also runs the extensions in its profile, so the gap grows with the number of extensions you have.
 
-| | 0.10.1 | 0.11.0 | 0.12.0 | 0.13.0 | 0.20.1 |
-|---|---|---|---|---|---|
-| First launch | 1,369 ms | 327 ms | 327 ms | **95 ms** | 99 ms |
-| Form fill | 384 ms | 106 ms | 255 ms (method changed) | **90 ms** | 126 ms |
-| Infinite scroll, 60 items | 6,153 ms | 1,427 ms | 1,496 ms | **1,445 ms** | 1,672 ms |
-| X feed, 10 posts | 9.6 s | 4.2 s | 6.4 s | 0.9 s | **0.7 s** |
+| | 0.10.1 | 0.11.0 | 0.12.0 | 0.13.0 | 0.20.1 | 0.20.3 |
+|---|---|---|---|---|---|---|
+| First launch | 1,369 ms | 327 ms | 327 ms | **95 ms** | 99 ms | 122 ms |
+| Form fill | 384 ms | 106 ms | 255 ms (method changed) | **90 ms** | 126 ms | 117 ms |
+| Infinite scroll, 60 items | 6,153 ms | 1,427 ms | 1,496 ms | 1,445 ms | 1,672 ms | **1,397 ms** |
+| X feed, 10 posts | 9.6 s | 4.2 s | 6.4 s | 0.9 s | **0.7 s** | 1.1 s |
 
-- 0.20.1 was measured on 2026-12-15, when starting any program on this PC took longer; agent-browser's form fill went from 88 to 155 ms and Playwright's from 1,592 to 1,930 ms between the same two runs. On the same day, 0.20.1 cut Nabitab's form fill from a median of 136 ms (0.20.0, 2 runs) to 120 ms (0.20.1, 9 runs). Inside the extension a click went from 11–14 ms to 7–9 ms and a cleared `type` from 9–10 ms to 5–7 ms.
+- 0.20.1 cut Nabitab's form fill from a median of 136 ms (0.20.0, 2 runs) to 120 ms (0.20.1, 9 runs), with clicks inside the extension going from 11–14 ms to 7–9 ms and a cleared `type` from 9–10 ms to 5–7 ms. 0.20.2 and 0.20.3 changed only the UI and output languages, not the command-speed code, yet between the 0.20.1 and 0.20.3 five-tool runs the times moved from 99 to 122 ms for first launch, 126 to 117 ms for form fill, 1,672 to 1,397 ms for scroll, and 0.7 to 1.1 s for the X feed.
 
 | Version | Cause | Fix |
 |---|---|---|
@@ -173,11 +175,11 @@ Extra memory (working set) used to open the same page, the English Wikipedia art
 ## Takeaways
 
 - **Logins**: Nabitab is the only tool that uses the user's Chrome logins live. ego and Aside also work while logged in, but through a separate login in their own browser or a one-time copy, which drifts from Chrome.
-- **Bot protection**: Nabitab passed all 5 bot-protected sites in both runs (ego and Aside passed all 5 in this run and 4 in the previous one). The headless tools (Playwright and agent-browser) were blocked on Reddit, G2, and Zillow, and failed the automation checks.
-- **Tokens**: Nabitab has the smallest default snapshot (on the same Reddit thread, about 1/6.5 of Aside's and 1/2.6 of ego's).
+- **Bot protection**: Nabitab passed all 5 bot-protected sites and read all 94 Reddit comments in all three five-tool runs (0.13.0, 0.20.1, 0.20.3); ego and Aside passed 5 sites in both runs on 2026-12-15 and 4 on 2026-12-14. The headless tools (Playwright and agent-browser) were blocked on Reddit, G2, and Zillow, and failed the automation checks.
+- **Tokens**: Nabitab has the smallest default snapshot (on the same Reddit thread, about 1/5.5 of ego's and 1/12.2 of Aside's).
 - **Accuracy**: Nabitab and Playwright passed all 7 checks.
 - **Memory**: Nabitab adds about 160 MB to open a page. The other tools start a whole browser and use 4 to 7 times as much.
-- **Speed**: Nabitab is fastest at first launch, form fill, infinite-scroll scraping, the full Reddit read, and the X feed. Aside has the fastest snapshot.
+- **Speed**: Nabitab is fastest at first launch, form fill, infinite-scroll scraping, and the X feed. Aside has the fastest snapshot and, in this run, the fastest full Reddit read (2,345 ms vs. Nabitab's 2,576 ms).
 
 ## Limitations
 

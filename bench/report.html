@@ -53,11 +53,11 @@
 </style>
 </head>
 <body>
-<!-- 수치는 bench/results/2026-12-15T11-19-28-741Z.json에서 옮겼습니다. 캡처 대상: #table, #chart, #features -->
+<!-- 수치는 bench/results/2026-12-15T14-35-03-361Z.json에서 옮겼습니다. 캡처 대상: #table, #chart, #features -->
 <div class="shot" id="table">
   <div class="eyebrow">Command-level benchmark</div>
   <h2>Same scenarios, five browser tools</h2>
-  <p class="lead">Single run on 2026-12-15, Windows 11, Nabitab 0.20.1. Ordered by what users complain about most: logins, bot blocks, tokens, flaky actions, then speed.</p>
+  <p class="lead">Single run on 2026-12-15, Windows 11, Nabitab 0.20.3. Ordered by what users complain about most: logins, bot blocks, tokens, flaky actions, then speed.</p>
   <div class="card"><table><thead><tr><th>Check</th></tr></thead><tbody></tbody></table></div>
   <div class="caption">Blue underline: Nabitab is best. Gray underline: another tool is best. Flags = failed checks on bot.sannysoft.com. Playwright and agent-browser run headless and were blocked by Reddit.</div>
 </div>
@@ -110,14 +110,14 @@ document.querySelector('#table thead tr').insertAdjacentHTML('beforeend', TOOLS.
 const ROWS = [
   ['Logged-in accounts', 'Instagram, X, Gmail with your Chrome account', [['3/3', 'live Chrome'], ['0/3', '—'], ['0/3', '—'], ['3/3', 'separate profile'], ['1/3', 'Chrome copy expired']], 0],
   ['Bot-protected sites passed', '5 sites: Cloudflare, DataDome, PerimeterX, …', [['5/5', '0 flags'], ['3/5', '3 flags'], ['3/5', '4 flags'], ['5/5', '0 flags'], ['5/5', '0 flags']], 0],
-  ['Reddit thread read', 'Public post title + 94 comments', [['94/94', '3.44s'], ['Blocked', '—'], ['Blocked', '—'], ['94/94', '3.46s'], ['37/94', '1.93s']], 0],
-  ['Default snapshot size', 'Token cost, lower is better (Reddit)', [['2,166 chars', '×1.0'], ['—', 'Blocked'], ['—', 'Blocked'], ['5,644 chars', '×2.6'], ['13,987 chars', '×6.5']], 0],
+  ['Reddit thread read', 'Public post title + 94 comments', [['94/94', '2.58s'], ['Blocked', '—'], ['Blocked', '—'], ['94/94', '3.00s'], ['94/94', '2.35s']], 4],
+  ['Default snapshot size', 'Token cost, lower is better (Reddit)', [['1,147 chars', '×1.0'], ['—', 'Blocked'], ['—', 'Blocked'], ['6,281 chars', '×5.5'], ['14,020 chars', '×12.2']], 0],
   ['Accuracy', 'iframe, Shadow DOM, dialogs, upload, auto-wait, editors', [['7/7', '100%'], ['7/7', '100%'], ['5/7', '71%'], ['6/7', '86%'], ['6/7', '86%']], 0],
-  ['Infinite scroll scraping', '60 items, no duplicates', [['60/60', '1.67s'], ['60/60', '4.37s'], ['60/60', '3.69s · 27 calls'], ['60/60', '4.32s'], ['60/60', '11.37s']], 0],
-  ['X feed scraping', 'Login required, 10 posts', [['0.73s', '10 posts'], ['N/A', '—'], ['N/A', '—'], ['2.04s', '10 posts'], ['Failed', 'logged out']], 0],
-  ['Form fill', 'Type, check, submit; median of 5', [['126ms', '3 calls'], ['1,930ms', '1 call'], ['155ms', '3 calls'], ['461ms', '1 call'], ['583ms', '1 call']], 0],
-  ['First launch', 'Window or browser ready', [['99ms', ''], ['1,286ms', ''], ['820ms', ''], ['437ms', ''], ['21,771ms', '']], 0],
-  ['Single snapshot', 'Average response time', [['34ms', ''], ['434ms', ''], ['56ms', ''], ['166ms', ''], ['16ms', '']], 4],
+  ['Infinite scroll scraping', '60 items, no duplicates', [['60/60', '1.40s'], ['60/60', '4.38s'], ['60/60', '3.45s · 27 calls'], ['60/60', '4.34s'], ['60/60', '11.46s']], 0],
+  ['X feed scraping', 'Login required, 10 posts', [['1.07s', '10 posts'], ['N/A', '—'], ['N/A', '—'], ['2.00s', '10 posts'], ['Failed', 'logged out']], 0],
+  ['Form fill', 'Type, check, submit; median of 5', [['117ms', '3 calls'], ['1,915ms', '1 call'], ['131ms', '3 calls'], ['435ms', '1 call'], ['579ms', '1 call']], 0],
+  ['First launch', 'Window or browser ready', [['122ms', ''], ['1,134ms', ''], ['809ms', ''], ['507ms', ''], ['36,862ms', '']], 0],
+  ['Single snapshot', 'Average response time', [['37ms', ''], ['440ms', ''], ['53ms', ''], ['169ms', ''], ['14ms', '']], 4],
 ];
 const tbody = document.querySelector('#table tbody');
 for (const [name, desc, cells, best] of ROWS) {
@@ -129,20 +129,20 @@ for (const [name, desc, cells, best] of ROWS) {
 
 // 산점도: 종합 통과율(로그인 3 + 봇 차단 5 + Reddit 1 + 정확도 7 = 16개) 대 작업 시간(첫 실행 + 폼 + 수집 + Reddit 읽기, 로그 눈금). 정확한 위치는 작은 점으로 찍고, 점 옆에 작은 로고와 이름을 둡니다.
 const PTS = [
-  { t: 'Nabitab', pass: 16, sec: 5.34 },
-  { t: 'ego lite', pass: 15, sec: 8.68 },
-  { t: 'Aside', pass: 12, sec: 35.65 },
-  { t: 'Playwright', pass: 10, sec: 7.59 },
-  { t: 'agent-browser', pass: 8, sec: 4.67 },
+  { t: 'Nabitab', pass: 16, sec: 4.21 },
+  { t: 'ego lite', pass: 15, sec: 8.28 },
+  { t: 'Aside', pass: 13, sec: 51.25 },
+  { t: 'Playwright', pass: 10, sec: 7.43 },
+  { t: 'agent-browser', pass: 8, sec: 4.39 },
 ];
 const W = 908, H = 520, L = 76, R = 56, T = 44, B = 66;
-const xs = (sec) => L + (Math.log10(sec) - Math.log10(2)) / (Math.log10(40) - Math.log10(2)) * (W - L - R);
+const xs = (sec) => L + (Math.log10(sec) - Math.log10(2)) / (Math.log10(60) - Math.log10(2)) * (W - L - R);
 const ys = (p) => T + (1 - (p - 40) / 60) * (H - T - B);
 const svg = document.getElementById('plot');
 const el = (tag, attrs, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.append(e); return e; };
 svg.innerHTML = '<defs><linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient><clipPath id="round" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx="0.22"/></clipPath></defs>';
 for (let p = 40; p <= 100; p += 10) { el('line', { x1: L, y1: ys(p), x2: W - R, y2: ys(p), stroke: '#eef1f6' }); el('text', { x: L - 12, y: ys(p) + 4, fill: '#64748b', 'font-size': 13, 'text-anchor': 'end' }, p + '%'); }
-for (const s of [2, 3, 5, 10, 20, 40]) { el('line', { x1: xs(s), y1: T, x2: xs(s), y2: H - B, stroke: '#eef1f6' }); el('text', { x: xs(s), y: H - B + 22, fill: '#64748b', 'font-size': 13, 'text-anchor': 'middle' }, s + ' s'); }
+for (const s of [2, 3, 5, 10, 20, 40, 60]) { el('line', { x1: xs(s), y1: T, x2: xs(s), y2: H - B, stroke: '#eef1f6' }); el('text', { x: xs(s), y: H - B + 22, fill: '#64748b', 'font-size': 13, 'text-anchor': 'middle' }, s + ' s'); }
 el('line', { x1: L, y1: H - B, x2: W - R, y2: H - B, stroke: '#cbd5e1' });
 el('line', { x1: L, y1: T, x2: L, y2: H - B, stroke: '#cbd5e1' });
 el('text', { x: (L + W - R) / 2, y: H - 16, fill: '#334155', 'font-size': 14, 'text-anchor': 'middle', 'font-weight': 600 }, 'Task time (log scale)');
