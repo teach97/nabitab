@@ -85,6 +85,8 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
   };
 
   const spaces = state?.spaces || [];
+
+  const inbox = state?.inbox || [];
   const working = spaces.filter((s) => s.busy && !s.owned);
   const asking = spaces.filter((s) => s.approval);
   const stoppable = spaces.some((s) => !s.owned);
@@ -170,6 +172,26 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
             ))}
           </AnimatePresence>
         </div>
+
+        {!!inbox.length && (
+          <div className="list">
+            <div className="list-title">{t.sentTitle}</div>
+            <AnimatePresence initial={false}>
+              {inbox.map((x) => (
+                <motion.div className="row" key={x.id} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0, transition: { duration: 0.15 } }} transition={spring}>
+                  <div className="row-main" title={x.url}>
+                    <span className={`dot ${x.read ? '' : 'sent'}`} />
+                    <span className="row-name sent-title">{x.title || site(x.url)}</span>
+                    <span className="row-site sent-kind">{t.sentKind[x.kind] || ''}</span>
+                  </div>
+                  <span className="row-state">{x.read ? t.sentRead : t.sentWaiting}</span>
+                  <motion.button className="icon-btn" title={t.sentRemove} aria-label={t.sentRemove} onClick={() => act('removeInbox', { id: x.id })} {...press}><Icon name="x" size={14} /></motion.button>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
 
         {stoppable && <motion.button className="pill white wide" onClick={() => act('stopAll')} {...press}>{t.stopAll}</motion.button>}
         {error && <div className="err">{error}</div>}

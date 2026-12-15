@@ -87,3 +87,6 @@ body { width: 360px; background: #141416; }
 .glass:hover::before { opacity: 1; }
 .glass-inner { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .dot.on { animation: none; } .glass::before { display: none; } }
+.dot.sent { background: #2f7cf6; box-shadow: 0 0 8px rgba(47, 124, 246, .7); }
+.row-name.sent-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.row-site.sent-kind { flex: none; overflow: visible; }

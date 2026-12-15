@@ -545,8 +545,11 @@ async function spaceSummary() {
 const API = {
   async state() {
     const set = await settings();
-    return { connected: !!port, version: chrome.runtime.getManifest().version, profile: await profileInfo(), spaces: await spaceSummary(), settings: set, lang: uiLang(set) };
+    // 패널에는 전달한 항목 중 최근 5개만, 본문 없이 보냅니다.
+    const inbox = (await inboxItems()).slice(-5).reverse().map(({ id, kind, title, url, link, image, at, read }) => ({ id, kind, title, url: link || image || url, at, read: !!read }));
+    return { connected: !!port, version: chrome.runtime.getManifest().version, profile: await profileInfo(), spaces: await spaceSummary(), inbox, settings: set, lang: uiLang(set) };
   },
+  async removeInbox({ id }) { await saveInbox((await inboxItems()).filter((x) => x.id !== id)); },
   async stop({ name }) { const s = spaces.get(name); if (s && !s.userOwned) { s.userOwned = 'stopped'; await saveSpaces(); await refreshSpaceUi(name); } },
   async resume({ name }) { const s = spaces.get(name); if (s) { s.userOwned = false; await saveSpaces(); await refreshSpaceUi(name); } },
   async stopAll() { for (const name of spaces.keys()) await API.stop({ name }); },

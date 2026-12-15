@@ -4,7 +4,8 @@ export type Settings = {
   blocked: string[]; approval: 'off' | 'sns' | 'all'; reclaim: 'auto' | 'ask'; glow: boolean; pillPos: 'bottom' | 'top'; placement: 'auto' | 'minimized';
   autoCloseMin: number; notifyChallenge: boolean; notifyApproval: boolean; logActions: boolean; lang: string;
 };
-export type State = { connected: boolean; version: string; profile: { id: string; name: string }; spaces: Space[]; settings: Settings; lang: Lang };
+export type InboxItem = { id: string; kind: 'page' | 'selection' | 'link' | 'image'; title: string; url: string; at: string; read: boolean };
+export type State = { connected: boolean; version: string; profile: { id: string; name: string }; spaces: Space[]; inbox: InboxItem[]; settings: Settings; lang: Lang };
 export type Agent = { id: string; name: string; installed: boolean; connected: boolean; config: string };
 export type LogEntry = { t: number; space: string; cmd: string; argv: string[]; site: string; ok: boolean; ms: number; error?: string };
 export type Lang = 'en' | 'ko' | 'ja' | 'zh';
