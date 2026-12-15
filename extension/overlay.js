@@ -22,7 +22,7 @@
       box-shadow: inset 0 0 0 1px rgba(120,170,255,.35), inset 0 0 22px 2px rgba(64,140,255,.55),
                   inset 0 0 70px 10px rgba(110,110,255,.28), inset 0 0 160px 30px rgba(150,90,255,.12); }
     .noglow .frame { display: none; }
-    .busy .frame { animation: breathe 2.4s ease-in-out infinite; }
+    .working .frame { animation: breathe 2.4s ease-in-out infinite; }
     .owned .frame { opacity: .35; filter: grayscale(1); animation: none; }
     .asking .frame { opacity: 1; animation: none; box-shadow: inset 0 0 0 1px rgba(255,190,90,.5), inset 0 0 24px 2px rgba(255,170,60,.55), inset 0 0 90px 12px rgba(255,140,60,.2); }
     @keyframes breathe { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
@@ -41,7 +41,7 @@
     .what { color: #ffcf8a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
     .label { white-space: nowrap; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: #2f7cf6; flex: none; }
-    .busy .dot { animation: pulse .8s ease-in-out infinite; }
+    .working .dot { animation: pulse .8s ease-in-out infinite; }
     .owned .dot { background: #9aa3ad; }
     @keyframes pulse { 50% { opacity: .3; } }
     button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; background: #e5484d; color: #fff; font: 600 12px/1 'Segoe UI', system-ui, sans-serif; white-space: nowrap; }
@@ -57,23 +57,36 @@
   const wrap = $('.wrap');
   const rim = specular($('.pill'));
   let state = { busy: false, owned: false, hidden: false, approval: null, glow: true, pillPos: 'bottom', lang: 'en' };
+  // busy는 명령 하나가 도는 동안만 켜지므로 명령 사이마다 꺼집니다. 글자·빛·숨쉬기 표시가 명령마다 바뀌어 깜빡이지 않도록,
+  // 화면에는 마지막 명령이 끝나고 3초가 지날 때까지 "작업 중"으로 보여 줍니다. 클릭을 막는 것(.busy)은 실제 상태를 따릅니다.
+  const LINGER = 3000;
+  let workingUntil = 0, lingerTimer = 0, wasBusy = false;
 
   function render() {
     const t = TEXT[state.lang] || TEXT.en;
     host.style.display = state.hidden ? 'none' : 'block';
-    wrap.classList.toggle('busy', state.busy && !state.owned);
+    const busy = state.busy && !state.owned;
+    if (wasBusy && !busy) {
+      workingUntil = Date.now() + LINGER;
+      clearTimeout(lingerTimer);
+      lingerTimer = setTimeout(render, LINGER + 20);
+    }
+    wasBusy = busy;
+    const working = busy || (!state.owned && Date.now() < workingUntil);
+    wrap.classList.toggle('busy', busy);
+    wrap.classList.toggle('working', working);
     wrap.classList.toggle('owned', !!state.owned);
     wrap.classList.toggle('asking', !!state.approval);
     wrap.classList.toggle('noglow', !state.glow);
     wrap.classList.toggle('top', state.pillPos === 'top');
-    $('.label').textContent = state.owned ? t.owned : state.busy ? t.busy : t.idle;
+    $('.label').textContent = state.owned ? t.owned : working ? t.busy : t.idle;
     $('.toggle').textContent = state.owned ? t.resume : t.stop;
     $('.q').textContent = t.ask;
     $('.what').textContent = state.approval || '';
     $('.what').title = state.approval || '';
     $('.allow').textContent = t.allow;
     $('.deny').textContent = t.deny;
-    rim?.set(state.busy && !state.owned, !state.hidden);
+    rim?.set(working, !state.hidden);
   }
 
   const send = (what) => chrome.runtime.sendMessage({ nabitabUi: what }).catch(() => {});
@@ -104,7 +117,7 @@
   // 에이전트가 일하는 동안 빛이 테두리를 돌고, 일이 끝나고 몇 초 지나면 왼쪽 위에서 은은하게 멈춥니다.
   function specular(pill) {
     const O = { radius: 40, lineColor: [0, 126 / 255, 1], baseColor: [37 / 255, 37 / 255, 1], intensity: 1.1, idleIntensity: 0.3,
-      shineSize: 14, shineFade: 90, thickness: 1.6, glow: 2, speed: 2, linger: 3000 };
+      shineSize: 14, shineFade: 90, thickness: 1.6, glow: 2, speed: 2 };
     const PAD = 24, TAU = Math.PI * 2;
     const canvas = document.createElement('canvas');
     canvas.className = 'rim';
@@ -171,7 +184,7 @@ void main() {
     };
     const view = { w: 1, h: 1, ratio: 1 };
     const st = { spot: 0, level: O.idleIntensity, press: 0, ready: false };
-    let active = false, shown = true, until = 0, raf = 0, last = 0;
+    let active = false, shown = true, raf = 0, last = 0;
     const radius = () => Math.min(O.radius, view.w / 2, view.h / 2);
     const restSpot = () => { const r = radius(), inset = r * (1 - Math.SQRT1_2); return loopPos(inset - view.w / 2, view.h / 2 - inset, view.w / 2, view.h / 2, r); };
     const draw = () => {
@@ -204,8 +217,7 @@ void main() {
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
       if (!st.ready) { st.spot = restSpot(); st.ready = true; }
-      // 명령 사이의 짧은 틈마다 멈췄다 돌지 않도록, 일이 끝난 뒤에도 잠시 더 돕니다.
-      const spinning = active || performance.now() < until;
+      const spinning = active;
       let diff = 0;
       if (spinning) st.spot = wrap01(st.spot + (O.speed / TAU) * dt);
       else { diff = restSpot() - st.spot; diff -= Math.round(diff); st.spot = wrap01(st.spot + diff * (1 - Math.exp(-dt * 8))); }
@@ -229,7 +241,6 @@ void main() {
     }).observe(pill);
     return {
       set(on, visible) {
-        if (active && !on) until = performance.now() + O.linger;
         active = on;
         shown = visible;
         if (!visible) { cancelAnimationFrame(raf); raf = 0; last = 0; }
