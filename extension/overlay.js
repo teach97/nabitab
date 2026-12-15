@@ -53,7 +53,13 @@
     @keyframes flap { 0%, 100% { transform: scaleX(1) translateY(0); } 50% { transform: scaleX(.28) translateY(-1.5px); } }
     @media (prefers-reduced-motion: reduce) { .working .fly { animation: none; } }
     button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; background: #e5484d; color: #fff; font: 600 12px/1 'Segoe UI', system-ui, sans-serif; white-space: nowrap; }
-    .owned .pill button { background: rgba(255,255,255,.9); color: #111; }
+    /* Stop 버튼 글로우: 붉은 빛이 은은하게 번지고, 작업 중에는 천천히 숨쉬듯 밝아졌다 어두워집니다. */
+    .toggle { box-shadow: 0 0 10px 1px rgba(229,72,77,.55), 0 0 22px 4px rgba(229,72,77,.22), inset 0 .5px 0 rgba(255,255,255,.35); transition: box-shadow .25s, filter .15s; }
+    .toggle:hover { box-shadow: 0 0 14px 2px rgba(229,72,77,.75), 0 0 30px 8px rgba(229,72,77,.32), inset 0 .5px 0 rgba(255,255,255,.4); }
+    .working .toggle { animation: stop-glow 1.8s ease-in-out infinite; }
+    @keyframes stop-glow { 50% { box-shadow: 0 0 14px 2px rgba(229,72,77,.8), 0 0 30px 8px rgba(229,72,77,.34), inset 0 .5px 0 rgba(255,255,255,.35); } }
+    .owned .pill button { background: rgba(255,255,255,.9); color: #111; box-shadow: 0 0 12px 1px rgba(255,255,255,.28); animation: none; }
+    @media (prefers-reduced-motion: reduce) { .working .toggle { animation: none; } }
     .allow { background: #fff; color: #111; }
     .deny { background: rgba(255,255,255,.14); }
     button:hover { filter: brightness(1.1); }
