@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { call, type Agent, type Lang, type LogEntry, type Settings, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
+import { AGENT_ICONS } from './agentIcons';
 import type { Section } from './nav';
 import SpotlightCard from './reactbits/SpotlightCard';
 import './sections.css';
@@ -65,7 +66,7 @@ function Agents({ t, connected }: { t: Dict; connected: boolean }) {
         {(agents || []).map((a) => (
           <SpotlightCard key={a.id} className={`agent ${a.connected ? 'linked' : ''} ${a.installed ? '' : 'absent'}`} spotlightColor="rgba(133, 183, 235, 0.22)" theme="dark">
             <div className="agent-top">
-              <span className="agent-name">{a.name}</span>
+              <span className="agent-name">{AGENT_ICONS[a.id] && <span className="agent-ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: AGENT_ICONS[a.id] }} />}{a.name}</span>
               {a.connected && <span className="ok-mark"><Icon name="check" size={14} /></span>}
             </div>
             <div className="agent-state">{a.connected ? t.connected : a.installed ? t.available : t.missing}</div>

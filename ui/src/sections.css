@@ -10,7 +10,9 @@ h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
 .agent.linked { border-color: #2a4f86; }
 .agent.absent { opacity: .55; }
 .agent-top { display: flex; justify-content: space-between; width: 100%; }
-.agent-name { font-size: 15px; font-weight: 500; }
+.agent-name { font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
+.agent-ico { display: inline-flex; flex: none; color: #fff; }
+.agent-ico svg { width: 18px; height: 18px; display: block; }
 .ok-mark { color: var(--ok); }
 .agent-state { font-size: 12px; color: var(--muted); flex: 1; }
 .agent-msg { font-size: 12px; color: #b9c9dc; line-height: 1.5; }
