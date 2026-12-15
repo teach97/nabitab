@@ -54,14 +54,15 @@ type Session = { id: string; title: string; at: number; msgs: Msg[]; agent?: str
 type Remote = { id: string; title: string; at: number; project: string; side: boolean };
 type Opts = { agent: string; model: string; effort: string; mode: string };
 // 호스트가 알려 주는 에이전트입니다(설치 여부와 모델 목록).
-type Agent = { id: string; name: string; ok: boolean; models: string[] };
+type Agent = { id: string; name: string; ok: boolean; models: string[]; effort?: boolean; why?: 'notInstalled' | 'needsCli' | 'unsupported' | null };
 type ShareTab = { id: number; title: string; url: string; icon?: string; ok: boolean };
 
 const MODELS = [{ id: 'opus', name: 'Opus 5.5' }, { id: 'sonnet', name: 'Sonnet 5.5' }, { id: 'haiku', name: 'Haiku 5.5' }];
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
-const CLAUDE: Agent = { id: 'claude', name: 'Claude Code', ok: true, models: MODELS.map((m) => m.id) };
+const CLAUDE: Agent = { id: 'claude', name: 'Claude Code', ok: true, models: MODELS.map((m) => m.id), effort: true };
 // gpt-6.2-sol → GPT-6.2 Sol
-const modelName = (id: string) => MODELS.find((m) => m.id === id)?.name || id.replace(/^gpt-/i, 'GPT-').split('-').map((w, i) => (i ? w[0].toUpperCase() + w.slice(1) : w)).join(' ').replace(/^GPT /, 'GPT-');
+// OpenCode 모델(제공자/모델)은 마지막 이름만 보여 줍니다.
+const modelName = (id: string) => MODELS.find((m) => m.id === id)?.name || (id.includes('/') ? id.slice(id.lastIndexOf('/') + 1) : id).replace(/^gpt-/i, 'GPT-').split('-').map((w, i) => (i ? w[0].toUpperCase() + w.slice(1) : w)).join(' ').replace(/^GPT /, 'GPT-');
 const MAX_SESSIONS = 30;
 const TAB_TEXT = 20000;
 
@@ -604,28 +605,25 @@ function App() {
             <Menu open={menu === 'model'} onClose={() => setMenu('')} className="bottom left wide">
               <div className="sec">{t.agent}</div>
               {agents.map((a) => (
-                <button key={a.id} className={`mi ${a.id === opts.agent ? 'on' : ''}`} disabled={!a.ok} onClick={() => pickAgent(a)}>
-                  <span className="tick">{a.id === opts.agent && <I n="check" s={13} />}</span>{a.name}{!a.ok && <span className="soon">{t.notInstalled}</span>}
+                <button key={a.id} className={`mi ${a.id === opts.agent ? 'on' : ''}`} disabled={!a.ok} title={a.why ? t.whyNote[a.why] : undefined} onClick={() => pickAgent(a)}>
+                  <span className="tick">{a.id === opts.agent && <I n="check" s={13} />}</span>{a.name}{a.why && <span className="soon">{t.why[a.why]}</span>}
                 </button>
               ))}
-              <button className="mi" disabled title={t.geminiNote}>
-                <span className="tick" />Gemini CLI<span className="soon">{t.apiKeyOnly}</span>
-              </button>
               <div className="sec">{t.model}</div>
               {models.map((m) => (
                 <button key={m} className={`mi ${opts.model === m ? 'on' : ''}`} onClick={() => saveOpts({ model: m })}>
                   <span className="tick">{opts.model === m && <I n="check" s={13} />}</span>{modelName(m)}
                 </button>
               ))}
-              <div className="sec">{t.effort}</div>
-              <div className="seg">
+              {agent.effort && <div className="sec">{t.effort}</div>}
+              {agent.effort && <div className="seg">
                 {EFFORTS.map((e) => (
                   <button key={e} className={opts.effort === e ? 'on' : ''} onClick={() => saveOpts({ effort: e })}>
                     {opts.effort === e && <motion.span layoutId="seg-on" className="seg-on" transition={spring} />}
                     <span className="seg-t">{t.efforts[e]}</span>
                   </button>
                 ))}
-              </div>
+              </div>}
             </Menu>
           </div>
           <div className="rel">

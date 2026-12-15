@@ -1,4 +1,4 @@
-//! 사이드 채팅: 확장의 사이드 패널이 보낸 요청으로 Claude Code나 Codex를 화면 없이 실행하고,
+//! 사이드 채팅: 확장의 사이드 패널이 보낸 요청으로 Claude Code·Codex·OpenCode를 화면 없이 실행하고,
 //! 답변 조각과 도구 사용 단계를 실시간으로 확장에 보냅니다.
 //!
 //! - 실행 파일과 옵션은 정해진 값만 씁니다. 모델·추론 강도·승인 모드는 허용 목록에서만 고르고,
@@ -69,12 +69,47 @@ fn codex_models() -> Vec<String> {
         .collect()
 }
 
-/// 사이드 채팅에서 고를 수 있는 에이전트입니다. 설치되지 않은 것은 ok가 false입니다.
-/// Gemini CLI는 개인 Google 계정 로그인으로는 화면 없는 실행을 더 이상 지원하지 않아 목록에서 안내만 합니다.
+/// OpenCode는 데스크톱 앱 안에 명령줄 도구(opencode-cli.exe)가 들어 있고, 따로 설치하면 PATH에 opencode.exe가 있습니다.
+fn opencode_exe() -> Option<PathBuf> {
+    let mut c = vec![];
+    if let Ok(a) = std::env::var("LOCALAPPDATA") {
+        c.push(PathBuf::from(a).join(r"Programs\ai.opencode.desktop\resources\opencode-cli.exe"));
+    }
+    if let Some(p) = std::env::var_os("PATH") {
+        c.extend(std::env::split_paths(&p).map(|d| d.join("opencode.exe")));
+    }
+    c.into_iter().find(|p| p.is_file())
+}
+
+/// OpenCode에서 쓸 수 있는 모델(제공자/모델)입니다. 명령을 한 번 실행해 얻고, 호스트가 떠 있는 동안 기억합니다.
+fn opencode_models() -> Vec<String> {
+    static M: OnceLock<Vec<String>> = OnceLock::new();
+    M.get_or_init(|| {
+        let Some(exe) = opencode_exe() else { return vec![] };
+        let mut cmd = Command::new(exe);
+        cmd.arg("models").stdin(Stdio::null()).stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000);
+        }
+        let out = cmd.output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+        out.lines().map(str::trim).filter(|l| l.contains('/') && !l.contains(' ')).map(str::to_string).collect()
+    })
+    .clone()
+}
+
+/// 사이드 채팅에서 고를 수 있는 에이전트입니다. 쓸 수 없는 것은 ok가 false이고 why에 이유를 적습니다.
+/// Gemini CLI는 개인 Google 계정으로 화면 없는 실행을 더 이상 지원하지 않고(unsupported),
+/// Antigravity는 데스크톱 앱에 화면 없는 실행용 명령(agy)이 들어 있지 않습니다(needsCli).
 pub fn agents() -> Result<Value, String> {
+    let have = |ok: bool| if ok { Value::Null } else { json!("notInstalled") };
     Ok(json!([
-        { "id": "claude", "name": "Claude Code", "ok": claude_exe().is_some(), "models": MODELS },
-        { "id": "codex", "name": "Codex", "ok": codex_exe().is_some(), "models": codex_models().into_iter().take(6).collect::<Vec<_>>() },
+        { "id": "claude", "name": "Claude Code", "ok": claude_exe().is_some(), "why": have(claude_exe().is_some()), "models": MODELS, "effort": true },
+        { "id": "codex", "name": "Codex", "ok": codex_exe().is_some(), "why": have(codex_exe().is_some()), "models": codex_models().into_iter().take(6).collect::<Vec<_>>(), "effort": true },
+        { "id": "opencode", "name": "OpenCode", "ok": opencode_exe().is_some(), "why": have(opencode_exe().is_some()), "models": opencode_models().into_iter().take(14).collect::<Vec<_>>(), "effort": false },
+        { "id": "antigravity", "name": "Antigravity", "ok": false, "why": "needsCli", "models": [] },
+        { "id": "gemini", "name": "Gemini CLI", "ok": false, "why": "unsupported", "models": [] },
     ]))
 }
 
@@ -210,10 +245,81 @@ fn codex_command(msg: &Value, session: Option<&str>) -> Result<Command, String> 
     Ok(cmd)
 }
 
+/// OpenCode run --format json의 한 줄을 사건으로 바꿉니다. OpenCode는 도구가 끝난 뒤에 한 번 알리므로
+/// 도구 단계와 결과를 함께 보냅니다. 마지막 단계(끝난 이유가 도구 호출이 아닌 것)에서 결과를 보냅니다.
+fn opencode_events(line: &Value, started: &mut bool) -> Vec<Value> {
+    let mut out = vec![];
+    if !*started {
+        if let Some(id) = line["sessionID"].as_str().filter(|s| !s.is_empty()) {
+            *started = true;
+            out.push(json!({ "t": "init", "session": id }));
+        }
+    }
+    let p = &line["part"];
+    match line["type"].as_str() {
+        Some("text") if p["text"].as_str().is_some_and(|t| !t.trim().is_empty()) => {
+            out.push(json!({ "t": "block" }));
+            out.push(json!({ "t": "delta", "text": p["text"] }));
+        }
+        Some("reasoning") if p["text"].as_str().is_some_and(|t| !t.trim().is_empty()) => out.push(json!({ "t": "think", "text": p["text"] })),
+        Some("tool_use") => {
+            let tool = p["tool"].as_str().unwrap_or("tool");
+            // MCP 도구는 "서버_도구" 이름으로 옵니다. Nabitab 도구는 화면이 알아보도록 Claude Code와 같은 이름으로 바꿉니다.
+            let name = tool.strip_prefix("nabitab_").map(|t| format!("mcp__nabitab__{t}")).unwrap_or_else(|| tool.to_string());
+            let id = p["callID"].as_str().or(p["id"].as_str()).unwrap_or_default();
+            out.push(json!({ "t": "tool", "id": id, "name": name, "input": brief(&p["state"]["input"]) }));
+            out.push(json!({ "t": "toolDone", "id": id, "error": p["state"]["status"] == "error" }));
+        }
+        Some("step_finish") if p["reason"].as_str().is_some_and(|r| r != "tool-calls") => out.push(json!({ "t": "result", "text": "", "error": false })),
+        Some("error") => {
+            let e = &line["error"];
+            let text = e["data"]["message"].as_str().or(e["message"].as_str()).unwrap_or("OpenCode 오류");
+            out.push(json!({ "t": "result", "text": text, "error": true }));
+        }
+        _ => {}
+    }
+    out
+}
+
+/// OpenCode를 실행합니다. 사용자 설정에 더해 이 실행에만 쓰는 설정(OPENCODE_CONFIG_CONTENT)으로 Nabitab MCP를 붙이고,
+/// 브라우저만 모드에서는 명령 실행·파일 편집·웹 가져오기를 막습니다. 자동 모드는 --auto로 나머지 권한을 자동 승인합니다.
+/// 백그라운드 서비스가 아닌 개인 서버(--standalone)로 실행해야 이 설정이 적용됩니다.
+fn run_opencode(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String> {
+    let exe = opencode_exe().ok_or("OpenCode를 찾지 못했습니다. OpenCode를 설치했는지 확인하십시오.")?;
+    let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or("보낼 내용이 없습니다.")?;
+    let session = msg["session"].as_str().filter(|s| valid_session(s));
+    let me = std::env::current_exe().map_err(|e| e.to_string())?;
+    let auto = msg["mode"] == "auto";
+    let mut cfg = json!({ "mcp": { "nabitab": { "type": "local", "command": [me.to_string_lossy(), "mcp", "--space", SPACE], "environment": { "NABITAB_KEEP_SPACE": "1" } } } });
+    if !auto {
+        cfg["permission"] = json!({ "bash": "deny", "edit": "deny", "webfetch": "deny" });
+    }
+    let mut cmd = Command::new(exe);
+    cmd.args(["run", "--standalone", "--format", "json", "--thinking"]);
+    if let Some(m) = msg["model"].as_str().filter(|m| opencode_models().iter().any(|x| x == m)) {
+        cmd.args(["-m", m]);
+    }
+    if let Some(s) = session {
+        cmd.args(["-s", s]);
+    }
+    if auto {
+        cmd.arg("--auto");
+    }
+    std::fs::create_dir_all(chat_dir()).map_err(|e| e.to_string())?;
+    cmd.current_dir(chat_dir()).env("OPENCODE_CONFIG_CONTENT", cfg.to_string()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let text = if session.is_some() { prompt.to_string() } else { format!("{SYSTEM}\n\n{prompt}") };
+    let mut started = false;
+    let mut parse = |v: &Value| opencode_events(v, &mut started);
+    drive(req, cmd, text, "OpenCode", &mut parse, send)
+}
+
 /// 한 번의 질문을 실행합니다. 사건마다 send를 부르고, 끝나면 종료 상태를 돌려줍니다.
 pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String> {
     if msg["agent"] == "codex" {
         return run_codex(req, msg, send);
+    }
+    if msg["agent"] == "opencode" {
+        return run_opencode(req, msg, send);
     }
     let exe = claude_exe().ok_or("Claude Code(claude.exe)를 찾지 못했습니다. Claude Code를 설치했는지 확인하십시오.")?;
     let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or("보낼 내용이 없습니다.")?;
@@ -325,8 +431,9 @@ fn projects_dir() -> Option<PathBuf> {
     std::env::var("USERPROFILE").ok().map(|h| PathBuf::from(h).join(r".claude\projects"))
 }
 
+/// 세션 ID는 영문·숫자·밑줄·하이픈만 받습니다(Claude Code·Codex는 UUID, OpenCode는 ses_로 시작).
 fn valid_session(id: &str) -> bool {
-    !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
+    !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 /// 세션 파일을 찾습니다. 메모리 도구가 만든 관찰용 세션은 건너뜁니다.
