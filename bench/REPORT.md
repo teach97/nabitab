@@ -122,7 +122,20 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 - The X feed target was 10 posts; in this run Nabitab skipped posts without text and collected 9 (10 in the previous run, 0.8 to 0.9 s).
 - Checks that involve the network vary by hundreds of milliseconds between runs.
 
-## Nabitab improvements
+### 7. Memory (2026-12-15, Nabitab 0.18.0)
+
+Extra memory (working set) used to open the same page, the English Wikipedia article on Rust, measured about 5 to 9 seconds after loading. Every tool ran with no browser extensions.
+
+| | Nabitab | Playwright | agent-browser | ego | Aside |
+|---|---|---|---|---|---|
+| Extra memory | **about 160 MB** | 665 MB | 979 MB | 761 to 780 MB | about 1,100 MB |
+| Compared with Nabitab | **1×** | 4.2× | 6.1× | 4.8× | 6.9× |
+| What runs | One tab in the Chrome you already have, plus the host (12 MB) | Headless Chromium and a Node daemon | Headless Chromium and a daemon | A whole ego browser | A whole Aside browser (870 to 970 MB) and its daemon (about 180 MB) |
+
+- Nabitab adds one tab to the Chrome you already run. The other tools start a whole browser, with its own browser, GPU, and network processes. Starting a second plain Chrome with no extensions takes about 700 MB by itself.
+- Nabitab: the tab's renderer was measured as the Chrome process that disappears when the tab closes. The same page in a clean Chrome profile took 139 to 150 MB, plus 12 MB for the host. In the user's Chrome with extensions, the same tab took about 210 MB, because other extensions inject scripts into the page.
+- ego and Aside were started with `--disable-extensions` and an empty temporary profile, twice each. With their usual profiles (13 and up to 12 extensions), they used about 1,740 MB and 2,040 MB. Playwright and agent-browser run without extensions by default and were measured once.
+- In real use each tool also runs the extensions in its profile, so the gap grows with the number of extensions you have.
 
 | | 0.10.1 | 0.11.0 | 0.12.0 | 0.13.0 |
 |---|---|---|---|---|
@@ -147,6 +160,7 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 - **Bot protection**: only Nabitab passed all 5 bot-protected sites. The headless tools (Playwright and agent-browser) were blocked on Reddit, G2, and Zillow, and failed the automation checks.
 - **Tokens**: Nabitab has the smallest default snapshot (on the same Reddit thread, about 1/12 of Aside's and 1/5 of ego's).
 - **Accuracy**: Nabitab, Playwright, and Aside passed all 7 checks.
+- **Memory**: Nabitab adds about 160 MB to open a page. The other tools start a whole browser and use 4 to 7 times as much.
 - **Speed**: Nabitab is fastest at first launch, infinite-scroll scraping, the Reddit read, and the X feed. Aside leads on snapshot and agent-browser on form fill, by small margins.
 
 ## Limitations
