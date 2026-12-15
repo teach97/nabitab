@@ -4,6 +4,7 @@ import type { Lang } from './api';
 const en = {
   agentsLinked: (n: number) => (n === 1 ? '1 agent linked' : `${n} agents linked`),
   hostOff: 'Host not connected',
+  repo: 'GitHub', support: 'Support',
   workingNow: 'Working now',
   spacesUnit: 'spaces',
   idleNow: 'Nothing running',
@@ -65,6 +66,7 @@ type Dict = typeof en;
 const ko: Dict = {
   agentsLinked: (n) => `에이전트 ${n}개 연결됨`,
   hostOff: '호스트 연결 안 됨',
+  repo: 'GitHub', support: '후원하기',
   workingNow: '지금 작업 중',
   spacesUnit: '공간',
   idleNow: '작업 중인 공간 없음',
@@ -124,6 +126,7 @@ const ja: Dict = {
   ...en,
   agentsLinked: (n) => `エージェント ${n} 件接続済み`,
   hostOff: 'ホスト未接続',
+  repo: 'GitHub', support: '支援する',
   workingNow: '作業中',
   spacesUnit: 'スペース',
   idleNow: '作業中のスペースなし',
@@ -167,6 +170,7 @@ const zh: Dict = {
   ...en,
   agentsLinked: (n) => `已连接 ${n} 个代理`,
   hostOff: '主机未连接',
+  repo: 'GitHub', support: '赞助',
   workingNow: '正在工作',
   spacesUnit: '个空间',
   idleNow: '没有正在工作的空间',

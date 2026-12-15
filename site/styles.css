@@ -149,6 +149,14 @@ section { position: relative; padding: 120px 24px; }
 .install .note { color: #8c9bc2; }
 .foot { display: flex; justify-content: space-between; padding: 28px; font-size: 13.5px; color: var(--ink-2); background: var(--paper); }
 .foot a:hover { color: var(--ink); }
+.foot-links { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.foot-links a { display: inline-flex; align-items: center; gap: 6px; }
+.foot-links svg, .icon-link svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.foot-links a.kofi:hover, .icon-link.kofi:hover { color: #e0457b; }
+.icon-link { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: var(--ink-2); transition: color .2s, background .2s; }
+.icon-link:hover { color: var(--ink); background: rgba(13, 21, 48, .06); }
+.icon-link svg { width: 19px; height: 19px; }
+@media (max-width: 640px) { .foot { flex-direction: column; gap: 14px; } }
 
 /* 스크롤하면 나타나기 */
 .reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s cubic-bezier(.2, .7, .2, 1); }

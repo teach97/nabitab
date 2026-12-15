@@ -36,7 +36,7 @@ const I18N = {
     'bench.cmpNote': 'A Claude agent ran 20 real web tasks 3 times with each tool: forms, iframes, dialogs, uploads, bot-protected sites, and signed-in X, Instagram and Gmail.',
     'agents.title': 'Works with the agents you already use',
     'install.title': 'Give your agent your Chrome.', 'install.soon': 'The Chrome Web Store listing is under review.',
-    'foot.license': 'MIT License',
+    'foot.license': 'MIT License', 'foot.support': 'Support on Ko-fi',
   },
   ko: {
     'nav.how': '사용 방법', 'nav.features': '기능', 'nav.bench': '벤치마크', 'nav.privacy': '개인정보처리방침',
@@ -70,7 +70,7 @@ const I18N = {
     'bench.cmpNote': 'Claude 에이전트가 도구마다 실제 웹 작업 20개를 3번씩 수행했습니다. 폼, iframe, 대화상자, 업로드, 봇 차단 사이트, 로그인된 X·인스타그램·Gmail이 포함됩니다.',
     'agents.title': '지금 쓰는 에이전트와 함께 작동합니다',
     'install.title': '에이전트에게 내 크롬을 맡기세요.', 'install.soon': '크롬 웹스토어 등록 심사가 진행 중입니다.',
-    'foot.license': 'MIT 라이선스',
+    'foot.license': 'MIT 라이선스', 'foot.support': 'Ko-fi로 후원하기',
   },
   ja: {
     'nav.how': '使い方', 'nav.features': '機能', 'nav.bench': 'ベンチマーク', 'nav.privacy': 'プライバシー',
@@ -104,7 +104,7 @@ const I18N = {
     'bench.cmpNote': 'Claude エージェントが各ツールで実際の Web タスク 20 件を 3 回ずつ実行しました。フォーム、iframe、ダイアログ、アップロード、ボット対策のあるサイト、ログイン済みの X・Instagram・Gmail を含みます。',
     'agents.title': 'いつものエージェントで動きます',
     'install.title': 'エージェントにあなたの Chrome を。', 'install.soon': 'Chrome ウェブストアの審査中です。',
-    'foot.license': 'MIT ライセンス',
+    'foot.license': 'MIT ライセンス', 'foot.support': 'Ko-fi で支援する',
   },
   zh: {
     'nav.how': '使用方法', 'nav.features': '功能', 'nav.bench': '基准测试', 'nav.privacy': '隐私政策',
@@ -138,7 +138,7 @@ const I18N = {
     'bench.cmpNote': 'Claude 代理用每个工具把 20 个真实网页任务各执行 3 次，包括表单、iframe、对话框、上传、有机器人防护的网站，以及已登录的 X、Instagram 和 Gmail。',
     'agents.title': '支持你正在使用的代理',
     'install.title': '把你的 Chrome 交给代理。', 'install.soon': 'Chrome 应用商店上架审核中。',
-    'foot.license': 'MIT 许可证',
+    'foot.license': 'MIT 许可证', 'foot.support': '在 Ko-fi 上赞助',
   },
 };
 
@@ -149,6 +149,7 @@ const t = (k) => I18N[lang][k] ?? I18N.en[k] ?? k;
 function applyLang() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.innerHTML = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); });
   if (langSel) langSel.value = lang;
   demo?.relabel();
 }

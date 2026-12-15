@@ -6,7 +6,7 @@ import './options.css';
 import { call, type Settings, type State } from './api';
 import { DICTS } from './i18n';
 import { Icon } from './icons';
-import { NAV, type Section } from './nav';
+import { NAV, REPO_URL, SUPPORT_URL, type Section } from './nav';
 import DecryptedText from './reactbits/DecryptedText';
 import GradientASCII from './reactbits/GradientASCII';
 import { SectionBody, saveSettings } from './sections';
@@ -52,6 +52,10 @@ function Options() {
           ))}
           <div className="side-line" />
           <div className={`host ${state.connected ? '' : 'off'}`}><span className="dot" />{state.connected ? `v${state.version}` : t.hostOff}</div>
+          <span className="ext-links">
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" title={t.repo}><Icon name="github" size={13} />{t.repo}</a>
+            <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" title={t.support}><Icon name="heart" size={13} />{t.support}</a>
+          </span>
         </nav>
         <main className="content">
           <SectionBody id={section} t={t} state={state} save={save} />
