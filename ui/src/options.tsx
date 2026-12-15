@@ -51,7 +51,6 @@ function Options() {
             </a>
           ))}
           <div className="side-line" />
-          <div className="nav pro">{t.pro}</div>
           <div className={`host ${state.connected ? '' : 'off'}`}><span className="dot" />{state.connected ? `v${state.version}` : t.hostOff}</div>
         </nav>
         <main className="content">

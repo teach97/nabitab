@@ -15,8 +15,6 @@ body.page { min-height: 100vh; font-size: 14px; }
 .nav:hover { color: var(--text); background: rgba(255, 255, 255, .04); }
 .nav.on { color: var(--text); background: rgba(255, 255, 255, .08); }
 .side-line { height: .5px; background: var(--line); margin: 12px 6px; }
-.nav.pro { color: #cfd3da; cursor: default; }
-.nav.pro:hover { background: none; }
 .host { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 10px 12px 0; }
 .host .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
 .host.off { color: #ffb4b6; }
