@@ -2,6 +2,9 @@
 
 // 웹스토어 등록이 끝나면 여기에 주소를 넣습니다. 비어 있으면 설치 버튼은 아래 설치 영역으로 이동합니다.
 const STORE_URL = '';
+// npm에 nabitab을 게시하면 true로 바꿉니다. 그 전에는 설치 명령 대신 GitHub에서 받는 안내를 보여 줍니다.
+const NPM_READY = false;
+const REPO_INSTALL_URL = 'https://github.com/teach97/nabitab#quick-start';
 
 const I18N = {
   en: {
@@ -35,7 +38,8 @@ const I18N = {
     'bench.c1': 'Full success rate <em>higher is better</em>', 'bench.c2': 'Average time per task <em>shorter is better</em>', 'bench.c3': 'Average cost per task <em>lower is better</em>',
     'bench.cmpNote': 'A Claude agent ran 20 real web tasks 3 times with each tool: forms, iframes, dialogs, uploads, bot-protected sites, and signed-in X, Instagram and Gmail.',
     'agents.title': 'Works with the agents you already use',
-    'install.title': 'Give your agent your Chrome.', 'install.soon': 'The Chrome Web Store listing is under review.',
+    'install.title': 'Give your agent your Chrome.', 'install.soon': 'The Chrome Web Store listing is under review. Until then, install from GitHub.',
+    'cta.gh': 'Install from GitHub', 'cta.ghFree': "Install from GitHub — it's free", 'how.2tSrc': 'Install the helper', 'how.2dSrc': 'Get Nabitab from GitHub and run <code>nabitab install</code> to connect Chrome to your computer. A one-line <code>npx</code> install is coming soon.',
     'foot.license': 'MIT License', 'foot.support': 'Support on Ko-fi',
   },
   ko: {
@@ -69,7 +73,8 @@ const I18N = {
     'bench.c1': '작업 완수율 <em>높을수록 좋음</em>', 'bench.c2': '작업당 평균 시간 <em>짧을수록 좋음</em>', 'bench.c3': '작업당 평균 비용 <em>낮을수록 좋음</em>',
     'bench.cmpNote': 'Claude 에이전트가 도구마다 실제 웹 작업 20개를 3번씩 수행했습니다. 폼, iframe, 대화상자, 업로드, 봇 차단 사이트, 로그인된 X·인스타그램·Gmail이 포함됩니다.',
     'agents.title': '지금 쓰는 에이전트와 함께 작동합니다',
-    'install.title': '에이전트에게 내 크롬을 맡기세요.', 'install.soon': '크롬 웹스토어 등록 심사가 진행 중입니다.',
+    'install.title': '에이전트에게 내 크롬을 맡기세요.', 'install.soon': '크롬 웹스토어 등록 심사가 진행 중입니다. 그 전에는 GitHub에서 설치할 수 있습니다.',
+    'cta.gh': 'GitHub에서 설치', 'cta.ghFree': 'GitHub에서 무료로 설치', 'how.2tSrc': '도우미 설치', 'how.2dSrc': 'GitHub에서 Nabitab을 받아 <code>nabitab install</code>을 실행하면 크롬과 내 컴퓨터가 연결됩니다. 한 줄 설치(<code>npx</code>)도 곧 지원합니다.',
     'foot.license': 'MIT 라이선스', 'foot.support': 'Ko-fi로 후원하기',
   },
   ja: {
@@ -103,7 +108,8 @@ const I18N = {
     'bench.c1': 'タスク完了率 <em>高いほど良い</em>', 'bench.c2': 'タスクあたりの平均時間 <em>短いほど良い</em>', 'bench.c3': 'タスクあたりの平均コスト <em>低いほど良い</em>',
     'bench.cmpNote': 'Claude エージェントが各ツールで実際の Web タスク 20 件を 3 回ずつ実行しました。フォーム、iframe、ダイアログ、アップロード、ボット対策のあるサイト、ログイン済みの X・Instagram・Gmail を含みます。',
     'agents.title': 'いつものエージェントで動きます',
-    'install.title': 'エージェントにあなたの Chrome を。', 'install.soon': 'Chrome ウェブストアの審査中です。',
+    'install.title': 'エージェントにあなたの Chrome を。', 'install.soon': 'Chrome ウェブストアの審査中です。それまでは GitHub からインストールできます。',
+    'cta.gh': 'GitHub からインストール', 'cta.ghFree': 'GitHub から無料でインストール', 'how.2tSrc': 'ヘルパーをインストール', 'how.2dSrc': 'GitHub から Nabitab を入手して <code>nabitab install</code> を実行すると、Chrome とパソコンがつながります。<code>npx</code> による 1 行インストールも近日対応します。',
     'foot.license': 'MIT ライセンス', 'foot.support': 'Ko-fi で支援する',
   },
   zh: {
@@ -137,10 +143,27 @@ const I18N = {
     'bench.c1': '任务完成率 <em>越高越好</em>', 'bench.c2': '每个任务的平均用时 <em>越短越好</em>', 'bench.c3': '每个任务的平均成本 <em>越低越好</em>',
     'bench.cmpNote': 'Claude 代理用每个工具把 20 个真实网页任务各执行 3 次，包括表单、iframe、对话框、上传、有机器人防护的网站，以及已登录的 X、Instagram 和 Gmail。',
     'agents.title': '支持你正在使用的代理',
-    'install.title': '把你的 Chrome 交给代理。', 'install.soon': 'Chrome 应用商店上架审核中。',
+    'install.title': '把你的 Chrome 交给代理。', 'install.soon': 'Chrome 应用商店上架审核中。在此之前可以从 GitHub 安装。',
+    'cta.gh': '从 GitHub 安装', 'cta.ghFree': '从 GitHub 免费安装', 'how.2tSrc': '安装助手程序', 'how.2dSrc': '从 GitHub 获取 Nabitab 并运行 <code>nabitab install</code>，即可把 Chrome 与你的电脑连接起来。一行命令安装（<code>npx</code>）即将推出。',
     'foot.license': 'MIT 许可证', 'foot.support': '在 Ko-fi 上赞助',
   },
 };
+
+// ── 웹스토어·npm 준비 전: 설치 버튼과 명령을 GitHub 안내로 바꿉니다(번역 적용 전에 키를 바꿉니다) ──
+if (!STORE_URL) {
+  document.querySelectorAll('.store-link').forEach((a) => {
+    a.href = REPO_INSTALL_URL; a.target = '_blank'; a.rel = 'noopener';
+    a.querySelectorAll('[data-i18n]').forEach((el) => { el.dataset.i18n = { 'cta.add': 'cta.gh', 'cta.addFree': 'cta.ghFree' }[el.dataset.i18n] || el.dataset.i18n; });
+    if (a.dataset.i18n === 'cta.add') a.dataset.i18n = 'cta.gh';
+  });
+}
+if (!NPM_READY) {
+  document.querySelectorAll('[data-copy="npx nabitab install"]').forEach((b) => {
+    b.dataset.copy = 'git clone https://github.com/teach97/nabitab';
+    b.querySelector('code').textContent = b.dataset.copy;
+  });
+  document.querySelectorAll('[data-i18n="how.2t"], [data-i18n="how.2d"]').forEach((el) => { el.dataset.i18n += 'Src'; });
+}
 
 // ── 언어 ──
 const langSel = document.querySelector('.lang');

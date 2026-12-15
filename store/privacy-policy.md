@@ -30,7 +30,7 @@ Nothing is sent to the developer of Nabitab or to any other server by Nabitab it
 
 ## Contact
 
-Questions about this policy: use the contact link on the Nabitab page in the Chrome Web Store.
+Questions about this policy: open an issue at https://github.com/teach97/nabitab/issues.
 
 ---
 
@@ -66,4 +66,4 @@ Nabitab 자체는 개발자나 다른 서버로 아무것도 보내지 않습니
 
 ## 문의
 
-이 방침에 대한 문의는 크롬 웹스토어의 Nabitab 페이지에 있는 문의 링크를 이용해 주십시오.
+이 방침에 대한 문의는 https://github.com/teach97/nabitab/issues 에 이슈로 남겨 주십시오.
