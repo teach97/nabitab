@@ -180,67 +180,113 @@ function countUp(b) {
   requestAnimationFrame(step);
 }
 
-// ── 나비: 아이콘을 글자 입자로 다시 그려 날갯짓하고, 마우스를 피합니다 ──
+// ── 나비: 아이콘을 글자 입자로 다시 그립니다. 몇 번 날갯짓한 뒤 활공하고, 커서 쪽으로 살짝 기울며, 커서에 닿은 입자는 흩어졌다 돌아옵니다. 누르면 터졌다가 다시 모입니다 ──
 (function butterfly() {
   const cv = document.getElementById('butterfly');
   if (!cv) return;
   const g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const RAMP = ' .:-=+*#%@';
-  let pts = [], W = 0, H = 0, dpr = 1, mouse = { x: -1e4, y: -1e4 }, scale = 1;
+  const RAMP = ' .:-=+*#%@', BODY_X = 0.445, BODY_Y = 0.52;
+  const pts = [], dust = [];
+  let W = 0, H = 0, dpr = 1, scale = 1, mouse = null, lean = 0, t0 = 0, running = false, lastBeat = -1;
   const img = new Image();
   img.src = '/img/icon-512.png';
-  img.onload = () => { sample(); resize(); requestAnimationFrame(frame); };
+  img.onload = () => { sample(); resize(); t0 = performance.now(); start(); };
 
   function sample() {
-    const cols = 96, rows = 96, c = document.createElement('canvas');
-    c.width = cols; c.height = rows;
-    const s = c.getContext('2d'); s.drawImage(img, 40, 40, 432, 432, 0, 0, cols, rows);
-    const px = s.getImageData(0, 0, cols, rows).data;
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const i = (y * cols + x) * 4, v = (px[i] + px[i + 1] + px[i + 2]) / 765;
+    const n = 96, c = document.createElement('canvas');
+    c.width = n; c.height = n;
+    const s = c.getContext('2d'); s.drawImage(img, 40, 40, 432, 432, 0, 0, n, n);
+    const px = s.getImageData(0, 0, n, n).data;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const i = (y * n + x) * 4, v = (px[i] + px[i + 1] + px[i + 2]) / 765;
       if (v < 0.14) continue;
-      // 원래 위치(나비 중심 기준, -1~1), 현재 위치, 속도, 밝기
-      const ox = (x / cols - 0.47) * 2, oy = (y / rows - 0.52) * 2;
-      pts.push({ ox, oy, x: 0, y: 0, vx: 0, vy: 0, v, ch: RAMP[Math.min(RAMP.length - 1, Math.floor(v * RAMP.length))], ph: Math.random() * 6.28 });
+      pts.push({ ox: (x / n - BODY_X) * 2, oy: (y / n - BODY_Y) * 2, x: 0, y: 0, vx: 0, vy: 0, v,
+        ch: RAMP[Math.min(RAMP.length - 1, Math.floor(v * RAMP.length))], ph: Math.random() * 6.28 });
     }
   }
   function resize() {
     dpr = Math.min(2, devicePixelRatio || 1);
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr;
-    scale = Math.min(W, H * 1.2) * 0.46;
-    for (const p of pts) { p.x = W / 2 + p.ox * scale; p.y = H * 0.54 + p.oy * scale; }
+    scale = Math.min(W * 0.5, H * 0.8) * 0.62;
+    // 처음에는 입자가 화면에 흩어져 있다가 나비 모양으로 모입니다.
+    if (!t0) for (const p of pts) { p.x = Math.random() * W; p.y = Math.random() * H; }
   }
   addEventListener('resize', resize);
   cv.addEventListener('pointermove', (e) => { const r = cv.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
-  cv.addEventListener('pointerleave', () => { mouse = { x: -1e4, y: -1e4 }; });
+  cv.addEventListener('pointerleave', () => { mouse = null; });
+  cv.addEventListener('click', (e) => {
+    const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    for (const p of pts) { const dx = p.x - mx, dy = p.y - my, d = Math.hypot(dx, dy) || 1, f = 18 + Math.random() * 22; p.vx += dx / d * f; p.vy += dy / d * f; }
+  });
+  // 화면 밖에서는 멈춥니다.
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) start(); else running = false; }).observe(cv);
+  function start() { if (running || !pts.length) return; running = true; requestAnimationFrame(frame); }
+
+  // 날갯짓 각도: 세 번 퍼덕인 뒤(접는 쪽이 조금 느림) 1.4초 동안 날개를 편 채 활공합니다.
+  function wingAngle(tt) {
+    const BEAT = 0.42, BEATS = 3, GLIDE = 1.4, cycle = BEAT * BEATS + GLIDE, u = tt % cycle;
+    if (u >= BEAT * BEATS) return { a: 0.12 + 0.06 * Math.sin((u - BEAT * BEATS) * 4), beat: -1 };
+    const k = (u % BEAT) / BEAT, beat = Math.floor(tt / cycle) * BEATS + Math.floor(u / BEAT);
+    const e = k < 0.55 ? 0.5 - 0.5 * Math.cos(Math.PI * k / 0.55) : 0.5 + 0.5 * Math.cos(Math.PI * (k - 0.55) / 0.45);
+    return { a: 0.12 + 1.05 * e, beat };
+  }
 
   function frame(now) {
-    const tt = now / 1000;
-    // 날갯짓: 몸통(세로축)에서 멀수록 가로로 접혔다 펴지고, 몸 전체가 살짝 떠오릅니다.
-    const beat = still ? 1 : 0.62 + 0.38 * Math.pow((Math.cos(tt * 2.6) + 1) / 2, 1.6);
-    const bob = still ? 0 : Math.sin(tt * 2.6 + 0.8) * scale * 0.025;
+    if (!running) return;
+    const tt = (now - t0) / 1000, intro = Math.min(1, tt / 1.6);
+    const { a, beat } = still ? { a: 0.12, beat: -1 } : wingAngle(tt);
+    const fold = Math.cos(a), lift = Math.sin(a);
+    // 몸 전체: 천천히 8자로 떠다니고, 날개를 내려칠 때 살짝 떠오르며, 커서 쪽으로 기웁니다.
+    const want = mouse ? (mouse.x - W / 2) / W : 0;
+    lean += (want - lean) * 0.04;
+    const cx = W / 2 + (still ? 0 : Math.sin(tt * 0.55) * scale * 0.07) + lean * scale * 0.35;
+    const cy = H * 0.5 + (still ? 0 : Math.sin(tt * 1.1) * scale * 0.04) - lift * scale * 0.05;
+    const rot = (still ? 0 : Math.sin(tt * 0.55) * 0.05) + lean * 0.25, cr = Math.cos(rot), sr = Math.sin(rot);
+    // 날개를 내려칠 때마다 날개 끝에서 빛가루가 떨어집니다.
+    if (beat !== lastBeat && beat >= 0) {
+      lastBeat = beat;
+      for (let i = 0; i < 14 && dust.length < 260; i++) {
+        const p = pts[(Math.random() * pts.length) | 0];
+        if (Math.abs(p.ox) < 0.3) continue;
+        dust.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 0.6, vy: 0.3 + Math.random() * 0.6, life: 1 });
+      }
+    }
+
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     const fs = Math.max(7, scale / 40);
     g.font = `700 ${fs}px ui-monospace, Consolas, monospace`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
+    const k = 0.035 + 0.045 * intro, R = scale * 0.3;
     for (const p of pts) {
-      const wing = Math.abs(p.ox) > 0.04 ? beat : 1;
-      const tx = W / 2 + p.ox * scale * wing, ty = H * 0.54 + p.oy * scale + bob * (1 - Math.abs(p.ox));
-      // 마우스 근처의 입자는 밀려났다가 용수철처럼 돌아옵니다.
-      const dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy, R = scale * 0.32;
-      if (d2 < R * R) { const d = Math.sqrt(d2) || 1, f = (1 - d / R) * 6; p.vx += dx / d * f; p.vy += dy / d * f; }
-      p.vx += (tx - p.x) * 0.08; p.vy += (ty - p.y) * 0.08;
-      p.vx *= 0.78; p.vy *= 0.78;
+      // 날개는 몸통(세로축)을 중심으로 접히고, 접힐수록 날개 끝이 위로 들립니다.
+      const wing = Math.abs(p.ox) > 0.035;
+      const lx = wing ? p.ox * fold : p.ox, ly = p.oy - (wing ? Math.abs(p.ox) * lift * 0.42 : 0);
+      const tx = cx + (lx * cr - ly * sr) * scale, ty = cy + (lx * sr + ly * cr) * scale;
+      if (mouse) {
+        const dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy;
+        if (d2 < R * R) { const d = Math.sqrt(d2) || 1, f = (1 - d / R) * 4.5; p.vx += dx / d * f; p.vy += dy / d * f; }
+      }
+      p.vx = (p.vx + (tx - p.x) * k) * 0.8; p.vy = (p.vy + (ty - p.y) * k) * 0.8;
       p.x += p.vx; p.y += p.vy;
-      const tw = still ? 1 : 0.75 + 0.25 * Math.sin(tt * 3 + p.ph);
-      const a = Math.min(1, p.v * 1.25) * tw, hot = Math.min(1, Math.hypot(p.vx, p.vy) / 8);
-      g.fillStyle = `rgba(${Math.round(170 + 85 * p.v)},${Math.round(215 + 40 * p.v)},255,${a})`;
-      if (hot > 0.05) g.fillStyle = `rgba(255,255,255,${Math.min(1, a + hot)})`;
+      // 접힌 날개는 빛을 덜 받아 어두워지고, 입자는 저마다 조금씩 반짝입니다.
+      const shade = wing ? 0.62 + 0.38 * fold : 1;
+      const tw = still ? 1 : 0.8 + 0.2 * Math.sin(tt * 3 + p.ph);
+      const hot = Math.min(1, Math.hypot(p.vx, p.vy) / 7);
+      const al = Math.min(1, p.v * 1.3 * shade * tw + hot * 0.6) * (0.3 + 0.7 * intro);
+      g.fillStyle = hot > 0.08 ? `rgba(255,255,255,${al})` : `rgba(${(170 + 85 * p.v) | 0},${(212 + 43 * p.v) | 0},255,${al})`;
       g.fillText(p.ch, p.x, p.y);
     }
-    if (!still) requestAnimationFrame(frame);
+    for (let i = dust.length - 1; i >= 0; i--) {
+      const d = dust[i];
+      d.x += d.vx; d.y += d.vy; d.vy += 0.02; d.life -= 0.012;
+      if (d.life <= 0) { dust.splice(i, 1); continue; }
+      g.fillStyle = `rgba(200,230,255,${d.life * 0.9})`;
+      g.fillText('·', d.x, d.y);
+    }
+    if (still && intro >= 1) { running = false; return; }
+    requestAnimationFrame(frame);
   }
 })();
 
