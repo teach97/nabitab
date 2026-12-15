@@ -53,7 +53,17 @@ With their usual profiles and extensions, ego and Aside used about 1,740 MB and 
 
 ### 1. Install
 
-You need Windows 10 or 11, Google Chrome, and Rust (to build from source).
+You need Windows 10 or 11 and Google Chrome.
+
+**One line (recommended).** Open a regular PowerShell window and paste:
+```powershell
+irm https://nabitab.set-up.cloud/install.ps1 | iex
+```
+It downloads the helper from the [latest release](https://github.com/teach97/nabitab/releases/latest), checks its SHA-256, registers it with Chrome, connects every AI agent it finds, and unpacks the extension to `%USERPROFILE%\.nabitab\extension`. Then, in Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and pick that folder (its path is already on your clipboard). Restart your agent. You can read the script first at [site/install.ps1](site/install.ps1).
+
+Run it in a regular PowerShell window. In apps that virtualize the registry (such as the Claude desktop app), Chrome cannot see the registration.
+
+**Or build from source** (needs Rust):
 
 1. Build.
    ```powershell

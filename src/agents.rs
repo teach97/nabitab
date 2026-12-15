@@ -244,6 +244,18 @@ pub fn list() -> Value {
     )
 }
 
+/// 설치되어 있고 아직 연결되지 않은 에이전트를 모두 연결합니다. 하나가 실패해도 나머지는 계속합니다.
+pub fn connect_all() -> String {
+    let mut lines = Vec::new();
+    for a in agents().iter().filter(|a| installed(a) && !connected(a)) {
+        lines.push(match connect(a.id) {
+            Ok(m) => m,
+            Err(e) => format!("{}: {e}", a.name),
+        });
+    }
+    if lines.is_empty() { "새로 연결할 에이전트가 없습니다.".to_string() } else { lines.join("\n") }
+}
+
 pub fn connect(id: &str) -> Result<String, String> {
     let a = find(id)?;
     if !installed(&a) {

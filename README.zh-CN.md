@@ -53,7 +53,17 @@ Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页�
 
 ### 1. 安装
 
-需要 Windows 10 或 11、Google Chrome,以及 Rust(从源码构建时)。
+需要 Windows 10 或 11 以及 Google Chrome。
+
+**一行命令安装(推荐)。** 打开普通的 PowerShell 窗口并粘贴:
+```powershell
+irm https://nabitab.set-up.cloud/install.ps1 | iex
+```
+它会从[最新版本](https://github.com/teach97/nabitab/releases/latest)下载助手程序并校验 SHA-256,注册到 Chrome,连接找到的所有 AI 代理,然后把扩展解压到 `%USERPROFILE%\.nabitab\extension`。接着在 Chrome 中打开 `chrome://extensions`,开启开发者模式,点击 **加载已解压的扩展程序** 并选择该文件夹(路径已复制到剪贴板)。重启代理即可。可以先在 [site/install.ps1](site/install.ps1) 查看脚本内容。
+
+请在普通的 PowerShell 窗口中运行。在会虚拟化注册表的应用(例如 Claude 桌面应用)中,Chrome 看不到注册信息。
+
+**从源码构建**(需要 Rust):
 
 1. 构建。
    ```powershell

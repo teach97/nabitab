@@ -2,8 +2,6 @@
 
 // 웹스토어 등록이 끝나면 여기에 주소를 넣습니다. 비어 있으면 설치 버튼은 아래 설치 영역으로 이동합니다.
 const STORE_URL = '';
-// npm에 nabitab을 게시하면 true로 바꿉니다. 그 전에는 설치 명령 대신 GitHub에서 받는 안내를 보여 줍니다.
-const NPM_READY = false;
 const REPO_INSTALL_URL = 'https://github.com/teach97/nabitab#quick-start';
 
 const I18N = {
@@ -16,7 +14,7 @@ const I18N = {
     'hero.note': 'Windows 10/11 · Free and open source (MIT)',
     'how.title': 'Three steps, then just ask.',
     'how.1t': 'Add the extension', 'how.1d': 'Install Nabitab from the Chrome Web Store. It works in the Chrome profile you already use.',
-    'how.2t': 'Run one command', 'how.2d': '<code>npx nabitab install</code> connects Chrome to your computer. Or paste the setup prompt from the panel into your agent and let it do the rest.',
+    'how.2t': 'Paste one line', 'how.2d': 'Paste <code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code> into PowerShell. It installs the helper, connects Chrome to your computer, and connects your AI agents.',
     'how.3t': 'Ask your agent', 'how.3d': '"Summarize today\'s unread email in my Gmail." Your agent opens its own window, signed in as you.',
     'demo.title': 'You can always see it. You can always stop it.',
     'demo.sub': 'The agent works in its own window with a glowing edge, so your tabs and focus stay yours. Press Stop and the window is yours until you hand it back.',
@@ -39,7 +37,7 @@ const I18N = {
     'bench.cmpNote': 'A Claude agent ran 20 real web tasks 3 times with each tool: forms, iframes, dialogs, uploads, bot-protected sites, and signed-in X, Instagram and Gmail.',
     'agents.title': 'Works with the agents you already use',
     'install.title': 'Give your agent your Chrome.', 'install.soon': 'The Chrome Web Store listing is under review. Until then, install from GitHub.',
-    'cta.gh': 'Install from GitHub', 'cta.ghFree': "Install from GitHub — it's free", 'how.2tSrc': 'Install the helper', 'how.2dSrc': 'Get Nabitab from GitHub and run <code>nabitab install</code> to connect Chrome to your computer. A one-line <code>npx</code> install is coming soon.',
+    'cta.gh': 'Install from GitHub', 'cta.ghFree': "Install from GitHub — it's free",
     'foot.license': 'MIT License', 'foot.support': 'Support on Ko-fi',
   },
   ko: {
@@ -51,7 +49,7 @@ const I18N = {
     'hero.note': 'Windows 10/11 · 무료 오픈소스(MIT)',
     'how.title': '세 단계면 됩니다. 그다음엔 말만 하세요.',
     'how.1t': '확장 추가', 'how.1d': '크롬 웹스토어에서 Nabitab을 설치합니다. 지금 쓰는 크롬 프로필에서 그대로 작동합니다.',
-    'how.2t': '명령 하나 실행', 'how.2d': '<code>npx nabitab install</code>이 크롬과 내 컴퓨터를 연결합니다. 패널의 설정 프롬프트를 에이전트에 붙여 넣어 맡길 수도 있습니다.',
+    'how.2t': '한 줄 붙여넣기', 'how.2d': 'PowerShell에 <code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code>를 붙여 넣으세요. 도우미를 설치하고 크롬과 내 컴퓨터, AI 에이전트를 연결합니다.',
     'how.3t': '에이전트에게 요청', 'how.3d': '"오늘 온 지메일 안 읽은 메일을 요약해 줘." 에이전트가 내 계정으로 로그인된 자기 창을 엽니다.',
     'demo.title': '언제든 보이고, 언제든 멈출 수 있습니다.',
     'demo.sub': '에이전트는 빛나는 테두리가 있는 자기 창에서 일합니다. 내 탭과 포커스는 그대로입니다. 정지를 누르면 돌려줄 때까지 그 창은 내 것입니다.',
@@ -74,7 +72,7 @@ const I18N = {
     'bench.cmpNote': 'Claude 에이전트가 도구마다 실제 웹 작업 20개를 3번씩 수행했습니다. 폼, iframe, 대화상자, 업로드, 봇 차단 사이트, 로그인된 X·인스타그램·Gmail이 포함됩니다.',
     'agents.title': '지금 쓰는 에이전트와 함께 작동합니다',
     'install.title': '에이전트에게 내 크롬을 맡기세요.', 'install.soon': '크롬 웹스토어 등록 심사가 진행 중입니다. 그 전에는 GitHub에서 설치할 수 있습니다.',
-    'cta.gh': 'GitHub에서 설치', 'cta.ghFree': 'GitHub에서 무료로 설치', 'how.2tSrc': '도우미 설치', 'how.2dSrc': 'GitHub에서 Nabitab을 받아 <code>nabitab install</code>을 실행하면 크롬과 내 컴퓨터가 연결됩니다. 한 줄 설치(<code>npx</code>)도 곧 지원합니다.',
+    'cta.gh': 'GitHub에서 설치', 'cta.ghFree': 'GitHub에서 무료로 설치',
     'foot.license': 'MIT 라이선스', 'foot.support': 'Ko-fi로 후원하기',
   },
   ja: {
@@ -86,7 +84,7 @@ const I18N = {
     'hero.note': 'Windows 10/11 · 無料のオープンソース(MIT)',
     'how.title': '3 ステップで準備完了。あとは頼むだけ。',
     'how.1t': '拡張機能を追加', 'how.1d': 'Chrome ウェブストアから Nabitab をインストールします。いつもの Chrome プロファイルでそのまま動きます。',
-    'how.2t': 'コマンドを 1 つ実行', 'how.2d': '<code>npx nabitab install</code> で Chrome とパソコンをつなぎます。パネルのセットアップ用プロンプトをエージェントに貼り付けて任せることもできます。',
+    'how.2t': '1 行を貼り付ける', 'how.2d': 'PowerShell に <code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code> を貼り付けてください。ヘルパーをインストールし、Chrome とパソコン、AI エージェントをつなぎます。',
     'how.3t': 'エージェントに頼む', 'how.3d': '「今日の Gmail の未読メールを要約して」。エージェントがあなたとしてログインした専用ウィンドウを開きます。',
     'demo.title': 'いつでも見えて、いつでも止められる。',
     'demo.sub': 'エージェントは光る枠のある専用ウィンドウで作業します。あなたのタブとフォーカスはそのままです。Stop を押せば、返すまでそのウィンドウはあなたのものです。',
@@ -109,7 +107,7 @@ const I18N = {
     'bench.cmpNote': 'Claude エージェントが各ツールで実際の Web タスク 20 件を 3 回ずつ実行しました。フォーム、iframe、ダイアログ、アップロード、ボット対策のあるサイト、ログイン済みの X・Instagram・Gmail を含みます。',
     'agents.title': 'いつものエージェントで動きます',
     'install.title': 'エージェントにあなたの Chrome を。', 'install.soon': 'Chrome ウェブストアの審査中です。それまでは GitHub からインストールできます。',
-    'cta.gh': 'GitHub からインストール', 'cta.ghFree': 'GitHub から無料でインストール', 'how.2tSrc': 'ヘルパーをインストール', 'how.2dSrc': 'GitHub から Nabitab を入手して <code>nabitab install</code> を実行すると、Chrome とパソコンがつながります。<code>npx</code> による 1 行インストールも近日対応します。',
+    'cta.gh': 'GitHub からインストール', 'cta.ghFree': 'GitHub から無料でインストール',
     'foot.license': 'MIT ライセンス', 'foot.support': 'Ko-fi で支援する',
   },
   zh: {
@@ -121,7 +119,7 @@ const I18N = {
     'hero.note': 'Windows 10/11 · 免费开源(MIT)',
     'how.title': '三步即可，然后只管开口。',
     'how.1t': '添加扩展', 'how.1d': '从 Chrome 应用商店安装 Nabitab。它就在你现在使用的 Chrome 配置文件中运行。',
-    'how.2t': '运行一条命令', 'how.2d': '<code>npx nabitab install</code> 把 Chrome 与你的电脑连接起来。也可以把面板里的设置提示词粘贴给代理，让它自己完成。',
+    'how.2t': '粘贴一行命令', 'how.2d': '把 <code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code> 粘贴到 PowerShell 中运行。它会安装助手程序，并把 Chrome 与你的电脑和 AI 代理连接起来。',
     'how.3t': '告诉你的代理', 'how.3d': '"总结一下我 Gmail 里今天的未读邮件。"代理会打开以你的身份登录的专属窗口。',
     'demo.title': '随时看得见，随时停得下。',
     'demo.sub': '代理在带有发光边框的专属窗口中工作，你的标签页和焦点不受影响。按下停止后，在你交还之前，这个窗口归你。',
@@ -144,7 +142,7 @@ const I18N = {
     'bench.cmpNote': 'Claude 代理用每个工具把 20 个真实网页任务各执行 3 次，包括表单、iframe、对话框、上传、有机器人防护的网站，以及已登录的 X、Instagram 和 Gmail。',
     'agents.title': '支持你正在使用的代理',
     'install.title': '把你的 Chrome 交给代理。', 'install.soon': 'Chrome 应用商店上架审核中。在此之前可以从 GitHub 安装。',
-    'cta.gh': '从 GitHub 安装', 'cta.ghFree': '从 GitHub 免费安装', 'how.2tSrc': '安装助手程序', 'how.2dSrc': '从 GitHub 获取 Nabitab 并运行 <code>nabitab install</code>，即可把 Chrome 与你的电脑连接起来。一行命令安装（<code>npx</code>）即将推出。',
+    'cta.gh': '从 GitHub 安装', 'cta.ghFree': '从 GitHub 免费安装',
     'foot.license': 'MIT 许可证', 'foot.support': '在 Ko-fi 上赞助',
   },
 };
@@ -156,13 +154,6 @@ if (!STORE_URL) {
     a.querySelectorAll('[data-i18n]').forEach((el) => { el.dataset.i18n = { 'cta.add': 'cta.gh', 'cta.addFree': 'cta.ghFree' }[el.dataset.i18n] || el.dataset.i18n; });
     if (a.dataset.i18n === 'cta.add') a.dataset.i18n = 'cta.gh';
   });
-}
-if (!NPM_READY) {
-  document.querySelectorAll('[data-copy="npx nabitab install"]').forEach((b) => {
-    b.dataset.copy = 'git clone https://github.com/teach97/nabitab';
-    b.querySelector('code').textContent = b.dataset.copy;
-  });
-  document.querySelectorAll('[data-i18n="how.2t"], [data-i18n="how.2d"]').forEach((el) => { el.dataset.i18n += 'Src'; });
 }
 
 // ── 언어 ──

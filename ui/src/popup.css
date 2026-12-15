@@ -23,6 +23,11 @@ body { width: 360px; background: #141416; }
 .now-num { display: flex; align-items: flex-end; gap: 6px; margin-top: 6px; }
 .now-num .unit { font-size: 13px; margin-bottom: 8px; }
 
+.setup { margin-top: 10px; border-radius: 16px; padding: 12px; background: rgba(90, 150, 255, .12); border: .5px solid rgba(130, 180, 255, .35); }
+.setup-title { font-size: 13px; font-weight: 600; color: #fff; }
+.setup-desc { font-size: 11.5px; color: #b9bdc6; margin: 4px 0 8px; line-height: 1.45; }
+.setup-cmd { display: flex; align-items: center; gap: 8px; }
+.setup-cmd code { flex: 1; min-width: 0; font: 11px/1.4 ui-monospace, Consolas, monospace; color: #e8ecf5; background: rgba(0, 0, 0, .35); border-radius: 10px; padding: 7px 9px; word-break: break-all; user-select: all; }
 .ask { margin-top: 10px; border-radius: 16px; padding: 10px 12px; background: rgba(255, 170, 60, .14); border: .5px solid rgba(255, 190, 90, .35); }
 .ask-text { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; font-size: 12px; }
 .ask-text b { color: var(--warn); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

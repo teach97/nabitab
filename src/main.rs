@@ -75,7 +75,7 @@ Nabitab: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   mcp                     stdio MCP 서버로 실행
   install                 네이티브 호스트 등록 (최초 1회)
   agents                  에이전트 목록과 연결 상태 (Claude Code, Claude Desktop, Codex, Cursor, VS Code, Gemini CLI, Antigravity, OpenCode)
-  connect <에이전트>      에이전트에 Nabitab MCP 서버 등록 (설정 파일은 .nabitab.bak으로 백업, 스킬도 설치. Claude Desktop 채팅 제외)
+  connect <에이전트|all>  에이전트에 Nabitab MCP 서버 등록 (설정 파일은 .nabitab.bak으로 백업, 스킬도 설치. Claude Desktop 채팅 제외). all은 설치된 에이전트를 모두 연결
   disconnect <에이전트>   등록 해제
   prompt                  아무 에이전트에게 붙여 넣으면 스스로 연결하게 하는 프롬프트 (목록에 없는 에이전트용)
   skill                   사용 안내 스킬(SKILL.md) 출력
@@ -299,7 +299,7 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
         }
         "connect" | "disconnect" => {
             let id = pos.get(1).ok_or("에이전트 ID가 필요합니다. 목록은 nabitab agents로 봅니다.")?;
-            let msg = if cmd == "connect" { agents::connect(id)? } else { agents::disconnect(id)? };
+            let msg = if cmd == "connect" && id == "all" { agents::connect_all() } else if cmd == "connect" { agents::connect(id)? } else { agents::disconnect(id)? };
             println!("{msg}");
             return Ok(());
         }

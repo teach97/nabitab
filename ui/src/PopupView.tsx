@@ -4,7 +4,7 @@ import { AnimatePresence, MotionConfig, motion, type Variants } from 'motion/rea
 import { call, type Agent, type Settings, type Space, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
-import { NAV, REPO_URL, SUPPORT_URL, type Section } from './nav';
+import { INSTALL_CMD, NAV, REPO_URL, SUPPORT_URL, type Section } from './nav';
 import Counter from './reactbits/Counter';
 import { SectionBody, saveSettings } from './sections';
 import iconUrl from '../../extension/icons/icon-32.png';
@@ -33,6 +33,7 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
   const [state, setState] = useState<State | null>(null);
   const [linked, setLinked] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
   const [section, setSection] = useState<Section | null>(null);
   const [dir, setDir] = useState(1);
   const [saved, setSaved] = useState(false);
@@ -137,6 +138,19 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
             <span className="unit">{t.spacesUnit}</span>
           </div>
         </div>
+
+        {state && !state.connected && (
+          <div className="setup">
+            <div className="setup-title">{t.setupTitle}</div>
+            <div className="setup-desc">{t.setupDesc}</div>
+            <div className="setup-cmd">
+              <code>{INSTALL_CMD}</code>
+              <motion.button className="pill white sm" onClick={() => navigator.clipboard.writeText(INSTALL_CMD).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }, () => {})} {...press}>
+                {copied ? t.copiedPrompt : t.copyCmd}
+              </motion.button>
+            </div>
+          </div>
+        )}
 
         <AnimatePresence initial={false}>
           {asking.map((s) => (
