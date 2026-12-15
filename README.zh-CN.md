@@ -35,6 +35,20 @@ Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页�
 
 任务涵盖表单、iframe、Shadow DOM、对话框、编辑器、上传、公开网站、有机器人防护的网站(Reddit、G2、nowsecure),以及你在 X、Instagram、Gmail 上的账号。测试方法和原始数据(英语)见 [bench/agent/README.md](bench/agent/README.md)。命令级对比见下方的 [更多基准测试](#更多基准测试)。
 
+### 内存
+
+打开同一个页面(维基百科的 Rust 条目)时增加的内存。所有工具都在不启用浏览器扩展的情况下测量。Nabitab 只是在你已经运行的 Chrome 中多开一个标签页,其他工具则要启动一整个浏览器。
+
+| 工具 | 增加的内存 | 相对 Nabitab |
+|---|---|---|
+| **Nabitab** | **约 160 MB** | **1 倍** |
+| Playwright CLI | 665 MB | 4.2 倍 |
+| ego lite | 761~780 MB | 4.8 倍 |
+| agent-browser | 979 MB | 6.1 倍 |
+| Aside | 约 1,100 MB | 6.9 倍 |
+
+使用平时的配置文件和扩展时,ego 约为 1,740 MB,Aside 约为 2,040 MB。测量方法(英语)见 [bench/REPORT.md](bench/REPORT.md) 第 7 节。
+
 ## 快速开始
 
 ### 1. 安装

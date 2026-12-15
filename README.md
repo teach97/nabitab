@@ -35,6 +35,20 @@ A Claude agent completed 20 real web tasks, 3 times each, with one browser tool 
 
 The tasks cover forms, iframes, Shadow DOM, dialogs, editors, uploads, public sites, bot-protected sites (Reddit, G2, nowsecure), and your own accounts on X, Instagram, and Gmail. Method and raw data: [bench/agent/README.md](bench/agent/README.md). A command-level comparison is further down, under [More benchmarks](#more-benchmarks).
 
+### Memory
+
+Extra memory to open the same page (the Wikipedia article on Rust), with no browser extensions. Nabitab adds one tab to the Chrome you already run; the other tools start a whole browser.
+
+| Tool | Extra memory | vs. Nabitab |
+|---|---|---|
+| **Nabitab** | **about 160 MB** | **1×** |
+| Playwright CLI | 665 MB | 4.2× |
+| ego lite | 761 to 780 MB | 4.8× |
+| agent-browser | 979 MB | 6.1× |
+| Aside | about 1,100 MB | 6.9× |
+
+With their usual profiles and extensions, ego and Aside used about 1,740 MB and 2,040 MB. Method: [bench/REPORT.md](bench/REPORT.md), section 7.
+
 ## Quick Start
 
 ### 1. Install

@@ -35,6 +35,20 @@ Claude エージェントが、ブラウザツールを 1 つだけ使って実�
 
 タスクには、フォーム、iframe、Shadow DOM、ダイアログ、エディター、アップロード、公開サイト、ボット対策サイト(Reddit、G2、nowsecure)、X・Instagram・Gmail のあなたのアカウントが含まれます。測定方法と生データ(英語)は [bench/agent/README.md](bench/agent/README.md) にあります。コマンド単位の比較は下の [その他のベンチマーク](#その他のベンチマーク) にあります。
 
+### メモリ
+
+同じページ(Wikipedia の Rust の記事)を 1 つ開くときに増えるメモリです。すべてのツールをブラウザ拡張機能なしで測りました。Nabitab はすでに動いている Chrome にタブを 1 つ足すだけで、他のツールはブラウザを丸ごと起動します。
+
+| ツール | 追加メモリ | Nabitab 比 |
+|---|---|---|
+| **Nabitab** | **約 160 MB** | **1 倍** |
+| Playwright CLI | 665 MB | 4.2 倍 |
+| ego lite | 761〜780 MB | 4.8 倍 |
+| agent-browser | 979 MB | 6.1 倍 |
+| Aside | 約 1,100 MB | 6.9 倍 |
+
+普段のプロファイルと拡張機能のままでは、ego が約 1,740 MB、Aside が約 2,040 MB でした。測定方法(英語)は [bench/REPORT.md](bench/REPORT.md) の 7 節にあります。
+
 ## クイックスタート
 
 ### 1. インストール

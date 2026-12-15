@@ -35,6 +35,20 @@ Claude 에이전트가 브라우저 도구 하나만으로 실제 웹 작업 20�
 
 작업에는 폼, iframe, Shadow DOM, 대화상자, 편집기, 업로드, 공개 사이트, 봇 차단 사이트(Reddit, G2, nowsecure), X·인스타그램·Gmail의 내 계정이 들어 있습니다. 측정 방법과 원본 데이터는 [bench/agent/README.ko.md](bench/agent/README.ko.md)에 있습니다. 명령 단위 비교는 아래 [벤치마크 더 보기](#벤치마크-더-보기)에 있습니다.
 
+### 메모리
+
+같은 페이지(위키백과의 Rust 문서) 하나를 열 때 늘어나는 메모리입니다. 모든 도구를 브라우저 확장 없이 쟀습니다. Nabitab은 이미 켜진 크롬에 탭 하나만 더하고, 다른 도구는 브라우저를 통째로 새로 띄웁니다.
+
+| 도구 | 추가 메모리 | Nabitab 대비 |
+|---|---|---|
+| **Nabitab** | **약 160MB** | **1배** |
+| Playwright CLI | 665MB | 4.2배 |
+| ego lite | 761~780MB | 4.8배 |
+| agent-browser | 979MB | 6.1배 |
+| Aside | 약 1,100MB | 6.9배 |
+
+평소 쓰는 프로필과 확장을 켠 상태로는 ego가 약 1,740MB, Aside가 약 2,040MB였습니다. 측정 방법은 [bench/REPORT.ko.md](bench/REPORT.ko.md) 7절에 있습니다.
+
 ## 빠른 시작
 
 ### 1. 설치
