@@ -449,8 +449,51 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   else if (info.mediaType === 'image' && info.srcUrl) Object.assign(item, { kind: 'image', image: info.srcUrl }, info.linkUrl ? { link: info.linkUrl } : {});
   else if (info.linkUrl) Object.assign(item, { kind: 'link', link: info.linkUrl });
   else Object.assign(item, { kind: 'page', text: tab?.id != null ? await readFrame(tab.id, info.frameId, 'text') : '' });
-  await saveInbox([...(await inboxItems()), item].slice(-INBOX_MAX));
+  // 크롬 웹 스토어, chrome:// 같은 페이지는 크롬이 확장의 읽기를 막습니다. 주소와 제목만 갔다는 것을 에이전트에게 알립니다.
+  const unreadable = item.kind === 'page' && !item.text;
+  if (unreadable) item.note = '이 페이지는 크롬이 확장의 읽기를 막아 본문을 읽지 못했습니다. 주소와 제목만 전달되었습니다.';
+  const box = [...(await inboxItems()), item].slice(-INBOX_MAX);
+  await saveInbox(box);
+  confirmSent(tab, item.kind, unreadable, box.filter((x) => !x.read).length);
 });
+
+// 전달했다는 것을 사용자에게 바로 보여 줍니다. 그 페이지에 잠깐 확인 표시를 띄우고, 띄울 수 없는 페이지면 알림으로 대신합니다.
+const SENT_TEXT = {
+  en: { page: 'Page sent to Nabitab agent', selection: 'Selected text sent to Nabitab agent', link: 'Link sent to Nabitab agent', image: 'Image sent to Nabitab agent', hint: (n) => `${n} waiting · ask your agent to check what you sent`, partial: 'Only the address and title were sent (Chrome blocks reading this page).' },
+  ko: { page: '페이지를 Nabitab 에이전트에게 전달했습니다', selection: '선택한 글을 Nabitab 에이전트에게 전달했습니다', link: '링크를 Nabitab 에이전트에게 전달했습니다', image: '이미지를 Nabitab 에이전트에게 전달했습니다', hint: (n) => `${n}개 대기 중 · 에이전트에게 "보낸 거 봐줘"라고 말하세요`, partial: '이 페이지는 크롬이 읽기를 막아 주소와 제목만 전달했습니다.' },
+  ja: { page: 'ページを Nabitab エージェントに送りました', selection: '選択したテキストを Nabitab エージェントに送りました', link: 'リンクを Nabitab エージェントに送りました', image: '画像を Nabitab エージェントに送りました', hint: (n) => `${n} 件待機中 · エージェントに「送ったものを見て」と伝えてください`, partial: 'このページは Chrome が読み取りを禁止しているため、アドレスとタイトルだけを送りました。' },
+  zh: { page: '已将页面发送给 Nabitab 代理', selection: '已将选中文字发送给 Nabitab 代理', link: '已将链接发送给 Nabitab 代理', image: '已将图片发送给 Nabitab 代理', hint: (n) => `${n} 条待处理 · 告诉代理“看看我发的内容”`, partial: 'Chrome 禁止读取此页面,只发送了地址和标题。' },
+};
+async function confirmSent(tab, kind, unreadable, waiting) {
+  const t = SENT_TEXT[uiLang(await settings())];
+  const title = t[kind], hint = unreadable ? t.partial : t.hint(waiting);
+  const shown = tab?.id != null && !unreadable && (await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: showSentToast, args: [title, hint] }).then(() => true, () => false));
+  if (!shown) notify(`sent:${Date.now()}`, title, hint);
+}
+// 페이지 안에서 실행됩니다. 사이트 스타일과 섞이지 않게 닫힌 Shadow DOM에 그리고, 2.6초 뒤 사라집니다.
+function showSentToast(title, hint) {
+  for (const old of document.querySelectorAll('nabitab-toast')) old.remove();
+  const host = document.createElement('nabitab-toast');
+  const root = host.attachShadow({ mode: 'closed' });
+  root.innerHTML = `<style>
+    .t { position: fixed; top: 18px; left: 50%; z-index: 2147483647; transform: translate(-50%, -8px); opacity: 0;
+      display: flex; align-items: center; gap: 11px; padding: 11px 16px 11px 12px; border-radius: 16px; max-width: min(460px, calc(100vw - 32px));
+      background: rgba(32, 34, 39, .62); backdrop-filter: blur(28px) saturate(1.5); -webkit-backdrop-filter: blur(28px) saturate(1.5);
+      border: .5px solid rgba(255, 255, 255, .16); box-shadow: 0 12px 40px rgba(0, 0, 0, .32);
+      font: 500 13px/1.35 system-ui, 'Segoe UI', 'Malgun Gothic', sans-serif; color: #fff; transition: opacity .22s, transform .22s; pointer-events: none; }
+    .t.on { opacity: 1; transform: translate(-50%, 0); }
+    .ok { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #2f7cf6; display: grid; place-items: center; box-shadow: 0 0 12px rgba(47, 124, 246, .6); }
+    .ok svg { width: 12px; height: 12px; }
+    small { display: block; margin-top: 2px; font-weight: 400; font-size: 11.5px; color: rgba(255, 255, 255, .66); }
+    @media (prefers-reduced-motion: reduce) { .t { transition: none; } }
+  </style><div class="t"><span class="ok"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.3 5 8.6l4.6-5.2"/></svg></span><div><b></b><small></small></div></div>`;
+  root.querySelector('b').textContent = title;
+  root.querySelector('small').textContent = hint;
+  (document.body || document.documentElement).append(host);
+  const el = root.querySelector('.t');
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+  setTimeout(() => { el.classList.remove('on'); setTimeout(() => host.remove(), 260); }, 2600);
+}
 
 // ---- 툴바 아이콘: 페이지 위 패널 ----
 // 아이콘을 누르면 지금 보는 탭 위에 패널(ui/panel.js)을 띄웁니다. 다시 누르면 닫힙니다.
