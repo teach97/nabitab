@@ -75,7 +75,7 @@ section { position: relative; padding: 120px 24px; }
 .demo::before { content: ''; position: absolute; right: -200px; top: 50%; width: 900px; height: 900px; transform: translateY(-50%); background: radial-gradient(closest-side, rgba(31, 102, 255, .45), transparent); pointer-events: none; }
 .demo p { color: #b8c4e2; line-height: 1.7; font-size: 17px; margin-top: 20px; }
 .demo .hint { font-size: 15px; font-weight: 600; color: #7fb2ff; }
-.win { position: relative; border-radius: 18px; background: #fff; color: var(--ink); overflow: hidden; box-shadow: 0 40px 100px rgba(0, 0, 0, .45); }
+.win { --ink: #0d1530; --ink-2: #4a5470; --paper: #eef0f4; --line: rgba(13, 21, 48, .1); position: relative; border-radius: 18px; background: #fff; color: var(--ink); overflow: hidden; box-shadow: 0 40px 100px rgba(0, 0, 0, .45); }
 .win-bar { height: 48px; background: #e6e9f0; display: flex; align-items: flex-end; gap: 4px; padding: 0 12px; }
 .tab { height: 36px; padding: 0 16px; display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-2); border-radius: 10px 10px 0 0; }
 .tab.on { background: #fff; color: var(--ink); font-weight: 600; }
