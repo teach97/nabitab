@@ -29,7 +29,7 @@
     .asking .frame { opacity: 1; animation: none; box-shadow: inset 0 0 0 1px rgba(255,190,90,.5), inset 0 0 24px 2px rgba(255,170,60,.55), inset 0 0 90px 12px rgba(255,140,60,.2); }
     @keyframes breathe { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
     /* 끌어서 옮긴 거리(--dx, --dy)만큼 기본 위치(아래·위 가운데)에서 떨어뜨립니다. */
-    .box { position: fixed; left: 50%; bottom: 14px; transform: translate(calc(-50% + var(--dx, 0px)), var(--dy, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .box { position: fixed; left: 50%; bottom: 56px; transform: translate(calc(-50% + var(--dx, 0px)), var(--dy, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .top .box { bottom: auto; top: 14px; flex-direction: column-reverse; }
     /* 툴바 패널과 같은 반투명 유리: 뒤 페이지가 흐리게 비칩니다. */
     .pill, .ask { display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-radius: 999px;
