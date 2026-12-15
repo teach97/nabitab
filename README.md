@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon/icon-128.png" width="96" height="96" alt="Nabitab">
+<img src="assets/banner.png" width="100%" alt="Nabitab">
 
 # Nabitab
 
