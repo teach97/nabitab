@@ -63,6 +63,15 @@ irm https://nabitab.set-up.cloud/install.ps1 | iex
 
 请在普通的 PowerShell 窗口中运行。在会虚拟化注册表的应用(例如 Claude 桌面应用)中,Chrome 看不到注册信息。
 
+**交给代理安装。** 粘贴给终端里的 Claude Code、Codex、Gemini CLI 等能运行命令的代理:
+```text
+Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.
+1. If you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
+2. Otherwise run this in PowerShell: irm https://nabitab.set-up.cloud/install.ps1 | iex
+3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.
+4. Remind me to restart you so the Nabitab tools appear.
+```
+
 **从源码构建**(需要 Rust):
 
 1. 构建。

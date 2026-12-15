@@ -63,6 +63,15 @@ irm https://nabitab.set-up.cloud/install.ps1 | iex
 
 일반 PowerShell 창에서 실행하십시오. 레지스트리를 가상화하는 앱(Claude 데스크톱 앱 등) 안에서는 크롬이 등록을 보지 못합니다.
 
+**에이전트에게 맡기기.** 터미널의 Claude Code, Codex, Gemini CLI 등 명령을 실행할 수 있는 에이전트에 붙여 넣습니다.
+```text
+Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.
+1. If you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
+2. Otherwise run this in PowerShell: irm https://nabitab.set-up.cloud/install.ps1 | iex
+3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.
+4. Remind me to restart you so the Nabitab tools appear.
+```
+
 **소스에서 직접 빌드하기**(Rust 필요):
 
 1. 빌드합니다.

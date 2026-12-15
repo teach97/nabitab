@@ -63,6 +63,15 @@ It downloads the helper from the [latest release](https://github.com/teach97/nab
 
 Run it in a regular PowerShell window. In apps that virtualize the registry (such as the Claude desktop app), Chrome cannot see the registration.
 
+**Or let your agent install it.** Paste this into Claude Code in a terminal, Codex, Gemini CLI, or any agent that can run commands:
+```text
+Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.
+1. If you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
+2. Otherwise run this in PowerShell: irm https://nabitab.set-up.cloud/install.ps1 | iex
+3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.
+4. Remind me to restart you so the Nabitab tools appear.
+```
+
 **Or build from source** (needs Rust):
 
 1. Build.

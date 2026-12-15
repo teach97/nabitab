@@ -3,6 +3,15 @@
 // 웹스토어 등록이 끝나면 여기에 주소를 넣습니다. 비어 있으면 설치 버튼은 아래 설치 영역으로 이동합니다.
 const STORE_URL = '';
 const REPO_INSTALL_URL = 'https://github.com/teach97/nabitab#quick-start';
+// 설치를 에이전트에게 맡기는 프롬프트입니다(확장 패널·README와 같은 문구).
+const AGENT_INSTALL_PROMPT = [
+  'Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.',
+  '1. If you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.',
+  '2. Otherwise run this in PowerShell: irm https://nabitab.set-up.cloud/install.ps1 | iex',
+  '3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.',
+  '4. Remind me to restart you so the Nabitab tools appear.',
+].join('\n');
+document.querySelectorAll('.agent-prompt').forEach((b) => { b.dataset.copy = AGENT_INSTALL_PROMPT; });
 
 const I18N = {
   en: {
@@ -37,6 +46,7 @@ const I18N = {
     'bench.cmpNote': 'A Claude agent ran 20 real web tasks 3 times with each tool: forms, iframes, dialogs, uploads, bot-protected sites, and signed-in X, Instagram and Gmail.',
     'agents.title': 'Works with the agents you already use',
     'install.title': 'Give your agent your Chrome.', 'install.soon': 'The Chrome Web Store listing is under review. Until then, install from GitHub.',
+    'install.prompt': 'Or let your agent install it: copy a prompt', 'install.promptNote': 'Paste it into Claude Code in a terminal, Codex, Gemini CLI, or any agent that can run commands.',
     'cta.gh': 'Install from GitHub', 'cta.ghFree': "Install from GitHub — it's free",
     'foot.license': 'MIT License', 'foot.support': 'Support on Ko-fi',
   },
@@ -72,6 +82,7 @@ const I18N = {
     'bench.cmpNote': 'Claude 에이전트가 도구마다 실제 웹 작업 20개를 3번씩 수행했습니다. 폼, iframe, 대화상자, 업로드, 봇 차단 사이트, 로그인된 X·인스타그램·Gmail이 포함됩니다.',
     'agents.title': '지금 쓰는 에이전트와 함께 작동합니다',
     'install.title': '에이전트에게 내 크롬을 맡기세요.', 'install.soon': '크롬 웹스토어 등록 심사가 진행 중입니다. 그 전에는 GitHub에서 설치할 수 있습니다.',
+    'install.prompt': '또는 에이전트에게 맡기기: 프롬프트 복사', 'install.promptNote': '터미널의 Claude Code, Codex, Gemini CLI 등 명령을 실행할 수 있는 에이전트에 붙여 넣으세요.',
     'cta.gh': 'GitHub에서 설치', 'cta.ghFree': 'GitHub에서 무료로 설치',
     'foot.license': 'MIT 라이선스', 'foot.support': 'Ko-fi로 후원하기',
   },
@@ -107,6 +118,7 @@ const I18N = {
     'bench.cmpNote': 'Claude エージェントが各ツールで実際の Web タスク 20 件を 3 回ずつ実行しました。フォーム、iframe、ダイアログ、アップロード、ボット対策のあるサイト、ログイン済みの X・Instagram・Gmail を含みます。',
     'agents.title': 'いつものエージェントで動きます',
     'install.title': 'エージェントにあなたの Chrome を。', 'install.soon': 'Chrome ウェブストアの審査中です。それまでは GitHub からインストールできます。',
+    'install.prompt': 'またはエージェントに任せる: プロンプトをコピー', 'install.promptNote': 'ターミナルの Claude Code、Codex、Gemini CLI など、コマンドを実行できるエージェントに貼り付けてください。',
     'cta.gh': 'GitHub からインストール', 'cta.ghFree': 'GitHub から無料でインストール',
     'foot.license': 'MIT ライセンス', 'foot.support': 'Ko-fi で支援する',
   },
@@ -142,6 +154,7 @@ const I18N = {
     'bench.cmpNote': 'Claude 代理用每个工具把 20 个真实网页任务各执行 3 次，包括表单、iframe、对话框、上传、有机器人防护的网站，以及已登录的 X、Instagram 和 Gmail。',
     'agents.title': '支持你正在使用的代理',
     'install.title': '把你的 Chrome 交给代理。', 'install.soon': 'Chrome 应用商店上架审核中。在此之前可以从 GitHub 安装。',
+    'install.prompt': '或者交给代理: 复制提示词', 'install.promptNote': '粘贴给终端里的 Claude Code、Codex、Gemini CLI 等能运行命令的代理。',
     'cta.gh': '从 GitHub 安装', 'cta.ghFree': '从 GitHub 免费安装',
     'foot.license': 'MIT 许可证', 'foot.support': '在 Ko-fi 上赞助',
   },

@@ -4,7 +4,7 @@ import { AnimatePresence, MotionConfig, motion, type Variants } from 'motion/rea
 import { call, type Agent, type Settings, type Space, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
-import { INSTALL_CMD, NAV, REPO_URL, SUPPORT_URL, type Section } from './nav';
+import { AGENT_INSTALL_PROMPT, INSTALL_CMD, NAV, REPO_URL, SUPPORT_URL, type Section } from './nav';
 import Counter from './reactbits/Counter';
 import { SectionBody, saveSettings } from './sections';
 import iconUrl from '../../extension/icons/icon-32.png';
@@ -33,7 +33,8 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
   const [state, setState] = useState<State | null>(null);
   const [linked, setLinked] = useState<number | null>(null);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'' | 'cmd' | 'prompt'>('');
+  const copy = (what: 'cmd' | 'prompt', text: string) => navigator.clipboard.writeText(text).then(() => { setCopied(what); setTimeout(() => setCopied(''), 1600); }, () => {});
   const [section, setSection] = useState<Section | null>(null);
   const [dir, setDir] = useState(1);
   const [saved, setSaved] = useState(false);
@@ -145,10 +146,11 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
             <div className="setup-desc">{t.setupDesc}</div>
             <div className="setup-cmd">
               <code>{INSTALL_CMD}</code>
-              <motion.button className="pill white sm" onClick={() => navigator.clipboard.writeText(INSTALL_CMD).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1600); }, () => {})} {...press}>
-                {copied ? t.copiedPrompt : t.copyCmd}
+              <motion.button className="pill white sm" onClick={() => copy('cmd', INSTALL_CMD)} {...press}>
+                {copied === 'cmd' ? t.copiedPrompt : t.copyCmd}
               </motion.button>
             </div>
+            <button className="setup-alt" onClick={() => copy('prompt', AGENT_INSTALL_PROMPT)}>{copied === 'prompt' ? t.copiedPrompt : t.copyAgentPrompt}</button>
           </div>
         )}
 
