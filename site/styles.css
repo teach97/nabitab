@@ -207,6 +207,11 @@ section { position: relative; padding: 120px 24px; }
   .logos img { filter: brightness(0) invert(1); opacity: .9; }
   .icon-link:hover { background: rgba(255, 255, 255, .08); }
   .doc p, .doc li { color: #c9cdd6; }
+  .win { --ink: #e8eaee; --ink-2: #9aa0ab; background: #1b1c1f; }
+  .win-bar { background: #26282c; }
+  .tab.on { background: #1b1c1f; }
+  .input { border-color: rgba(255, 255, 255, .14); background: #1f2124; }
+  .send { background: #1d4ed8; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }

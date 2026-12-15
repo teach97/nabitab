@@ -177,6 +177,8 @@ function applyLang() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.innerHTML = t(el.dataset.i18n); });
   document.querySelectorAll('[data-blur]').forEach(blurText);
+  // 언어마다 따로 찍은 화면 이미지(패널 스크린샷)로 바꿉니다.
+  document.querySelectorAll('[data-lang-src]').forEach((img) => { img.src = img.dataset.langSrc.replace('{lang}', lang); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); });
   if (langSel) langSel.value = lang;
   demo?.relabel();
