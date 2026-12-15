@@ -55,6 +55,8 @@ Claude エージェントが、ブラウザツールを 1 つだけ使って実�
 
 Windows 10 または 11 と Google Chrome が必要です。
 
+**拡張機能:** [Chrome ウェブストアの Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。現在審査中のため、承認後にリンクが開けるようになります。それまでは下の 1 行インストールが拡張機能を展開します。
+
 **1 行でインストール(推奨)。** 通常の PowerShell ウィンドウを開いて貼り付けます。
 ```powershell
 irm https://nabitab.set-up.cloud/install.ps1 | iex

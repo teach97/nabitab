@@ -55,6 +55,8 @@ Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页�
 
 需要 Windows 10 或 11 以及 Google Chrome。
 
+**扩展:** [Chrome 应用商店中的 Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。目前正在审核,通过后链接才能打开。在此之前,下面的一行命令安装会替你解压扩展。
+
 **一行命令安装(推荐)。** 打开普通的 PowerShell 窗口并粘贴:
 ```powershell
 irm https://nabitab.set-up.cloud/install.ps1 | iex

@@ -55,6 +55,8 @@ With their usual profiles and extensions, ego and Aside used about 1,740 MB and 
 
 You need Windows 10 or 11 and Google Chrome.
 
+**Extension:** [Nabitab on the Chrome Web Store](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif). The listing is under review, so the link opens once it is approved. Until then, the one-line installer below unpacks the extension for you.
+
 **One line (recommended).** Open a regular PowerShell window and paste:
 ```powershell
 irm https://nabitab.set-up.cloud/install.ps1 | iex

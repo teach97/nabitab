@@ -55,6 +55,8 @@ Claude 에이전트가 브라우저 도구 하나만으로 실제 웹 작업 20�
 
 Windows 10 또는 11과 Google Chrome이 필요합니다.
 
+**확장:** [크롬 웹스토어의 Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif). 지금 심사 중이라 승인된 뒤에 링크가 열립니다. 그 전에는 아래 한 줄 설치가 확장을 대신 풀어 둡니다.
+
 **한 줄 설치(권장).** 일반 PowerShell 창을 열고 붙여 넣습니다.
 ```powershell
 irm https://nabitab.set-up.cloud/install.ps1 | iex
