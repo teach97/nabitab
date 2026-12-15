@@ -125,6 +125,13 @@ section { position: relative; padding: 120px 24px; }
 .track i { display: block; height: 100%; width: 0; border-radius: inherit; background: #b9c2d6; transition: width 1.2s cubic-bezier(.2, .7, .2, 1); }
 .bar.me .name, .bar.me .val { color: var(--ink); font-weight: 700; }
 .bar.me .track i { background: linear-gradient(90deg, var(--blue), var(--blue-2)); box-shadow: 0 0 16px rgba(31, 102, 255, .5); }
+.compare { max-width: 1100px; margin: 72px auto 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; text-align: left; }
+.compare .fine { grid-column: 1 / -1; text-align: center; margin-top: 4px; }
+.bars.mini { margin: 0; max-width: none; padding: 28px 26px; }
+.bars.mini h3 { font-size: 17px; margin-bottom: 18px; }
+.bars h3 em { display: block; font-style: normal; font-weight: 500; font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.bars.mini .bar { grid-template-columns: 96px 1fr 62px; gap: 10px; font-size: 13.5px; margin: 11px 0; }
+@media (max-width: 900px) { .compare { grid-template-columns: 1fr; } }
 .fine { font-size: 13px; color: var(--ink-2); margin-top: 22px; line-height: 1.6; }
 
 /* 에이전트 로고 */

@@ -104,7 +104,34 @@
     <div class="stat reveal"><b data-count="9.8" data-suffix="s" data-dec="1">0s</b><span data-i18n="bench.s2">Average time per task</span></div>
     <div class="stat reveal"><b data-count="0.0018" data-prefix="$" data-dec="4">$0</b><span data-i18n="bench.s3">Average cost per task</span></div>
   </div>
-  <div class="bars reveal">
+  <div class="compare reveal">
+    <div class="bars mini" data-max="100">
+      <h3 data-i18n="bench.c1"></h3>
+      <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="100"></i></span><span class="val">100%</span></div>
+      <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="95"></i></span><span class="val">95.0%</span></div>
+      <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="93.3"></i></span><span class="val">93.3%</span></div>
+      <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="75"></i></span><span class="val">75.0%</span></div>
+      <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="75"></i></span><span class="val">75.0%</span></div>
+    </div>
+    <div class="bars mini" data-max="21">
+      <h3 data-i18n="bench.c2"></h3>
+      <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="9.8"></i></span><span class="val">9.8 s</span></div>
+      <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="13.3"></i></span><span class="val">13.3 s</span></div>
+      <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="17.2"></i></span><span class="val">17.2 s</span></div>
+      <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="20.7"></i></span><span class="val">20.7 s</span></div>
+      <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="20.9"></i></span><span class="val">20.9 s</span></div>
+    </div>
+    <div class="bars mini" data-max="0.0037">
+      <h3 data-i18n="bench.c3"></h3>
+      <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="0.0018"></i></span><span class="val">$0.0018</span></div>
+      <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="0.002"></i></span><span class="val">$0.0020</span></div>
+      <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="0.002"></i></span><span class="val">$0.0020</span></div>
+      <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="0.0035"></i></span><span class="val">$0.0035</span></div>
+      <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="0.0037"></i></span><span class="val">$0.0037</span></div>
+    </div>
+    <p class="fine" data-i18n="bench.cmpNote"></p>
+  </div>
+  <div class="bars reveal" data-max="1100">
     <h3 data-i18n="bench.mem">Extra memory to open one page</h3>
     <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="160"></i></span><span class="val">160 MB</span></div>
     <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="665"></i></span><span class="val">665 MB</span></div>

@@ -32,6 +32,8 @@ const I18N = {
     'bench.s1': 'Tasks fully completed', 'bench.s2': 'Average time per task', 'bench.s3': 'Average cost per task',
     'bench.mem': 'Extra memory to open one page',
     'bench.memNote': 'Nabitab adds one tab to the Chrome you already run. The others start a whole browser. Measured on Windows 11 with extensions off.',
+    'bench.c1': 'Full success rate <em>higher is better</em>', 'bench.c2': 'Average time per task <em>shorter is better</em>', 'bench.c3': 'Average cost per task <em>lower is better</em>',
+    'bench.cmpNote': 'A Claude agent ran 20 real web tasks 3 times with each tool: forms, iframes, dialogs, uploads, bot-protected sites, and signed-in X, Instagram and Gmail.',
     'agents.title': 'Works with the agents you already use',
     'install.title': 'Give your agent your Chrome.', 'install.soon': 'The Chrome Web Store listing is under review.',
     'foot.license': 'MIT License',
@@ -64,6 +66,8 @@ const I18N = {
     'bench.s1': '작업 완수율', 'bench.s2': '작업당 평균 시간', 'bench.s3': '작업당 평균 비용',
     'bench.mem': '페이지 하나를 열 때 늘어나는 메모리',
     'bench.memNote': 'Nabitab은 이미 켜진 크롬에 탭 하나만 더합니다. 다른 도구는 브라우저를 통째로 띄웁니다. Windows 11에서 확장을 끄고 측정했습니다.',
+    'bench.c1': '작업 완수율 <em>높을수록 좋음</em>', 'bench.c2': '작업당 평균 시간 <em>짧을수록 좋음</em>', 'bench.c3': '작업당 평균 비용 <em>낮을수록 좋음</em>',
+    'bench.cmpNote': 'Claude 에이전트가 도구마다 실제 웹 작업 20개를 3번씩 수행했습니다. 폼, iframe, 대화상자, 업로드, 봇 차단 사이트, 로그인된 X·인스타그램·Gmail이 포함됩니다.',
     'agents.title': '지금 쓰는 에이전트와 함께 작동합니다',
     'install.title': '에이전트에게 내 크롬을 맡기세요.', 'install.soon': '크롬 웹스토어 등록 심사가 진행 중입니다.',
     'foot.license': 'MIT 라이선스',
@@ -96,6 +100,8 @@ const I18N = {
     'bench.s1': 'タスク完了率', 'bench.s2': 'タスクあたりの平均時間', 'bench.s3': 'タスクあたりの平均コスト',
     'bench.mem': 'ページを 1 つ開くときに増えるメモリ',
     'bench.memNote': 'Nabitab は起動中の Chrome にタブを 1 つ足すだけです。ほかのツールはブラウザを丸ごと起動します。Windows 11 で拡張機能をオフにして測定しました。',
+    'bench.c1': 'タスク完了率 <em>高いほど良い</em>', 'bench.c2': 'タスクあたりの平均時間 <em>短いほど良い</em>', 'bench.c3': 'タスクあたりの平均コスト <em>低いほど良い</em>',
+    'bench.cmpNote': 'Claude エージェントが各ツールで実際の Web タスク 20 件を 3 回ずつ実行しました。フォーム、iframe、ダイアログ、アップロード、ボット対策のあるサイト、ログイン済みの X・Instagram・Gmail を含みます。',
     'agents.title': 'いつものエージェントで動きます',
     'install.title': 'エージェントにあなたの Chrome を。', 'install.soon': 'Chrome ウェブストアの審査中です。',
     'foot.license': 'MIT ライセンス',
@@ -128,6 +134,8 @@ const I18N = {
     'bench.s1': '任务完成率', 'bench.s2': '每个任务的平均用时', 'bench.s3': '每个任务的平均成本',
     'bench.mem': '打开一个页面增加的内存',
     'bench.memNote': 'Nabitab 只是在正在运行的 Chrome 里多开一个标签页，其他工具则要启动整个浏览器。在 Windows 11 上关闭扩展后测得。',
+    'bench.c1': '任务完成率 <em>越高越好</em>', 'bench.c2': '每个任务的平均用时 <em>越短越好</em>', 'bench.c3': '每个任务的平均成本 <em>越低越好</em>',
+    'bench.cmpNote': 'Claude 代理用每个工具把 20 个真实网页任务各执行 3 次，包括表单、iframe、对话框、上传、有机器人防护的网站，以及已登录的 X、Instagram 和 Gmail。',
     'agents.title': '支持你正在使用的代理',
     'install.title': '把你的 Chrome 交给代理。', 'install.soon': 'Chrome 应用商店上架审核中。',
     'foot.license': 'MIT 许可证',
@@ -166,7 +174,7 @@ const io = new IntersectionObserver((es) => es.forEach((e) => {
   const el = e.target; el.classList.add('in'); io.unobserve(el);
   el.querySelectorAll?.('[data-count]').forEach(countUp);
   if (el.dataset.count) countUp(el);
-  el.querySelectorAll?.('.track i').forEach((i) => { i.style.width = (i.dataset.w / 1100 * 100) + '%'; });
+  el.querySelectorAll?.('.track i').forEach((i) => { i.style.width = (i.dataset.w / (+i.closest('[data-max]')?.dataset.max || 1100) * 100) + '%'; });
 }), { threshold: 0.2 });
 document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
 function countUp(b) {
