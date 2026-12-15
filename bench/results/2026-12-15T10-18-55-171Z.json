@@ -1,0 +1,61 @@
+[
+  {
+    "tool": "nabitab",
+    "startup_ms": 93,
+    "snap_avg_ms": 30,
+    "snap_max_ms": 41,
+    "form": {
+      "ok": true,
+      "ms": 136,
+      "min_ms": 131,
+      "max_ms": 147,
+      "calls": 3
+    },
+    "accuracy": {
+      "iframe": true,
+      "shadow": true,
+      "confirm": true,
+      "prompt": true,
+      "upload": true,
+      "late": true
+    },
+    "collect": {
+      "count": 60,
+      "ms": 1270,
+      "calls": 1
+    },
+    "reddit": {
+      "ms": 2267,
+      "title": "I’m doing my part…",
+      "comments": 94,
+      "out_chars": 22750,
+      "snap_chars": 2166
+    },
+    "lexical": true,
+    "login": {
+      "instagram": true,
+      "x": true,
+      "gmail": true
+    },
+    "xfeed": {
+      "count": 10,
+      "ms": 828
+    },
+    "protect": {
+      "nowsecure": true,
+      "g2": true,
+      "indeed": true,
+      "crunchbase": true,
+      "zillow": true
+    },
+    "detect": {
+      "failed": 0,
+      "passed": 31,
+      "webdriver": false,
+      "headless": false
+    },
+    "focus": {
+      "switches": 0
+    }
+  }
+]
