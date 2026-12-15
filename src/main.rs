@@ -19,9 +19,8 @@ use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 const HOST_NAME: &str = "com.nabitab.host";
-/// 이 호스트에 연결할 수 있는 확장 ID입니다. 첫 번째는 개발용(manifest의 key로 고정)입니다.
-/// 크롬 웹스토어는 업로드한 확장에 새 ID를 주므로, 첫 업로드 뒤 그 ID를 여기에 추가해야 합니다.
-const EXTENSION_IDS: &[&str] = &["jebaojjmbohjmdpcikjiigmlkdbggjdf"];
+/// 이 호스트에 연결할 수 있는 확장 ID입니다. 첫 번째는 개발용(manifest의 key로 고정), 두 번째는 크롬 웹스토어 판입니다.
+const EXTENSION_IDS: &[&str] = &["jebaojjmbohjmdpcikjiigmlkdbggjdf", "hgkfdnhnmlhecnejdcbcmkpgolaklkif"];
 
 const USAGE: &str = "\
 Nabitab: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합니다.
