@@ -63,6 +63,12 @@ irm https://nabitab.set-up.cloud/install.ps1 | iex
 ```
 It downloads the helper from the [latest release](https://github.com/teach97/nabitab/releases/latest), checks its SHA-256, registers it with Chrome, connects every AI agent it finds, and unpacks the extension to `%USERPROFILE%\.nabitab\extension`. Then, in Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and pick that folder (its path is already on your clipboard). Restart your agent. You can read the script first at [site/install.ps1](site/install.ps1).
 
+**macOS (beta).** Open Terminal and paste:
+```sh
+curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
+```
+It does the same steps and unpacks the extension to `~/.nabitab/extension`. The macOS helper is a universal binary (Apple silicon and Intel) built and smoke-tested in GitHub Actions, but it has not been tested on a real Mac yet. It is attached to releases starting with the next one. Script: [site/install.sh](site/install.sh).
+
 Run it in a regular PowerShell window. In apps that virtualize the registry (such as the Claude desktop app), Chrome cannot see the registration.
 
 **Or let your agent install it.** Paste this into Claude Code in a terminal, Codex, Gemini CLI, or any agent that can run commands:

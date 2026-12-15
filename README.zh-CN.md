@@ -63,6 +63,12 @@ irm https://nabitab.set-up.cloud/install.ps1 | iex
 ```
 它会从[最新版本](https://github.com/teach97/nabitab/releases/latest)下载助手程序并校验 SHA-256,注册到 Chrome,连接找到的所有 AI 代理,然后把扩展解压到 `%USERPROFILE%\.nabitab\extension`。接着在 Chrome 中打开 `chrome://extensions`,开启开发者模式,点击 **加载已解压的扩展程序** 并选择该文件夹(路径已复制到剪贴板)。重启代理即可。可以先在 [site/install.ps1](site/install.ps1) 查看脚本内容。
 
+**macOS(测试版)。** 打开终端并粘贴:
+```sh
+curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
+```
+它执行相同的步骤,并把扩展解压到 `~/.nabitab/extension`。macOS 助手是同时支持 Apple 芯片和 Intel 的 universal 二进制文件,已在 GitHub Actions 中构建并做了基本测试,但尚未在真实的 Mac 上测试。从下一个版本开始随发布提供。脚本: [site/install.sh](site/install.sh)。
+
 请在普通的 PowerShell 窗口中运行。在会虚拟化注册表的应用(例如 Claude 桌面应用)中,Chrome 看不到注册信息。
 
 **交给代理安装。** 粘贴给终端里的 Claude Code、Codex、Gemini CLI 等能运行命令的代理:

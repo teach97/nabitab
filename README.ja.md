@@ -63,6 +63,12 @@ irm https://nabitab.set-up.cloud/install.ps1 | iex
 ```
 [最新リリース](https://github.com/teach97/nabitab/releases/latest)からヘルパーを取得して SHA-256 を確認し、Chrome に登録し、見つかった AI エージェントをすべて接続してから、拡張機能を `%USERPROFILE%\.nabitab\extension` に展開します。次に Chrome で `chrome://extensions` を開き、デベロッパー モードをオンにして **パッケージ化されていない拡張機能を読み込む** からそのフォルダを選びます(パスはクリップボードにコピー済みです)。エージェントを再起動すれば完了です。スクリプトの中身は [site/install.ps1](site/install.ps1) で先に確認できます。
 
+**macOS(ベータ)。** ターミナルを開いて貼り付けます。
+```sh
+curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
+```
+同じ手順を行い、拡張機能を `~/.nabitab/extension` に展開します。macOS 版ヘルパーは Apple シリコンと Intel の両方に対応した universal バイナリで、GitHub Actions でビルドと簡単な動作確認をしていますが、実機の Mac ではまだ試していません。次のリリースから添付されます。スクリプト: [site/install.sh](site/install.sh)。
+
 通常の PowerShell ウィンドウで実行してください。レジストリを仮想化するアプリ(Claude デスクトップ アプリなど)の中では、Chrome が登録を認識できません。
 
 **エージェントに任せる場合。** ターミナルの Claude Code、Codex、Gemini CLI など、コマンドを実行できるエージェントに貼り付けます。

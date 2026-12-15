@@ -63,6 +63,12 @@ irm https://nabitab.set-up.cloud/install.ps1 | iex
 ```
 [최신 릴리스](https://github.com/teach97/nabitab/releases/latest)에서 도우미를 받아 SHA-256을 확인하고, 크롬에 등록하고, 설치된 AI 에이전트를 모두 연결한 뒤, 확장을 `%USERPROFILE%\.nabitab\extension`에 풀어 둡니다. 그다음 크롬에서 `chrome://extensions`를 열고 개발자 모드를 켠 뒤 **압축해제된 확장 프로그램을 로드합니다**를 눌러 그 폴더를 고릅니다(경로는 클립보드에 복사돼 있습니다). 에이전트를 다시 시작하면 끝입니다. 스크립트 내용은 [site/install.ps1](site/install.ps1)에서 먼저 볼 수 있습니다.
 
+**macOS(베타).** 터미널을 열고 붙여 넣습니다.
+```sh
+curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
+```
+같은 단계를 거치고 확장을 `~/.nabitab/extension`에 풀어 둡니다. macOS 도우미는 Apple 실리콘과 Intel을 함께 지원하는 universal 바이너리로, GitHub Actions에서 빌드와 기본 동작 시험을 거쳤지만 실제 Mac에서는 아직 시험하지 않았습니다. 다음 릴리스부터 함께 올라갑니다. 스크립트: [site/install.sh](site/install.sh).
+
 일반 PowerShell 창에서 실행하십시오. 레지스트리를 가상화하는 앱(Claude 데스크톱 앱 등) 안에서는 크롬이 등록을 보지 못합니다.
 
 **에이전트에게 맡기기.** 터미널의 Claude Code, Codex, Gemini CLI 등 명령을 실행할 수 있는 에이전트에 붙여 넣습니다.
