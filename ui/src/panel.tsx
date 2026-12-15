@@ -6,6 +6,8 @@ import { createRoot } from 'react-dom/client';
 import baseCss from './base.css?inline';
 import popupCss from './popup.css?inline';
 import counterCss from './reactbits/Counter.css?inline';
+import sectionsCss from './sections.css?inline';
+import spotlightCss from './reactbits/SpotlightCard.css?inline';
 import panelCss from './panel.css?inline';
 import bitcountUrl from '@fontsource/bitcount-single/files/bitcount-single-latin-400-normal.woff2';
 import { PopupView } from './PopupView';
@@ -24,7 +26,7 @@ function open() {
   host.setAttribute('style', 'all: initial !important; position: fixed !important; top: 12px !important; right: 12px !important; z-index: 2147483647 !important; width: 360px !important; display: block !important;');
   const shadow = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
-  style.textContent = [baseCss, popupCss, counterCss, panelCss].join('\n');
+  style.textContent = [baseCss, counterCss, spotlightCss, sectionsCss, popupCss, panelCss].join('\n');
   const mount = document.createElement('div');
   mount.className = 'nb-root';
   shadow.append(style, mount);

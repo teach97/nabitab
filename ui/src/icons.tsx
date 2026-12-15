@@ -12,6 +12,8 @@ const P: Record<string, string> = {
   adjust: 'M4 6h8 M16 6h4 M4 12h2 M10 12h10 M4 18h11 M19 18h1 M14 4v4 M8 10v4 M17 16v4',
   check: 'M5 12l5 5l10 -10',
   arrow: 'M5 12l14 0 M13 18l6 -6 M13 6l6 6',
+  back: 'M5 12l14 0 M5 12l6 6 M5 12l6 -6',
+  external: 'M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6 M11 13l9 -9 M15 4h5v5',
 };
 
 export function Icon({ name, size = 16 }: { name: keyof typeof P; size?: number }) {

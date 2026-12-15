@@ -48,3 +48,29 @@ body { width: 360px; background: #141416; }
 .foot { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 0 12px; font-size: 11px; color: #9fa2a9; }
 .host-dot { width: 7px; height: 7px; border-radius: 50%; background: #3ecf8e; }
 .host-dot.off { background: #e5484d; }
+
+/* 패널 안의 설정 화면: 설정 페이지와 같은 내용을 좁은 폭에 맞춰 줄입니다. */
+.sec-view { font-size: 13px; }
+.sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sec-title { flex: 1; font-size: 15px; font-weight: 600; }
+.sec-saved { font-size: 11px; color: var(--ok); }
+.sec-view h1 { display: none; }
+.sec-view .lead { font-size: 12px; margin: 0 0 10px; }
+.sec-view .group { padding: 10px 0; }
+.sec-view .item { gap: 10px; flex-wrap: wrap; }
+.sec-view .item-text { flex: 1 1 140px; }
+.sec-view .item-title { font-size: 13px; }
+.sec-view .seg button { padding: 5px 9px; }
+.sec-view .add input, .sec-view select { min-width: 0; flex: 1; width: 100%; }
+.sec-view .add { flex-wrap: wrap; }
+.sec-view .cards { grid-template-columns: 1fr 1fr; gap: 8px; }
+.sec-view .agent.spotlight-card { min-height: 0; padding: 12px; }
+.sec-view .pace-host { width: auto; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sec-view .pace-row input { width: 62px; }
+.sec-view .kv { max-width: none; }
+/* 기록은 시간·동작·결과만 보여 줍니다(나머지는 전체 설정에서 봅니다). */
+.sec-view table.log col.c-space, .sec-view table.log col.c-site { width: 0; }
+.sec-view table.log th:nth-child(2), .sec-view table.log td:nth-child(2),
+.sec-view table.log th:nth-child(4), .sec-view table.log td:nth-child(4) { display: none; }
+.sec-view table.log col.c-time { width: 64px; } .sec-view table.log col.c-res { width: 76px; }
+.sec-view .table-wrap { max-height: 300px; overflow-y: auto; }
