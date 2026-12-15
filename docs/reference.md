@@ -4,7 +4,7 @@
 
 Commands, behavior, and limitations in detail. For an introduction and a short install guide, see the [README](../README.md).
 
-> Command output and error messages are currently in Korean. The examples below show them as they appear.
+> Command output and error messages follow the extension's display language (Settings > General > Language: English, Korean, Japanese, or Chinese; the browser language by default). `NABITAB_LANG=en|ko|ja|zh` sets the language of messages that the CLI or MCP server writes itself (help, connection errors), for example before the extension has connected; results from the browser still follow the extension setting. MCP tool descriptions are always in English. The examples below are in English.
 
 ## Architecture
 
@@ -77,7 +77,7 @@ Run `nabitab help` for every command. After editing the extension, reload it wit
 
 - The top-level document is searched first, then iframes. If several elements match, the command fails and lists the candidates. If matches span several iframes, use refs from `snap`.
 - `click` and `type` wait until the target exists, is visible, is enabled, and has stopped moving (default 5 seconds, `--timeout`). Movement is checked against the next frame only while the element or an ancestor has a running CSS animation or transition (inside iframes, always after 50 ms). If another element covers the target, Nabitab waits up to 2 seconds, then clicks with a warning.
-- CAPTCHA and bot-check detection: after `open`, `go`, `back`, `forward`, `refresh`, and after a click or Enter changes the page, Nabitab looks for visible reCAPTCHA, hCaptcha, Cloudflare Turnstile or challenge pages, DataDome, PerimeterX, and Arkose, and appends `⚠ 인증 화면(kind)이 있습니다 … handoff로 사용자에게 넘긴 뒤 …` ("a verification screen is present; hand it to the user") to the result. `snap` adds a `captcha: kind` line at the top, including widgets that appeared later after a click. Cloudflare's "Just a moment" page usually clears by itself, so Nabitab waits up to 10 seconds before reporting it. Nabitab never solves or bypasses a challenge, and invisible badges such as reCAPTCHA v3 are not counted.
+- CAPTCHA and bot-check detection: after `open`, `go`, `back`, `forward`, `refresh`, and after a click or Enter changes the page, Nabitab looks for visible reCAPTCHA, hCaptcha, Cloudflare Turnstile or challenge pages, DataDome, PerimeterX, and Arkose, and appends `⚠ Verification page (kind). Do not solve or bypass it; hand it to the user with handoff …` to the result. `snap` adds a `captcha: kind` line at the top, including widgets that appeared later after a click. Cloudflare's "Just a moment" page usually clears by itself, so Nabitab waits up to 10 seconds before reporting it. Nabitab never solves or bypasses a challenge, and invisible badges such as reCAPTCHA v3 are not counted.
 - When the target of `type` or `paste` is a text field (input, textarea, or editable element), Nabitab focuses it and puts the caret at the end instead of clicking it. Clicking a form field makes Chrome's autofill prepare suggestions, which delays input handling for about 200 ms. Text is still inserted as real input (`Input.insertText`). Other targets are clicked.
 - When `click` or `press` starts a navigation, Nabitab waits for it to finish (up to 5 seconds) and appends the new page to the result (`페이지가 바뀌었습니다: [tab] title — url`, "the page changed"). For links, submit buttons, and Enter, it also catches navigations that start a moment later, as form submissions do. So `snap` or `back` right after a click never sees the old page.
 - `wait` waits for a time (ms), text, a selector, `url=part of URL`, or `js=expression` (until it is truthy in the page; Promises allowed). `--gone` waits for the opposite. Example: `wait 'js=window.app?.ready === true'`
@@ -96,7 +96,7 @@ Run `nabitab help` for every command. After editing the extension, reload it wit
 
 ### Dialogs
 
-When an alert, confirm, or prompt opens, the command that was running returns `대화상자가 열렸습니다. confirm "…"` ("a dialog opened"). While a dialog is open, commands that touch the page return this notice immediately instead of waiting. Answer with `dialog accept [text]` or `dialog dismiss`. Tabs with an open dialog are excluded from automatic debugger detach.
+When an alert, confirm, or prompt opens, the command that was running returns `A dialog opened. confirm "…"`. While a dialog is open, commands that touch the page return this notice immediately instead of waiting. Answer with `dialog accept [text]` or `dialog dismiss`. Tabs with an open dialog are excluded from automatic debugger detach.
 
 ### Mouse, forms, and files
 

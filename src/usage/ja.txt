@@ -1,0 +1,74 @@
+Nabitab: 実際の Chrome プロファイルで、エージェント専用ウィンドウのタブを操作します。
+
+使い方: nabitab <コマンド> [引数] [--tab <タブ番号>] [--space <作業スペース>] [--profile <Chrome プロファイル>]
+
+  status                  接続状態
+  tabs                    作業スペースのタブ一覧（* はアクティブなタブ）
+  open <url>              新しいタブで開く
+  go <url>                現在のタブで移動
+  back | forward          戻る・進む
+  refresh                 現在のタブを再読み込み
+  use <タブ番号>          タブを切り替え
+  close                   タブを閉じる
+  snap [--all]            操作できる要素と参照（e12）を表示。Shadow DOM と iframe を含む（--all: 画面外も含む）
+  click <対象>            クリック。対象が現れて操作できるまで待つ（--timeout ms、既定 5000）
+  type [対象] <テキスト> [--clear]   入力（対象を指定すると先にクリック、--clear: 既存の内容を消す）
+  paste [対象] <テキスト> [--html <HTML>]   貼り付け（リッチエディタには貼り付けイベント、それ以外は通常入力。クリップボードは使わない）
+  press <キー>            キーを押す（例: Enter、Escape、Control+a）
+  key down|up <キー>      キーを押したまま・離す（修飾キーはその間の click・press に乗る）
+  mouse move|down|up x,y [--button left|right|middle] | mouse wheel x,y [縦] [横]   マウスの段階操作
+  scroll [up|down|ピクセル]   スクロール
+  wait <条件> [--gone] [--timeout ms]   ms、テキスト、セレクタ、url=URL の一部、js=式 が現れる・真になる（--gone: 逆）まで待つ
+  dialog accept [入力値] | dialog dismiss   開いている alert・confirm・prompt を処理
+  dblclick <対象>         ダブルクリック
+  hover <対象>            マウスを重ねるだけ
+  drag <ドラッグ元> <ドロップ先>   ドラッグ＆ドロップ（HTML5 とマウスドラッグの両方）
+  select <対象> <値...>   select で値・表示名・#番号で選ぶ（multiple なら複数）
+  upload <対象> <ファイル...>   ファイル入力（非表示でも）またはファイル選択を開くボタンにファイルを入れる
+  downloads [--wait]      エージェントのタブがダウンロードしたファイル（既定はダウンロードフォルダ\nabitab、--wait: 終わるまで待つ）
+  inbox [all|clear]       ユーザーが右クリックメニューで送ったページ・テキスト・リンク・画像（既定: 新着のみ）
+  text [対象] [--max N]   本文（または対象要素）をテキストで読む（見出し #、リスト -、リンク [文字](URL)、既定 20000 文字）
+  extract <項目> [名前=子CSS[@属性]...] [--limit N]   繰り返し項目を JSON の一覧で取り出す（既定 100 件）
+  collect <項目> [フィールド...] [--limit N] [--scrolls N]   下へスクロールしながら重複なく集める（既定 50 件、10 回）
+  crawl <URL> [--depth N] [--limit N] [--max N] [--match パターン]   同じサイト内のリンクをたどってページごとに本文を読む（既定 深さ 2、20 ページ、1 ページ 3000 文字、120 秒）
+  shot [対象] [ファイル.png] [--restore]   スクリーンショット（対象を指定するとその要素だけ）を保存してパスを表示（--restore: 最小化したウィンドウを一時的に復元）
+  pdf [ファイル.pdf]      現在のタブを PDF で保存してパスを表示
+  log start [--console] | log list [error|warning] [--limit N] | log clear | log stop
+                          コンソール・エラーログの記録と表示（既定: ブラウザのメッセージ、--console: console.* と例外まで、検知される可能性あり）
+  history [--limit N] [--space 名前]   Nabitab が受け取ったコマンドの記録（既定 直近 30 件、入力した文字は長さだけ残す）
+  eval <JavaScript>       ページで実行して結果を表示
+  handoff                 作業スペースのウィンドウを前面に出してユーザーに渡す
+  spaces [close <名前>]   作業スペースの一覧（* は現在のスペース）またはスペースを閉じる
+  release                 現在の作業スペースのウィンドウを閉じる（ユーザーに渡したスペースは閉じない）
+  reclaim                 ユーザーに渡った作業スペースを取り戻す（ユーザーが停止を押すか handoff すると渡る）
+  net start [URL の一部] [--all] | net list [URL の一部] | net wait <URL の一部> | net body <番号> [--max N] | net stop
+                          ネットワーク応答（既定 XHR・fetch）の記録と表示。記録中は Chrome のデバッグ表示バーが出たまま
+  cdp <ドメイン.メソッド> [JSON]   生の CDP コマンドを現在のタブに送って結果を表示（例: cdp Page.getLayoutMetrics）
+  pace [<サイト> <最小>-<最大>|off] | pace reset   書き込み操作の間隔（ms）のルールを表示・変更
+  profiles [name <名前>]  接続中の Chrome プロファイル一覧、または選んだプロファイルに名前を付ける（- で名前を消す）
+  reload [--fresh]        拡張機能を再読み込み（--fresh: 作業スペース情報を渡さず、タブグループ名で探し直す）
+  mcp                     stdio MCP サーバーとして実行
+  install                 ネイティブホストを登録（最初に 1 回）
+  agents                  エージェント一覧と接続状態（Claude Code、Claude Desktop、Codex、Cursor、VS Code、Gemini CLI、Antigravity、OpenCode）
+  connect <エージェント|all>   エージェントに Nabitab MCP サーバーを登録（設定ファイルは .nabitab.bak にバックアップし、スキルも入れる。Claude Desktop のチャットは除く）。all はインストール済みのエージェントをすべて接続
+  disconnect <エージェント>   登録を解除
+  prompt                  どのエージェントにも貼り付けると自分で接続するプロンプト（一覧にないエージェント用）
+  skill                   使い方スキル（SKILL.md）を表示
+
+対象: 参照（e12）· 座標（x,y）· text=語句（部分一致）· text="語句"（完全一致）
+      · role=button[name="名前"] · role=button[name*="名前の一部"] · css=セレクタ
+      セレクタの末尾に >> nth=N を付けると N 番目（0 から、-1 は最後）を選びます。
+      最上位の文書を先に探し、なければ iframe から探します。
+
+フィールド: 各項目の中で探す CSS セレクタです。末尾に @属性 を付けると属性値（href・src は絶対 URL）を、
+      付けなければ文字を取り出します。セレクタなしの @属性 は項目自身の属性です。
+      例: extract css=article 作者="header a" URL="a[href*=/p/]@href" 時刻=time@datetime
+
+作業スペース: スペースごとに専用ウィンドウが 1 つあり、複数のエージェントが同時に作業できます。
+      --space がなければ環境変数 NABITAB_SPACE、それもなければ default を使います。
+      MCP サーバーは指定がなければプロセスごとに mcp-<番号> のスペースを使い、終了時に release します。
+
+Chrome プロファイル: プロファイルが 1 つだけ接続されていればそれを使います。複数あるときは --profile または
+      NABITAB_PROFILE で ID か名前を指定してください（別のアカウントを誤って操作しないため）。
+
+言語: メッセージは拡張機能の表示言語に従います。NABITAB_LANG=en|ko|ja|zh で CLI 自身のメッセージの言語を指定できます。

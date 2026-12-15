@@ -210,7 +210,7 @@ fn toml_str(s: &str) -> String {
 /// Codex를 화면 없이 실행하는 명령입니다. 사용자 설정 파일은 읽지 않고(다른 MCP 서버가 섞이지 않도록)
 /// 이 실행에 필요한 설정만 -c로 넘깁니다. 브라우저만: 읽기 전용 샌드박스, 자동: 작업 폴더 쓰기 허용.
 fn codex_command(msg: &Value, session: Option<&str>) -> Result<Command, String> {
-    let exe = codex_exe().ok_or("Codex(codex.exe)를 찾지 못했습니다. Codex를 설치했는지 확인하십시오.")?;
+    let exe = codex_exe().ok_or_else(|| t!("Codex(codex.exe)를 찾지 못했습니다. Codex를 설치했는지 확인하십시오.", "Could not find Codex (codex.exe). Check that Codex is installed.", "Codex（codex.exe）が見つかりません。Codex がインストールされているか確認してください。", "找不到 Codex（codex.exe）。请确认已安装 Codex。"))?;
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let models = codex_models();
     let mut cmd = Command::new(exe);
@@ -265,7 +265,7 @@ fn opencode_events(line: &Value, started: &mut bool) -> Vec<Value> {
         Some("step_finish") if p["reason"].as_str().is_some_and(|r| r != "tool-calls") => out.push(json!({ "t": "result", "text": "", "error": false })),
         Some("error") => {
             let e = &line["error"];
-            let text = e["data"]["message"].as_str().or(e["message"].as_str()).unwrap_or("OpenCode 오류");
+            let text = e["data"]["message"].as_str().or(e["message"].as_str()).map(str::to_string).unwrap_or_else(|| t!("OpenCode 오류", "OpenCode error", "OpenCode エラー", "OpenCode 错误"));
             out.push(json!({ "t": "result", "text": text, "error": true }));
         }
         _ => {}
@@ -277,8 +277,8 @@ fn opencode_events(line: &Value, started: &mut bool) -> Vec<Value> {
 /// 브라우저만 모드에서는 명령 실행·파일 편집·웹 가져오기를 막습니다. 자동 모드는 --auto로 나머지 권한을 자동 승인합니다.
 /// 백그라운드 서비스가 아닌 개인 서버(--standalone)로 실행해야 이 설정이 적용됩니다.
 fn run_opencode(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String> {
-    let exe = opencode_exe().ok_or("OpenCode를 찾지 못했습니다. OpenCode를 설치했는지 확인하십시오.")?;
-    let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or("보낼 내용이 없습니다.")?;
+    let exe = opencode_exe().ok_or_else(|| t!("OpenCode를 찾지 못했습니다. OpenCode를 설치했는지 확인하십시오.", "Could not find OpenCode. Check that OpenCode is installed.", "OpenCode が見つかりません。OpenCode がインストールされているか確認してください。", "找不到 OpenCode。请确认已安装 OpenCode。"))?;
+    let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or_else(|| t!("보낼 내용이 없습니다.", "Nothing to send.", "送信する内容がありません。", "没有要发送的内容。"))?;
     let session = msg["session"].as_str().filter(|s| valid_session(s));
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let auto = msg["mode"] == "auto";
@@ -313,8 +313,8 @@ pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String>
     if msg["agent"] == "opencode" {
         return run_opencode(req, msg, send);
     }
-    let exe = claude_exe().ok_or("Claude Code(claude.exe)를 찾지 못했습니다. Claude Code를 설치했는지 확인하십시오.")?;
-    let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or("보낼 내용이 없습니다.")?;
+    let exe = claude_exe().ok_or_else(|| t!("Claude Code(claude.exe)를 찾지 못했습니다. Claude Code를 설치했는지 확인하십시오.", "Could not find Claude Code (claude.exe). Check that Claude Code is installed.", "Claude Code（claude.exe）が見つかりません。Claude Code がインストールされているか確認してください。", "找不到 Claude Code（claude.exe）。请确认已安装 Claude Code。"))?;
+    let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or_else(|| t!("보낼 내용이 없습니다.", "Nothing to send.", "送信する内容がありません。", "没有要发送的内容。"))?;
     let session = msg["session"].as_str().filter(|s| valid_session(s));
     let cwd = session.and_then(session_cwd).unwrap_or_else(chat_dir);
     let mut cmd = Command::new(exe);
@@ -340,7 +340,7 @@ pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String>
 }
 
 fn run_codex(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String> {
-    let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or("보낼 내용이 없습니다.")?;
+    let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or_else(|| t!("보낼 내용이 없습니다.", "Nothing to send.", "送信する内容がありません。", "没有要发送的内容。"))?;
     let session = msg["session"].as_str().filter(|s| valid_session(s));
     let mut cmd = codex_command(msg, session)?;
     std::fs::create_dir_all(chat_dir()).map_err(|e| e.to_string())?;
@@ -355,7 +355,7 @@ fn run_codex(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, Strin
 /// 에이전트를 실행하고 표준 출력의 JSON 줄을 사건으로 바꿔 보냅니다.
 fn drive(req: u64, mut cmd: Command, text: String, name: &str, parse: &mut dyn FnMut(&Value) -> Vec<Value>, send: impl Fn(Value)) -> Result<Value, String> {
     plat::hide(&mut cmd);
-    let mut child = cmd.spawn().map_err(|e| format!("{name}를 실행하지 못했습니다: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| t!("{name}를 실행하지 못했습니다: {e}", "Could not start {name}: {e}", "{name} を起動できませんでした: {e}", "无法启动 {name}：{e}"))?;
     running().lock().unwrap().insert(req, child.id());
     let mut stdin = child.stdin.take().unwrap();
     std::thread::spawn(move || {
@@ -390,7 +390,7 @@ fn drive(req: u64, mut cmd: Command, text: String, name: &str, parse: &mut dyn F
         None => {
             let e = err_text.join().unwrap_or_default();
             let tail: String = e.trim().chars().rev().take(400).collect::<Vec<_>>().into_iter().rev().collect();
-            Err(if tail.is_empty() { format!("{name}가 답 없이 끝났습니다(종료 코드 {:?}).", status.code()) } else { tail })
+            Err(if tail.is_empty() { { let c = status.code(); t!("{name}가 답 없이 끝났습니다(종료 코드 {c:?}).", "{name} ended without an answer (exit code {c:?}).", "{name} が応答せずに終了しました（終了コード {c:?}）。", "{name} 未作答就结束了（退出代码 {c:?}）。") } } else { tail })
         }
     }
 }
@@ -553,7 +553,7 @@ fn age_ms(path: &PathBuf) -> u64 {
 /// 네이티브 메시지 한 통(1MB) 안에 들도록 최근 변경부터 600KB까지만 보냅니다.
 /// offset은 다음에 follow로 이어 읽을 위치이고, age는 파일이 마지막으로 바뀐 뒤 지난 시간(ms)입니다.
 pub fn load(id: &str) -> Result<Value, String> {
-    let path = find_session(id).ok_or("세션을 찾지 못했습니다.")?;
+    let path = find_session(id).ok_or_else(|| t!("세션을 찾지 못했습니다.", "Session not found.", "セッションが見つかりません。", "找不到会话。"))?;
     let len = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
     let from = len.saturating_sub(12 * 1024 * 1024);
     let (text, offset) = read_span(&path, from, len, from > 0)?;
@@ -572,7 +572,7 @@ pub fn load(id: &str) -> Result<Value, String> {
 
 /// 불러온 뒤에 세션 파일에 붙은 줄을 읽어 변경으로 돌려줍니다. 한 번에 512KB까지 읽고 나머지는 다음 호출에서 읽습니다.
 pub fn follow(id: &str, offset: u64) -> Result<Value, String> {
-    let path = find_session(id).ok_or("세션을 찾지 못했습니다.")?;
+    let path = find_session(id).ok_or_else(|| t!("세션을 찾지 못했습니다.", "Session not found.", "セッションが見つかりません。", "找不到会话。"))?;
     let len = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
     if len < offset {
         return Ok(json!({ "reset": true }));

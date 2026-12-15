@@ -17,7 +17,7 @@ const I18N = {
   en: {
     'nav.how': 'How it works', 'nav.features': 'Features', 'nav.bench': 'Benchmarks', 'nav.privacy': 'Privacy',
     'cta.add': 'Add to Chrome', 'cta.addFree': "Add to Chrome — it's free", copy: 'Copy', copied: 'Copied',
-    'hero.eyebrow': 'Works with Claude Code, Codex, Gemini CLI and more',
+    'hero.eyebrow': 'Connect Claude Code, Codex, Antigravity, and many more agents',
     'hero.title': 'Your AI agent,<br>in your own Chrome.',
     'hero.sub': "Nabitab lets your agent use the Chrome you're already signed in to — in its own window, with a Stop button always in reach.",
     'hero.note': 'Windows 10/11 · Free and open source (MIT)',
@@ -53,7 +53,7 @@ const I18N = {
   ko: {
     'nav.how': '사용 방법', 'nav.features': '기능', 'nav.bench': '벤치마크', 'nav.privacy': '개인정보처리방침',
     'cta.add': 'Chrome에 추가', 'cta.addFree': 'Chrome에 무료로 추가', copy: '복사', copied: '복사됨',
-    'hero.eyebrow': 'Claude Code, Codex, Gemini CLI 등과 함께 작동',
+    'hero.eyebrow': 'Claude Code, Codex, Antigravity 등 다양한 에이전트를 연결하세요',
     'hero.title': '내 AI 에이전트가,<br>내 크롬에서.',
     'hero.sub': 'Nabitab은 에이전트가 이미 로그인된 내 크롬을 쓰게 합니다. 에이전트는 자기 창에서 일하고, 정지 버튼은 언제나 손 닿는 곳에 있습니다.',
     'hero.note': 'Windows 10/11 · 무료 오픈소스(MIT)',
@@ -89,7 +89,7 @@ const I18N = {
   ja: {
     'nav.how': '使い方', 'nav.features': '機能', 'nav.bench': 'ベンチマーク', 'nav.privacy': 'プライバシー',
     'cta.add': 'Chrome に追加', 'cta.addFree': 'Chrome に無料で追加', copy: 'コピー', copied: 'コピー済み',
-    'hero.eyebrow': 'Claude Code、Codex、Gemini CLI などに対応',
+    'hero.eyebrow': 'Claude Code、Codex、Antigravity など、さまざまなエージェントを接続しましょう',
     'hero.title': 'あなたの AI エージェントを、<br>あなたの Chrome で。',
     'hero.sub': 'Nabitab は、ログイン済みの Chrome をエージェントが使えるようにします。エージェントは専用ウィンドウで動き、停止ボタンはいつでも手の届く所にあります。',
     'hero.note': 'Windows 10/11 · 無料のオープンソース(MIT)',
@@ -125,7 +125,7 @@ const I18N = {
   zh: {
     'nav.how': '使用方法', 'nav.features': '功能', 'nav.bench': '基准测试', 'nav.privacy': '隐私政策',
     'cta.add': '添加到 Chrome', 'cta.addFree': '免费添加到 Chrome', copy: '复制', copied: '已复制',
-    'hero.eyebrow': '支持 Claude Code、Codex、Gemini CLI 等',
+    'hero.eyebrow': '连接 Claude Code、Codex、Antigravity 等各种代理',
     'hero.title': '你的 AI 代理，<br>就在你自己的 Chrome 里。',
     'hero.sub': 'Nabitab 让代理使用你已经登录的 Chrome。代理在自己的窗口里工作，停止按钮始终触手可及。',
     'hero.note': 'Windows 10/11 · 免费开源(MIT)',

@@ -105,7 +105,7 @@ fn installed(a: &Agent) -> bool {
 fn read_json(path: &Path) -> Result<Value, String> {
     match std::fs::read_to_string(path) {
         Ok(s) if s.trim().is_empty() => Ok(json!({})),
-        Ok(s) => serde_json::from_str(&s).map_err(|e| format!("{}을(를) 읽지 못해 건드리지 않았습니다: {e}", path.display())),
+        Ok(s) => serde_json::from_str(&s).map_err(|e| { let p = path.display(); t!("{p}을(를) 읽지 못해 건드리지 않았습니다: {e}", "Could not read {p}, so it was left untouched: {e}", "{p} を読めなかったため変更していません: {e}", "无法读取 {p}，因此未做改动：{e}") }),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(json!({})),
         Err(e) => Err(e.to_string()),
     }
@@ -115,7 +115,7 @@ fn backup(path: &Path) -> Result<(), String> {
     if path.exists() {
         let mut name = path.file_name().unwrap().to_os_string();
         name.push(".nabitab.bak");
-        std::fs::copy(path, path.with_file_name(name)).map_err(|e| format!("백업하지 못해 건드리지 않았습니다: {e}"))?;
+        std::fs::copy(path, path.with_file_name(name)).map_err(|e| t!("백업하지 못해 건드리지 않았습니다: {e}", "Could not make a backup, so nothing was changed: {e}", "バックアップできなかったため変更していません: {e}", "无法备份，因此未做改动：{e}"))?;
     }
     Ok(())
 }
@@ -169,7 +169,7 @@ fn claude_cli() -> Option<PathBuf> {
 }
 
 fn claude(args: &[&str]) -> Result<(), String> {
-    let cli = claude_cli().ok_or("claude 명령을 찾지 못했습니다.")?;
+    let cli = claude_cli().ok_or_else(|| t!("claude 명령을 찾지 못했습니다.", "Could not find the claude command.", "claude コマンドが見つかりません。", "找不到 claude 命令。"))?;
     let out = plat::hide(Command::new(cli).args(args)).output().map_err(|e| e.to_string())?;
     if out.status.success() {
         Ok(())
@@ -222,7 +222,7 @@ fn connected(a: &Agent) -> bool {
 }
 
 fn find(id: &str) -> Result<Agent, String> {
-    agents().into_iter().find(|a| a.id == id).ok_or_else(|| format!("모르는 에이전트입니다: {id}"))
+    agents().into_iter().find(|a| a.id == id).ok_or_else(|| t!("모르는 에이전트입니다: {id}", "Unknown agent: {id}", "不明なエージェントです: {id}", "未知的代理：{id}"))
 }
 
 /// 에이전트 목록과 상태(설치 여부, 연결 여부)를 돌려줍니다.
@@ -244,13 +244,14 @@ pub fn connect_all() -> String {
             Err(e) => format!("{}: {e}", a.name),
         });
     }
-    if lines.is_empty() { "새로 연결할 에이전트가 없습니다.".to_string() } else { lines.join("\n") }
+    if lines.is_empty() { t!("새로 연결할 에이전트가 없습니다.", "No agents left to connect.", "新しく接続するエージェントはありません。", "没有需要新连接的代理。") } else { lines.join("\n") }
 }
 
 pub fn connect(id: &str) -> Result<String, String> {
     let a = find(id)?;
     if !installed(&a) {
-        return Err(format!("{}이(가) 설치되어 있지 않습니다.", a.name));
+        let n = a.name;
+        return Err(t!("{n}이(가) 설치되어 있지 않습니다.", "{n} is not installed.", "{n} はインストールされていません。", "未安装 {n}。"));
     }
     let exe = exe_path();
     match a.kind {
@@ -261,7 +262,7 @@ pub fn connect(id: &str) -> Result<String, String> {
         Kind::Json { key, typed } => {
             let mut v = read_json(&a.path)?;
             if !v.is_object() {
-                return Err(format!("{}의 형식이 예상과 달라 건드리지 않았습니다.", a.path.display()));
+                { let p = a.path.display(); return Err(t!("{p}의 형식이 예상과 달라 건드리지 않았습니다.", "{p} has an unexpected format, so it was left untouched.", "{p} の形式が想定と違うため変更していません。", "{p} 的格式与预期不符，因此未做改动。")); }
             }
             let mut server = Map::new();
             if typed {
@@ -270,16 +271,16 @@ pub fn connect(id: &str) -> Result<String, String> {
             server.insert("command".into(), json!(exe));
             server.insert("args".into(), json!(["mcp"]));
             let servers = v.as_object_mut().unwrap().entry(key).or_insert_with(|| json!({}));
-            servers.as_object_mut().ok_or("서버 목록의 형식이 예상과 다릅니다.")?.insert(SERVER.into(), Value::Object(server));
+            servers.as_object_mut().ok_or_else(|| t!("서버 목록의 형식이 예상과 다릅니다.", "The server list has an unexpected format.", "サーバー一覧の形式が想定と違います。", "服务器列表的格式与预期不符。"))?.insert(SERVER.into(), Value::Object(server));
             write(&a.path, &(serde_json::to_string_pretty(&v).unwrap() + "\n"))?;
         }
         Kind::OpenCode => {
             let mut v = if a.path.exists() { read_json(&a.path)? } else { json!({ "$schema": "https://opencode.ai/config.json" }) };
             if !v.is_object() {
-                return Err(format!("{}의 형식이 예상과 달라 건드리지 않았습니다.", a.path.display()));
+                { let p = a.path.display(); return Err(t!("{p}의 형식이 예상과 달라 건드리지 않았습니다.", "{p} has an unexpected format, so it was left untouched.", "{p} の形式が想定と違うため変更していません。", "{p} 的格式与预期不符，因此未做改动。")); }
             }
             let mcp = v.as_object_mut().unwrap().entry("mcp").or_insert_with(|| json!({}));
-            let mcp = mcp.as_object_mut().ok_or("mcp 항목의 형식이 예상과 다릅니다.")?;
+            let mcp = mcp.as_object_mut().ok_or_else(|| t!("mcp 항목의 형식이 예상과 다릅니다.", "The mcp entry has an unexpected format.", "mcp 項目の形式が想定と違います。", "mcp 项的格式与预期不符。"))?;
             if let Some(servers) = mcp.get_mut("servers").and_then(Value::as_object_mut) {
                 servers.remove(SERVER);
             }
@@ -297,8 +298,13 @@ pub fn connect(id: &str) -> Result<String, String> {
         }
     }
     install_skill(a.id)?;
-    let skill = if skill_dirs(a.id).is_empty() { " (Claude Desktop 채팅은 스킬을 파일로 설치할 수 없어 MCP만 연결했습니다.)" } else { " 사용 안내 스킬도 함께 설치했습니다." };
-    Ok(format!("{}에 연결했습니다.{skill} 열려 있는 {}은(는) 다시 시작해야 적용됩니다.", a.name, a.name))
+    let n = a.name;
+    let skill = if skill_dirs(a.id).is_empty() {
+        t!(" (Claude Desktop 채팅은 스킬을 파일로 설치할 수 없어 MCP만 연결했습니다.)", " (Claude Desktop chat cannot install skills from files, so only MCP was connected.)", "（Claude Desktop のチャットはファイルからスキルを入れられないため、MCP だけ接続しました。）", "（Claude Desktop 聊天无法从文件安装技能，因此只连接了 MCP。）")
+    } else {
+        t!(" 사용 안내 스킬도 함께 설치했습니다.", " The usage skill was installed too.", " 使い方スキルも一緒にインストールしました。", " 同时安装了使用说明技能。")
+    };
+    Ok(t!("{n}에 연결했습니다.{skill} 열려 있는 {n}은(는) 다시 시작해야 적용됩니다.", "Connected {n}.{skill} Restart {n} if it is open.", "{n} に接続しました。{skill} 開いている {n} は再起動すると反映されます。", "已连接 {n}。{skill} 如果 {n} 已打开，需要重新启动后生效。"))
 }
 
 pub fn disconnect(id: &str) -> Result<String, String> {
@@ -310,7 +316,7 @@ pub fn disconnect(id: &str) -> Result<String, String> {
         Kind::Json { key, .. } => {
             let mut v = read_json(&a.path)?;
             if v[key][SERVER].is_null() {
-                return Ok(format!("{}에는 연결되어 있지 않습니다.", a.name));
+                { let n = a.name; return Ok(t!("{n}에는 연결되어 있지 않습니다.", "{n} is not connected.", "{n} には接続されていません。", "{n} 未连接。")); }
             }
             v[key].as_object_mut().unwrap().remove(SERVER);
             write(&a.path, &(serde_json::to_string_pretty(&v).unwrap() + "\n"))?;
@@ -318,7 +324,7 @@ pub fn disconnect(id: &str) -> Result<String, String> {
         Kind::OpenCode => {
             let mut v = read_json(&a.path)?;
             if !connected(&a) {
-                return Ok(format!("{}에는 연결되어 있지 않습니다.", a.name));
+                { let n = a.name; return Ok(t!("{n}에는 연결되어 있지 않습니다.", "{n} is not connected.", "{n} には接続されていません。", "{n} 未连接。")); }
             }
             if let Some(mcp) = v["mcp"].as_object_mut() {
                 mcp.remove(SERVER);
@@ -331,11 +337,11 @@ pub fn disconnect(id: &str) -> Result<String, String> {
         Kind::Toml => {
             let text = std::fs::read_to_string(&a.path).map_err(|e| e.to_string())?;
             if toml_block(&text).is_none() {
-                return Ok(format!("{}에는 연결되어 있지 않습니다.", a.name));
+                { let n = a.name; return Ok(t!("{n}에는 연결되어 있지 않습니다.", "{n} is not connected.", "{n} には接続されていません。", "{n} 未连接。")); }
             }
             write(&a.path, &toml_without_block(&text))?;
         }
     }
     remove_skill(a.id);
-    Ok(format!("{} 연결을 해제했습니다.", a.name))
+    { let n = a.name; Ok(t!("{n} 연결을 해제했습니다.", "Disconnected {n}.", "{n} の接続を解除しました。", "已断开 {n}。")) }
 }

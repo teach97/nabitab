@@ -88,10 +88,10 @@ pub fn register_host(name: &str, manifest: &Path) -> Result<(), String> {
     if cfg!(windows) {
         let key = format!(r"HKCU\Software\Google\Chrome\NativeMessagingHosts\{name}");
         let status = Command::new("reg").args(["add", &key, "/ve", "/t", "REG_SZ", "/d"]).arg(manifest).arg("/f").status().map_err(|e| e.to_string())?;
-        return if status.success() { Ok(()) } else { Err("레지스트리에 등록하지 못했습니다.".into()) };
+        return if status.success() { Ok(()) } else { Err(t!("레지스트리에 등록하지 못했습니다.", "Could not register in the registry.", "レジストリに登録できませんでした。", "无法写入注册表。")) };
     }
     let dir = if cfg!(target_os = "macos") { at(app_data(), "Google/Chrome/NativeMessagingHosts") } else { at(home(), ".config/google-chrome/NativeMessagingHosts") };
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    std::fs::copy(manifest, dir.join(format!("{name}.json"))).map_err(|e| format!("크롬 폴더에 매니페스트를 두지 못했습니다: {e}"))?;
+    std::fs::copy(manifest, dir.join(format!("{name}.json"))).map_err(|e| t!("크롬 폴더에 매니페스트를 두지 못했습니다: {e}", "Could not place the manifest in the Chrome folder: {e}", "Chrome のフォルダにマニフェストを置けませんでした: {e}", "无法把清单放入 Chrome 文件夹：{e}"))?;
     Ok(())
 }

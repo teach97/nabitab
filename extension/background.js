@@ -12,7 +12,7 @@ function connect() {
   port.onDisconnect.addListener(() => {
     console.warn('호스트 연결이 끊어졌습니다:', chrome.runtime.lastError?.message);
     port = null;
-    endChats('Nabitab 호스트와 연결이 끊어졌습니다.');
+    endChats(T('Nabitab 호스트와 연결이 끊어졌습니다.', 'Lost the connection to the Nabitab host.', 'Nabitab ホストとの接続が切れました。', '与 Nabitab 主机的连接已断开。'));
     setTimeout(connect, 3000);
   });
 }
@@ -22,12 +22,12 @@ connect();
 let hostSeq = 0;
 const hostWaits = new Map();
 function hostRequest(op, agent, extra = {}) {
-  if (!port) return Promise.reject(new Error('Nabitab 호스트가 연결되어 있지 않습니다. nabitab install을 실행했는지 확인하십시오.'));
+  if (!port) return Promise.reject(new Error(T('Nabitab 호스트가 연결되어 있지 않습니다. nabitab install을 실행했는지 확인하십시오.', 'The Nabitab host is not connected. Check that you ran nabitab install.', 'Nabitab ホストが接続されていません。nabitab install を実行したか確認してください。', 'Nabitab 主机未连接。请确认已运行 nabitab install。')));
   const id = ++hostSeq;
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       hostWaits.delete(id);
-      reject(new Error('호스트가 답하지 않습니다. 최신 Nabitab을 설치(nabitab install)한 뒤 확장을 다시 불러오십시오.'));
+      reject(new Error(T('호스트가 답하지 않습니다. 최신 Nabitab을 설치(nabitab install)한 뒤 확장을 다시 불러오십시오.', 'The host is not responding. Install the latest Nabitab (nabitab install), then reload the extension.', 'ホストが応答しません。最新の Nabitab をインストール(nabitab install)してから、拡張機能を再読み込みしてください。', '主机没有响应。请安装最新版 Nabitab（nabitab install）后重新加载扩展。')));
     }, 30000);
     hostWaits.set(id, (m) => {
       clearTimeout(timer);
@@ -55,7 +55,7 @@ chrome.runtime.onConnect.addListener((p) => {
   p.onMessage.addListener((m) => {
     if (m?.stop) return stopChat(current);
     if (!m?.send) return;
-    if (!port) return postSafe(p, { done: true, ok: false, error: 'Nabitab 호스트가 연결되어 있지 않습니다.' });
+    if (!port) return postSafe(p, { done: true, ok: false, error: T('Nabitab 호스트가 연결되어 있지 않습니다.', 'The Nabitab host is not connected.', 'Nabitab ホストが接続されていません。', 'Nabitab 主机未连接。') });
     const id = ++hostSeq;
     current = id;
     chatPorts.set(id, p);
@@ -98,11 +98,19 @@ function uiLang(set) {
   const l = (set.lang || chrome.i18n.getUILanguage() || 'en').slice(0, 2);
   return ['ko', 'ja', 'zh'].includes(l) ? l : 'en';
 }
+// 에이전트·CLI에 돌려주는 문구의 언어입니다. 설정의 화면 언어를 따르며, 설정이 바뀌면 다시 읽고 호스트에도 알립니다.
+let LANG = uiLang({ lang: '' });
+// 시작하자마자 connect()가 부르므로 끌어올려지는 함수 선언으로 둡니다(LANG은 await 뒤에 바꿉니다).
+async function refreshLang() { await null; LANG = uiLang(await settings()); }
+refreshLang();
+// T('한국어', 'English', '日本語', '中文'): 지금 언어의 문구를 고릅니다.
+const T = (ko, en, ja, zh) => ({ ko, en, ja, zh })[LANG] ?? en;
 chrome.storage.onChanged.addListener((c, area) => {
   if (area !== 'local') return;
   if (c.pace) paceCache = null;
   if (c.settings) {
     settingsCache = null;
+    refreshLang().then(sendHello);
     ready.then(() => { for (const name of spaces.keys()) refreshSpaceUi(name); });
   }
 });
@@ -123,7 +131,7 @@ let logTimer = null;
 async function logAction(msg, reply, ms, url) {
   if (!(await settings()).logActions || !msg.cmd || ['status', 'spaces', 'tabs'].includes(msg.cmd)) return;
   const argv = [...(msg.args?.argv || [])];
-  if (['type', 'paste', 'eval'].includes(msg.cmd) && argv.length) argv[argv.length - 1] = `(${String(argv.at(-1)).length}자)`;
+  if (['type', 'paste', 'eval'].includes(msg.cmd) && argv.length) argv[argv.length - 1] = T(`(${String(argv.at(-1)).length}자)`, `(${String(argv.at(-1)).length} chars)`, `(${String(argv.at(-1)).length} 文字)`, `(${String(argv.at(-1)).length} 字)`);
   if (!logBuf) logBuf = (await chrome.storage.local.get('actionLog')).actionLog || [];
   logBuf.push({ t: Date.now(), space: msg.args?.space || DEFAULT_SPACE, cmd: msg.cmd, argv: argv.map((v) => String(v).slice(0, 120)), site: hostOf(url || ''), ok: reply.ok, ms, error: reply.ok ? undefined : String(reply.error).slice(0, 200) });
   if (logBuf.length > LOG_MAX) logBuf.splice(0, logBuf.length - LOG_MAX);
@@ -167,7 +175,8 @@ async function profileInfo() {
 }
 
 async function sendHello() {
-  const hello = await profileInfo();
+  await refreshLang();
+  const hello = { ...(await profileInfo()), lang: LANG };
   port?.postMessage({ hello });
 }
 
@@ -244,14 +253,19 @@ async function onMessage(msg) {
   let reply;
   try {
     const fn = COMMANDS[msg.cmd];
-    if (!fn) throw new Error(`알 수 없는 명령입니다: ${msg.cmd}`);
+    if (!fn) throw new Error(T(`알 수 없는 명령입니다: ${msg.cmd}`, `Unknown command: ${msg.cmd}`, `不明なコマンドです: ${msg.cmd}`, `未知命令：${msg.cmd}`));
     const space = msg.args?.space || DEFAULT_SPACE;
-    if (!SPACE_NAME.test(space)) throw new Error(`작업 공간 이름은 영문·숫자·_.-로 40자까지 쓸 수 있습니다: ${space}`);
+    if (!SPACE_NAME.test(space)) throw new Error(T(`작업 공간 이름은 영문·숫자·_.-로 40자까지 쓸 수 있습니다: ${space}`, `Workspace names may use letters, digits, and _.- up to 40 characters: ${space}`, `作業スペース名には英数字と _.- を 40 文字まで使えます: ${space}`, `工作区名称只能使用字母、数字和 _.-，最多 40 个字符：${space}`));
     await ready;
     const owned = spaces.get(space)?.userOwned;
     if (owned && !USER_OK.has(msg.cmd)) {
-      const why = owned === 'user' ? '사용자가 창을 직접 조작하기 시작했습니다' : owned === 'stopped' ? '사용자가 창의 Stop 버튼으로 에이전트를 멈췄습니다' : 'handoff로 사용자에게 넘겼습니다';
-      throw new Error(`${space} 작업 공간은 사용자가 쓰는 중입니다(${why}). 사용자가 끝났다고 하면 reclaim으로 되찾은 뒤 계속하십시오. 읽기 명령(snap, text, extract, shot, tabs)은 쓸 수 있습니다.`);
+      const why = owned === 'user' ? T('사용자가 창을 직접 조작하기 시작했습니다', 'the user started using the window directly', 'ユーザーがウィンドウを直接操作し始めました', '用户开始直接操作窗口')
+        : owned === 'stopped' ? T('사용자가 창의 Stop 버튼으로 에이전트를 멈췄습니다', 'the user stopped the agent with the Stop button on the window', 'ユーザーがウィンドウの Stop ボタンでエージェントを停止しました', '用户用窗口上的 Stop 按钮停止了代理')
+        : T('handoff로 사용자에게 넘겼습니다', 'it was handed to the user with handoff', 'handoff でユーザーに渡しました', '已通过 handoff 交给用户');
+      throw new Error(T(`${space} 작업 공간은 사용자가 쓰는 중입니다(${why}). 사용자가 끝났다고 하면 reclaim으로 되찾은 뒤 계속하십시오. 읽기 명령(snap, text, extract, shot, tabs)은 쓸 수 있습니다.`,
+        `The user is using the ${space} workspace (${why}). When the user says they are done, take it back with reclaim and continue. Read commands (snap, text, extract, shot, tabs) still work.`,
+        `${space} 作業スペースはユーザーが使用中です(${why})。ユーザーが終わったと言ったら reclaim で取り戻してから続けてください。読み取りコマンド(snap, text, extract, shot, tabs)は使えます。`,
+        `${space} 工作区用户正在使用（${why}）。用户说完成后，请用 reclaim 收回再继续。读取命令（snap, text, extract, shot, tabs）仍可使用。`));
     }
     // 조작 명령이 도는 동안에는 창 표시를 '작업 중'으로 바꿉니다. 마우스 입력을 보내는 명령 동안에만 상태 표시가 클릭을 통과시켜
     // 에이전트의 클릭이 Stop 버튼에 걸리지 않게 하고, 나머지 시간에는 사용자가 표시를 누르거나 끌 수 있습니다.
@@ -267,13 +281,13 @@ async function onMessage(msg) {
     // 설정의 '손대지 못할 사이트'는 이동도, 그 사이트 탭에서의 읽기·조작도 막습니다.
     const blockedHost = ['open', 'go', 'crawl'].includes(msg.cmd) ? await blockedSite(normalizeUrl(args.argv?.[0] || '')) : !NO_TAB.has(msg.cmd) && spaces.has(space) && (await resolveTab(args).catch(() => null)) != null ? await blockedSite(args.__url) : null;
     // 에이전트가 Nabitab 설정 화면을 열어 안전 설정을 바꾸지 못하게 합니다.
-    if (blockedHost === OWN_PAGES) throw new Error('Nabitab 팝업·설정 화면은 에이전트가 열거나 조작할 수 없습니다. 설정은 사용자가 직접 바꿔야 합니다.');
-    if (blockedHost) throw new Error(`${blockedHost}는 사용자가 설정에서 에이전트 접근을 막은 사이트입니다. 이 사이트에서는 작업할 수 없습니다.`);
+    if (blockedHost === OWN_PAGES) throw new Error(T('Nabitab 팝업·설정 화면은 에이전트가 열거나 조작할 수 없습니다. 설정은 사용자가 직접 바꿔야 합니다.', 'The agent cannot open or operate the Nabitab popup or settings pages. Only the user can change settings.', 'Nabitab のポップアップ・設定画面はエージェントが開いたり操作したりできません。設定はユーザーが直接変更する必要があります。', '代理不能打开或操作 Nabitab 弹出窗口和设置页面。设置必须由用户自己更改。'));
+    if (blockedHost) throw new Error(T(`${blockedHost}는 사용자가 설정에서 에이전트 접근을 막은 사이트입니다. 이 사이트에서는 작업할 수 없습니다.`, `The user blocked agent access to ${blockedHost} in settings. You cannot work on this site.`, `${blockedHost} はユーザーが設定でエージェントのアクセスを禁止したサイトです。このサイトでは作業できません。`, `用户已在设置中禁止代理访问 ${blockedHost}。无法在此网站上操作。`));
     const paced = PACED.has(msg.cmd) || ((msg.cmd === 'mouse' || msg.cmd === 'key') && args.argv?.[0] === 'down');
     const waited = paced ? await pace(args) : null;
     let result = await raceDialog(fn(args), msg.cmd);
     msg.__url = args.__url;
-    if (waited && typeof result === 'string') result += ` (동작 간격 제한: ${waited.rule}에서 ${(waited.ms / 1000).toFixed(1)}초 기다렸습니다)`;
+    if (waited && typeof result === 'string') result += T(` (동작 간격 제한: ${waited.rule}에서 ${(waited.ms / 1000).toFixed(1)}초 기다렸습니다)`, ` (rate limit: waited ${(waited.ms / 1000).toFixed(1)}s on ${waited.rule})`, ` (動作間隔の制限: ${waited.rule} で ${(waited.ms / 1000).toFixed(1)} 秒待ちました)`, ` (操作间隔限制：在 ${waited.rule} 等待了 ${(waited.ms / 1000).toFixed(1)} 秒)`);
     const notes = spaces.get(space)?.notes.splice(0) || [];
     if (notes.length && typeof result === 'string') result += `\n${notes.join('\n')}`;
     reply = { id: msg.id, ok: true, result };
@@ -296,13 +310,13 @@ function raceDialog(promise, cmd) {
   let waiter;
   const opened = new Promise((r) => { waiter = r; dialogWaiters.add(r); });
   promise.catch(() => {}); // 대화상자 안내를 먼저 돌려준 뒤의 실패는 무시합니다.
-  return Promise.race([promise, opened.then((d) => `대화상자가 열렸습니다. ${dialogText(d)}`)])
+  return Promise.race([promise, opened.then((d) => T(`대화상자가 열렸습니다. ${dialogText(d)}`, `A dialog opened. ${dialogText(d)}`, `ダイアログが開きました。${dialogText(d)}`, `对话框已打开。${dialogText(d)}`))])
     .finally(() => dialogWaiters.delete(waiter));
 }
 
 function dialogText(d) {
-  const def = d.type === 'prompt' ? ` (기본값 "${d.defaultPrompt ?? ''}")` : '';
-  return `${d.type} "${d.message}"${def} — dialog accept [입력값] 또는 dialog dismiss로 처리하십시오.`;
+  const def = d.type === 'prompt' ? T(` (기본값 "${d.defaultPrompt ?? ''}")`, ` (default "${d.defaultPrompt ?? ''}")`, ` (既定値 "${d.defaultPrompt ?? ''}")`, ` (默认值 "${d.defaultPrompt ?? ''}")`) : '';
+  return T(`${d.type} "${d.message}"${def} — dialog accept [입력값] 또는 dialog dismiss로 처리하십시오.`, `${d.type} "${d.message}"${def} — handle it with dialog accept [value] or dialog dismiss.`, `${d.type} "${d.message}"${def} — dialog accept [入力値] または dialog dismiss で処理してください。`, `${d.type} "${d.message}"${def} — 请用 dialog accept [输入值] 或 dialog dismiss 处理。`);
 }
 
 function addLog(log, level, source, text, where) {
@@ -431,18 +445,18 @@ async function approveAction(tabId, desc) {
   const name = spaceOfWindow(tab.windowId);
   const s = name && spaces.get(name);
   if (!s) return;
-  if (s.approval?.waiting) throw new Error(`이 작업 공간에서 다른 동작(${s.approval.desc})이 사용자 승인을 기다리고 있습니다. 그 결과를 받은 뒤에 다시 시도하십시오.`);
+  if (s.approval?.waiting) throw new Error(T(`이 작업 공간에서 다른 동작(${s.approval.desc})이 사용자 승인을 기다리고 있습니다. 그 결과를 받은 뒤에 다시 시도하십시오.`, `Another action (${s.approval.desc}) in this workspace is waiting for user approval. Try again after you get its result.`, `この作業スペースでは別の動作(${s.approval.desc})がユーザーの承認を待っています。その結果を受け取ってから再試行してください。`, `此工作区中的另一个操作（${s.approval.desc}）正在等待用户批准。请在收到其结果后重试。`));
   const ok = await new Promise((resolve) => {
     s.approval = { desc, tabId, key, resolve, waiting: true };
     setTimeout(() => resolve(null), APPROVAL_WAIT_MS);
     pushUi(tabId, uiState(name));
-    if (set.notifyApproval) notify(`approval:${name}`, 'Nabitab', `${host}: ${desc} — 허용할지 에이전트 창에서 골라 주십시오.`);
+    if (set.notifyApproval) notify(`approval:${name}`, 'Nabitab', T(`${host}: ${desc} — 허용할지 에이전트 창에서 골라 주십시오.`, `${host}: ${desc} — choose whether to allow it in the agent window.`, `${host}: ${desc} — 許可するかエージェントウィンドウで選んでください。`, `${host}: ${desc} — 请在代理窗口中选择是否允许。`));
   });
   if (ok === null) {
     s.approval.waiting = false; // 표시는 남겨 두고, 나중에 허용하면 다시 시도할 때 통과합니다.
-    throw new Error(`${desc}을(를) 누르기 전에 사용자 승인이 필요한데 25초 안에 답이 없었습니다. 사용자에게 에이전트 창(또는 Nabitab 팝업)에서 허용해 달라고 말한 뒤 같은 동작을 다시 시도하십시오.`);
+    throw new Error(T(`${desc}을(를) 누르기 전에 사용자 승인이 필요한데 25초 안에 답이 없었습니다. 사용자에게 에이전트 창(또는 Nabitab 팝업)에서 허용해 달라고 말한 뒤 같은 동작을 다시 시도하십시오.`, `Clicking ${desc} needs user approval, but there was no answer within 25 seconds. Ask the user to allow it in the agent window (or the Nabitab popup), then try the same action again.`, `${desc} を押す前にユーザーの承認が必要ですが、25 秒以内に応答がありませんでした。エージェントウィンドウ(または Nabitab ポップアップ)で許可するようユーザーに伝えてから、同じ動作を再試行してください。`, `点击 ${desc} 前需要用户批准，但 25 秒内没有回应。请让用户在代理窗口（或 Nabitab 弹出窗口）中允许，然后重试同一操作。`));
   }
-  if (!ok) throw new Error(`사용자가 ${desc}을(를) 누르는 것을 거부했습니다. 사용자에게 확인하기 전에는 다시 시도하지 마십시오.`);
+  if (!ok) throw new Error(T(`사용자가 ${desc}을(를) 누르는 것을 거부했습니다. 사용자에게 확인하기 전에는 다시 시도하지 마십시오.`, `The user declined clicking ${desc}. Do not try again before checking with the user.`, `ユーザーが ${desc} を押すことを拒否しました。ユーザーに確認するまで再試行しないでください。`, `用户拒绝点击 ${desc}。在与用户确认之前请勿重试。`));
 }
 function answerApproval(name, allow) {
   const s = spaces.get(name);
@@ -498,7 +512,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   else Object.assign(item, { kind: 'page', text: tab?.id != null ? await readFrame(tab.id, info.frameId, 'text') : '' });
   // 크롬 웹 스토어, chrome:// 같은 페이지는 크롬이 확장의 읽기를 막습니다. 주소와 제목만 갔다는 것을 에이전트에게 알립니다.
   const unreadable = item.kind === 'page' && !item.text;
-  if (unreadable) item.note = '이 페이지는 크롬이 확장의 읽기를 막아 본문을 읽지 못했습니다. 주소와 제목만 전달되었습니다.';
+  if (unreadable) item.note = T('이 페이지는 크롬이 확장의 읽기를 막아 본문을 읽지 못했습니다. 주소와 제목만 전달되었습니다.', 'Chrome blocks extensions from reading this page, so its content could not be read. Only the address and title were sent.', 'このページは Chrome が拡張機能の読み取りを禁止しているため、本文を読めませんでした。アドレスとタイトルだけを送りました。', 'Chrome 禁止扩展读取此页面，无法读取正文。只发送了地址和标题。');
   const box = [...(await inboxItems()), item].slice(-INBOX_MAX);
   await saveInbox(box);
   confirmSent(tab, item.kind, unreadable, box.filter((x) => !x.read).length);
@@ -649,7 +663,7 @@ const API = {
   async clearLog() { logBuf = []; await chrome.storage.local.set({ actionLog: [] }); },
   // 설정 페이지의 한 메뉴를 엽니다. 이미 열린 설정 탭이 있으면 그 탭에서 메뉴만 바꿉니다(탭이 쌓이지 않게).
   async openSection({ id }) {
-    if (!SECTIONS.has(id)) throw new Error(`알 수 없는 메뉴입니다: ${id}`);
+    if (!SECTIONS.has(id)) throw new Error(T(`알 수 없는 메뉴입니다: ${id}`, `Unknown menu: ${id}`, `不明なメニューです: ${id}`, `未知菜单：${id}`));
     const base = chrome.runtime.getURL('ui/options.html');
     const tab = (await chrome.tabs.query({})).find((t) => t.url?.startsWith(base));
     if (tab) {
@@ -666,7 +680,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
     return void reply({ ok: true, result: null });
   }
   const fn = API[m.nabitabApi];
-  if (!fn) return void reply({ ok: false, error: `알 수 없는 요청입니다: ${m.nabitabApi}` });
+  if (!fn) return void reply({ ok: false, error: T(`알 수 없는 요청입니다: ${m.nabitabApi}`, `Unknown request: ${m.nabitabApi}`, `不明なリクエストです: ${m.nabitabApi}`, `未知请求：${m.nabitabApi}`) });
   ready.then(() => fn(m.args || {})).then((result) => reply({ ok: true, result }), (e) => reply({ ok: false, error: String(e?.message || e) }));
   return true;
 });
@@ -777,7 +791,7 @@ chrome.tabs.onCreated.addListener(async (tab) => {
   if (own) {
     await chrome.tabs.update(tab.id, { muted: true }).catch(() => {});
     if (tab.windowId === spaces.get(own).winId) saveSigsSoon();
-    if (tab.openerTabId != null) note(own, `새 탭이 열렸습니다: [${tab.id}] ${tab.pendingUrl || tab.url || ''}`);
+    if (tab.openerTabId != null) note(own, T(`새 탭이 열렸습니다: [${tab.id}] ${tab.pendingUrl || tab.url || ''}`, `A new tab opened: [${tab.id}] ${tab.pendingUrl || tab.url || ''}`, `新しいタブが開きました: [${tab.id}] ${tab.pendingUrl || tab.url || ''}`, `新标签页已打开：[${tab.id}] ${tab.pendingUrl || tab.url || ''}`));
     return;
   }
   // 에이전트 탭이 띄운 팝업 창입니다. 로그인 팝업의 opener 연결을 유지하기 위해 탭을 옮기지 않고
@@ -797,7 +811,7 @@ chrome.tabs.onCreated.addListener(async (tab) => {
   for (let i = 0; i < 20 && focusHistory.at(-1)?.id !== tab.windowId; i++) await sleep(50);
   const back = [...focusHistory].reverse().find((f) => f.id !== tab.windowId && spaceOfWindow(f.id) == null)?.id;
   if (back != null && back !== NONE) await chrome.windows.update(back, { focused: true }).catch(() => {});
-  note(name, `새 팝업 창이 열려 현재 탭으로 전환했습니다: [${tab.id}]`);
+  note(name, T(`새 팝업 창이 열려 현재 탭으로 전환했습니다: [${tab.id}]`, `A new popup window opened; switched the current tab to it: [${tab.id}]`, `新しいポップアップウィンドウが開いたため、現在のタブを切り替えました: [${tab.id}]`, `新弹出窗口已打开，已切换为当前标签页：[${tab.id}]`));
 });
 
 chrome.windows.onRemoved.addListener(async (id) => {
@@ -881,9 +895,11 @@ async function resolveTab(a) {
   } else {
     t = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.windowId === s.winId && t.active);
   }
-  if (!t) throw new Error(a.tab != null ? `${a.space} 작업 공간에 ${a.tab}번 탭이 없습니다.` : `${a.space} 작업 공간에 활성 탭이 없습니다.`);
+  if (!t) throw new Error(a.tab != null
+    ? T(`${a.space} 작업 공간에 ${a.tab}번 탭이 없습니다.`, `The ${a.space} workspace has no tab ${a.tab}.`, `${a.space} 作業スペースにタブ ${a.tab} はありません。`, `${a.space} 工作区中没有标签页 ${a.tab}。`)
+    : T(`${a.space} 작업 공간에 활성 탭이 없습니다.`, `The ${a.space} workspace has no active tab.`, `${a.space} 作業スペースにアクティブなタブがありません。`, `${a.space} 工作区中没有活动标签页。`));
   const dialog = tabState.get(t.id)?.dialog;
-  if (dialog && !DIALOG_OK.has(a.__cmd)) throw new Error(`대화상자가 열려 있어 페이지가 멈춰 있습니다. ${dialogText(dialog)}`);
+  if (dialog && !DIALOG_OK.has(a.__cmd)) throw new Error(T(`대화상자가 열려 있어 페이지가 멈춰 있습니다. ${dialogText(dialog)}`, `A dialog is open and the page is paused. ${dialogText(dialog)}`, `ダイアログが開いているため、ページが止まっています。${dialogText(dialog)}`, `对话框处于打开状态，页面已暂停。${dialogText(dialog)}`));
   if (!t.active) await chrome.tabs.update(t.id, { active: true });
   if (s.currentTab !== t.id) {
     s.currentTab = t.id;
@@ -929,10 +945,10 @@ function arrived(t, requested) {
 // ---- 인증 화면(CAPTCHA·봇 확인) 감지 ----
 // 인증 화면은 풀거나 우회하지 않습니다. 에이전트가 헤매지 않도록 알려 주어 사용자에게 넘기게 합니다.
 // 보이지 않는 reCAPTCHA v3·hCaptcha 배지와 화면에 없는 위젯은 세지 않습니다.
-const CHALLENGE_JS = `(() => {
+const challengeJs = () => `(() => {
   const shown = (el) => { const r = el.getBoundingClientRect(); return r.width >= 30 && r.height >= 30 && (!el.checkVisibility || el.checkVisibility({ visibilityProperty: true, opacityProperty: true })); };
   const frame = (re) => [...document.querySelectorAll('iframe')].some((f) => re.test(f.src) && !/size=invisible/.test(f.src) && shown(f));
-  if (/^(Just a moment|잠시만 기다리십시오|잠시만 기다려 주세요|Attention Required)/i.test(document.title) || document.querySelector('#challenge-form, #cf-challenge-running, #challenge-stage')) return { kind: 'Cloudflare 확인 화면', auto: true };
+  if (/^(Just a moment|잠시만 기다리십시오|잠시만 기다려 주세요|Attention Required)/i.test(document.title) || document.querySelector('#challenge-form, #cf-challenge-running, #challenge-stage')) return { kind: ${JSON.stringify(T('Cloudflare 확인 화면', 'Cloudflare check page', 'Cloudflare 確認画面', 'Cloudflare 验证页面'))}, auto: true };
   if (frame(/captcha-delivery\\.com/)) return { kind: 'DataDome' };
   const px = document.querySelector('#px-captcha'); if (px && shown(px)) return { kind: 'PerimeterX' };
   if (frame(/challenges\\.cloudflare\\.com/)) return { kind: 'Cloudflare Turnstile' };
@@ -943,7 +959,7 @@ const CHALLENGE_JS = `(() => {
 })()`;
 
 async function detectChallenge(tabId) {
-  return evalMain(tabId, CHALLENGE_JS).catch(() => null);
+  return evalMain(tabId, challengeJs()).catch(() => null);
 }
 
 // 이동 뒤에 붙일 안내입니다. Cloudflare 확인 화면은 보통 몇 초 안에 저절로 넘어가므로 최대 10초 기다려 봅니다.
@@ -958,17 +974,18 @@ async function challengeNote(tabId) {
     }
     if (!c) {
       const tab = await chrome.tabs.get(tabId);
-      return ` Cloudflare 확인 화면이 ${((Date.now() - t0) / 1000).toFixed(1)}초 만에 저절로 넘어갔습니다: [${tab.id}] ${tab.title} — ${tab.url}`;
+      const sec = ((Date.now() - t0) / 1000).toFixed(1);
+      return T(` Cloudflare 확인 화면이 ${sec}초 만에 저절로 넘어갔습니다: [${tab.id}] ${tab.title} — ${tab.url}`, ` The Cloudflare check page cleared by itself in ${sec}s: [${tab.id}] ${tab.title} — ${tab.url}`, ` Cloudflare 確認画面は ${sec} 秒で自動的に通過しました: [${tab.id}] ${tab.title} — ${tab.url}`, ` Cloudflare 验证页面在 ${sec} 秒后自动通过：[${tab.id}] ${tab.title} — ${tab.url}`);
     }
   }
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   const name = tab && spaceOfWindow(tab.windowId);
-  if (name && (await settings()).notifyChallenge) notify(`challenge:${name}`, 'Nabitab', `${hostOf(tab.url)}에 인증 화면(${c.kind})이 있습니다. 에이전트 창에서 직접 처리해 주십시오.`);
-  return ` ⚠ 인증 화면(${c.kind})이 있습니다. 풀거나 우회하지 말고 handoff로 사용자에게 넘긴 뒤, 사용자가 끝났다고 하면 reclaim하십시오.`;
+  if (name && (await settings()).notifyChallenge) notify(`challenge:${name}`, 'Nabitab', T(`${hostOf(tab.url)}에 인증 화면(${c.kind})이 있습니다. 에이전트 창에서 직접 처리해 주십시오.`, `${hostOf(tab.url)} shows a verification page (${c.kind}). Please handle it yourself in the agent window.`, `${hostOf(tab.url)} に認証画面(${c.kind})があります。エージェントウィンドウで直接対応してください。`, `${hostOf(tab.url)} 出现验证页面（${c.kind}）。请在代理窗口中亲自处理。`));
+  return T(` ⚠ 인증 화면(${c.kind})이 있습니다. 풀거나 우회하지 말고 handoff로 사용자에게 넘긴 뒤, 사용자가 끝났다고 하면 reclaim하십시오.`, ` ⚠ Verification page (${c.kind}). Do not solve or bypass it; hand it to the user with handoff, and reclaim when the user says they are done.`, ` ⚠ 認証画面(${c.kind})があります。解いたり回避したりせず、handoff でユーザーに渡し、ユーザーが終わったと言ったら reclaim してください。`, ` ⚠ 验证页面（${c.kind}）。不要破解或绕过，请用 handoff 交给用户，用户说完成后再 reclaim。`);
 }
 
 function normalizeUrl(u) {
-  if (!u) throw new Error('URL이 필요합니다.');
+  if (!u) throw new Error(T('URL이 필요합니다.', 'A URL is required.', 'URL が必要です。', '需要 URL。'));
   return /^[a-z][a-z0-9+.-]*:/i.test(u) ? u : `https://${u}`;
 }
 
@@ -1054,7 +1071,7 @@ chrome.debugger.onEvent.addListener((src, method, params) => {
     if (downloads.length > 20) downloads.shift();
     chrome.tabs.get(src.tabId).then((t) => {
       d.space = spaceOfWindow(t.windowId);
-      note(d.space, `다운로드가 시작되었습니다: ${d.name} (downloads --wait로 완료를 기다릴 수 있습니다)`);
+      note(d.space, T(`다운로드가 시작되었습니다: ${d.name} (downloads --wait로 완료를 기다릴 수 있습니다)`, `Download started: ${d.name} (use downloads --wait to wait for it to finish)`, `ダウンロードが始まりました: ${d.name} (downloads --wait で完了を待てます)`, `下载已开始：${d.name}（可用 downloads --wait 等待完成）`));
     }).catch(() => {});
   }
   for (const w of eventWaiters) {
@@ -1161,7 +1178,7 @@ async function frameOrigin(tabId, frames, frame, memo = new Map()) {
       break;
     } catch {}
   }
-  if (!owner) throw new Error(`iframe 위치를 알 수 없습니다: ${frame.url}`);
+  if (!owner) throw new Error(T(`iframe 위치를 알 수 없습니다: ${frame.url}`, `Cannot find the iframe position: ${frame.url}`, `iframe の位置がわかりません: ${frame.url}`, `无法确定 iframe 的位置：${frame.url}`));
   // 상자 좌표는 그 세션의 최상위 프레임 기준이므로, 그 프레임의 위치를 더합니다.
   const root = frames.find((f) => f.sid === owner.sid && f.isSessionRoot);
   const base = await frameOrigin(tabId, frames, root, memo);
@@ -1175,7 +1192,8 @@ async function frameOrigin(tabId, frames, frame, memo = new Map()) {
 // 같은 이름의 월드는 크롬이 재사용하므로, 디버거를 다시 붙여도 참조가 유지됩니다.
 // handle이 true면 값 대신 원격 객체 id를 돌려줍니다(파일 입력에 파일을 넣을 때).
 async function evalIn(tabId, frame, fn, arg, handle = false) {
-  const expression = `(${fn})((${pageLib})(), ${JSON.stringify(arg ?? null)})`;
+  // 페이지 함수도 T(...)로 문구를 고를 수 있도록 지금 언어와 T를 함께 넣습니다.
+  const expression = `(() => { const LANG = ${JSON.stringify(LANG)}; const T = ${T}; return (${fn})((${pageLib})(), ${JSON.stringify(arg ?? null)}); })()`;
   const key = `${tabId}|${frame.key}`;
   for (let attempt = 0; attempt < 2; attempt++) {
     let ctx = worlds.get(key);
@@ -1285,7 +1303,7 @@ function pageLib() {
       }
     } else if (sel.startsWith('role=')) {
       const m = /^role=([\w-]+)(?:\[name(\*?)="(.*)"\])?$/.exec(sel);
-      if (!m) throw new Error(`role 선택자 형식이 잘못되었습니다: ${sel} (예: role=button[name="제출"])`);
+      if (!m) throw new Error(T(`role 선택자 형식이 잘못되었습니다: ${sel} (예: role=button[name="제출"])`, `Invalid role selector: ${sel} (e.g. role=button[name="Submit"])`, `role セレクターの形式が正しくありません: ${sel} (例: role=button[name="送信"])`, `role 选择器格式错误：${sel}（例：role=button[name="提交"]）`));
       const [, role, partial, name] = m;
       list = [...walk()].filter((el) => {
         if (roleOf(el) !== role || !shown(el)) return false;
@@ -1340,9 +1358,9 @@ function pageSnapshot(L, o) {
       const h = el.getAttribute('href');
       if (h && !h.startsWith('javascript:')) line += ` -> ${L.cut(h)}`;
     }
-    if (off) line += ' (화면 밖)';
+    if (off) line += T(' (화면 밖)', ' (off-screen)', ' (画面外)', ' (屏幕外)');
     lines.push(line);
-    if (lines.length >= limit) { lines.push(`… ${limit}개에서 잘렸습니다.`); break; }
+    if (lines.length >= limit) { lines.push(T(`… ${limit}개에서 잘렸습니다.`, `… Truncated at ${limit}.`, `… ${limit} 件で打ち切りました。`, `… 已在 ${limit} 项处截断。`)); break; }
   }
   const head = o.main
     ? [`url: ${location.href}`, `title: ${document.title}`, `scroll: ${Math.round(scrollY)}/${Math.max(0, document.documentElement.scrollHeight - vh)}`]
@@ -1355,17 +1373,17 @@ async function pageLocate(L, t) {
   let el;
   if (t.ref) {
     el = L.refs().get(t.ref);
-    if (!el || !el.isConnected) return { error: `${t.ref} 참조가 만료되었습니다. snap을 다시 실행하십시오.` };
+    if (!el || !el.isConnected) return { error: T(`${t.ref} 참조가 만료되었습니다. snap을 다시 실행하십시오.`, `Ref ${t.ref} has expired. Run snap again.`, `参照 ${t.ref} は期限切れです。snap を再実行してください。`, `引用 ${t.ref} 已失效。请重新运行 snap。`) };
   } else {
     let list;
-    try { list = L.query(t.selector, t.any); } catch (e) { return { error: `선택자를 해석할 수 없습니다: ${e.message}` }; }
+    try { list = L.query(t.selector, t.any); } catch (e) { return { error: T(`선택자를 해석할 수 없습니다: ${e.message}`, `Cannot parse the selector: ${e.message}`, `セレクターを解釈できません: ${e.message}`, `无法解析选择器：${e.message}`) }; }
     if (list.length !== 1) return { count: list.length, candidates: list.slice(0, 5).map(L.describe) };
     el = list[0];
   }
   const desc = L.describe(el);
   if (t.any) return { count: 1, x: 0, y: 0, desc, covered: null, problem: null }; // 숨겨진 요소도 허용: 위치는 쓰지 않습니다.
-  if (!L.visible(el)) return { count: 1, desc, problem: '보이지 않습니다' };
-  if (el.disabled || el.getAttribute('aria-disabled') === 'true') return { count: 1, desc, problem: '비활성 상태입니다' };
+  if (!L.visible(el)) return { count: 1, desc, problem: T('보이지 않습니다', 'is not visible', '表示されていません', '不可见') };
+  if (el.disabled || el.getAttribute('aria-disabled') === 'true') return { count: 1, desc, problem: T('비활성 상태입니다', 'is disabled', '無効になっています', '已禁用') };
   el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
   let r = el.getBoundingClientRect();
   const hidden = document.visibilityState === 'hidden';
@@ -1381,7 +1399,7 @@ async function pageLocate(L, t) {
     if (window.top === window) await new Promise((res) => { requestAnimationFrame(() => requestAnimationFrame(() => res())); setTimeout(res, 100); });
     else await new Promise((res) => setTimeout(res, 50));
     const r2 = el.getBoundingClientRect();
-    if (r2.x !== r.x || r2.y !== r.y || r2.width !== r.width || r2.height !== r.height) return { count: 1, desc, problem: '움직이는 중입니다' };
+    if (r2.x !== r.x || r2.y !== r.y || r2.width !== r.width || r2.height !== r.height) return { count: 1, desc, problem: T('움직이는 중입니다', 'is moving', '動いています', '正在移动') };
     r = r2;
   }
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -1391,7 +1409,7 @@ async function pageLocate(L, t) {
   const covered = hit && hit !== el && !el.contains(hit) && !hit.contains(el) ? L.describe(hit) : null;
   // 링크이거나 폼을 제출하는 버튼일 때만 이동이 늦게 시작될 수 있습니다(입력란을 누르는 것은 이동하지 않습니다).
   const nav = !!el.closest('a[href], area[href]') || (!!el.form && (el.type === 'submit' || el.type === 'image'));
-  return { count: 1, x, y, desc, covered, problem: covered ? `${covered} 요소에 가려져 있습니다` : null, hidden, nav };
+  return { count: 1, x, y, desc, covered, problem: covered ? T(`${covered} 요소에 가려져 있습니다`, `is covered by ${covered}`, `${covered} に覆われています`, `被 ${covered} 遮挡`) : null, hidden, nav };
 }
 
 // 글을 쓰는 요소(텍스트 입력란, textarea, 편집 가능한 요소)면 포커스하고 커서를 끝에 둡니다. 아니면 ok: false.
@@ -1436,17 +1454,20 @@ function pageElement(L, t) {
 
 function pageSelect(L, t) {
   const el = L.pick(t);
-  if (!el) return { error: '대상을 찾을 수 없습니다.' };
-  if (el.localName !== 'select') return { error: `select 요소가 아닙니다: ${L.describe(el)}. 사용자 정의 드롭다운은 click으로 열고 항목을 클릭하십시오.` };
+  if (!el) return { error: T('대상을 찾을 수 없습니다.', 'Cannot find the target.', '対象が見つかりません。', '找不到目标。') };
+  if (el.localName !== 'select') return { error: T(`select 요소가 아닙니다: ${L.describe(el)}. 사용자 정의 드롭다운은 click으로 열고 항목을 클릭하십시오.`, `Not a select element: ${L.describe(el)}. For a custom dropdown, open it with click and click an option.`, `select 要素ではありません: ${L.describe(el)}。カスタムドロップダウンは click で開いて項目をクリックしてください。`, `不是 select 元素：${L.describe(el)}。自定义下拉菜单请用 click 打开后点击选项。`) };
   const opts = [...el.options];
   const picked = [];
   for (const v of t.values) {
     let op = opts.find((o) => o.value === v) || opts.find((o) => L.clean(o.label) === v);
     if (!op && /^#\d+$/.test(v)) op = opts[Number(v.slice(1))];
-    if (!op) return { error: `"${v}"에 맞는 항목이 없습니다. 항목: ${opts.map((o) => `${o.value}(${L.clean(o.label)})`).join(', ')}` };
+    if (!op) {
+      const all = opts.map((o) => `${o.value}(${L.clean(o.label)})`).join(', ');
+      return { error: T(`"${v}"에 맞는 항목이 없습니다. 항목: ${all}`, `No option matches "${v}". Options: ${all}`, `"${v}" に一致する項目がありません。項目: ${all}`, `没有与 "${v}" 匹配的选项。选项：${all}`) };
+    }
     picked.push(op);
   }
-  if (picked.length > 1 && !el.multiple) return { error: '여러 항목은 multiple select에서만 고를 수 있습니다.' };
+  if (picked.length > 1 && !el.multiple) return { error: T('여러 항목은 multiple select에서만 고를 수 있습니다.', 'Multiple options can be picked only in a multiple select.', '複数の項目は multiple select でのみ選べます。', '只有 multiple select 才能选择多个选项。') };
   for (const op of opts) op.selected = picked.includes(op);
   el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1459,7 +1480,7 @@ function pageText(L, t) {
   let root = document.querySelector('main, [role=main]') || document.body;
   if (t.target) {
     root = L.pick(t);
-    if (!root) return { error: '대상을 찾지 못했습니다. snap을 다시 실행하십시오.' };
+    if (!root) return { error: T('대상을 찾지 못했습니다. snap을 다시 실행하십시오.', 'Cannot find the target. Run snap again.', '対象が見つかりませんでした。snap を再実行してください。', '找不到目标。请重新运行 snap。') };
   }
   const SKIP = /^(script|style|noscript|template|svg|canvas|iframe|button|select|input|textarea)$/;
   const BLOCK = /^(p|div|section|article|header|aside|main|ul|ol|li|h[1-6]|tr|table|blockquote|pre|figure|figcaption|dl|dt|dd|form|fieldset|details|summary|hr)$/;
@@ -1507,7 +1528,7 @@ function pageText(L, t) {
   flush();
   let text = lines.join('\n');
   const max = t.max || 20000;
-  if (text.length > max) text = `${text.slice(0, max)}\n… (이하 ${text.length - max}자 생략. --max로 늘릴 수 있습니다)`;
+  if (text.length > max) text = text.slice(0, max) + T(`\n… (이하 ${text.length - max}자 생략. --max로 늘릴 수 있습니다)`, `\n… (${text.length - max} more characters omitted. Raise the limit with --max)`, `\n… (以下 ${text.length - max} 文字省略。--max で増やせます)`, `\n…（以下省略 ${text.length - max} 个字符。可用 --max 增加）`);
   return { url: location.href, title: document.title, text };
 }
 
@@ -1516,7 +1537,7 @@ function pageText(L, t) {
 // href·src는 절대 주소로 돌려줍니다. 필드가 없으면 항목의 글자와 첫 링크를 뽑습니다.
 function pageExtract(L, t) {
   let items;
-  try { items = L.query(t.items); } catch (e) { return { error: `항목 선택자를 해석할 수 없습니다: ${e.message}` }; }
+  try { items = L.query(t.items); } catch (e) { return { error: T(`항목 선택자를 해석할 수 없습니다: ${e.message}`, `Cannot parse the item selector: ${e.message}`, `項目セレクターを解釈できません: ${e.message}`, `无法解析项目选择器：${e.message}`) }; }
   const value = (el, spec) => {
     const m = /^(.*?)(?:@([\w-]+))?$/.exec(spec.trim());
     const sel = m[1].trim();
@@ -1535,7 +1556,7 @@ function pageExtract(L, t) {
         : { text: L.clean(el.innerText).slice(0, 300), link: (el.closest('a[href]') || el.querySelector('a[href]'))?.href || null });
     }
   } catch (e) {
-    return { error: `필드 선택자를 해석할 수 없습니다: ${e.message}` };
+    return { error: T(`필드 선택자를 해석할 수 없습니다: ${e.message}`, `Cannot parse the field selector: ${e.message}`, `フィールドセレクターを解釈できません: ${e.message}`, `无法解析字段选择器：${e.message}`) };
   }
   const root = document.scrollingElement || document.documentElement;
   // gap: 문서 끝까지 남은 높이. collect가 끝에 닿았는지 판단합니다.
@@ -1551,7 +1572,7 @@ function pageCount(L, selector) {
 // 창이 가려져 페이지가 숨김 상태일 때 쓰는 DOM 이벤트 대체 경로입니다(isTrusted는 false가 됩니다).
 function pageDomClick(L, t) {
   const el = L.pick(t);
-  if (!el) return { error: '클릭할 요소를 찾을 수 없습니다.' };
+  if (!el) return { error: T('클릭할 요소를 찾을 수 없습니다.', 'Cannot find the element to click.', 'クリックする要素が見つかりません。', '找不到要点击的元素。') };
   el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
   const r = el.getBoundingClientRect();
   const o = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 };
@@ -1570,7 +1591,7 @@ function pageDomClick(L, t) {
 
 function pageDomHover(L, t) {
   const el = L.pick(t);
-  if (!el) return { error: '호버할 요소를 찾을 수 없습니다.' };
+  if (!el) return { error: T('호버할 요소를 찾을 수 없습니다.', 'Cannot find the element to hover over.', 'ホバーする要素が見つかりません。', '找不到要悬停的元素。') };
   el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
   const r = el.getBoundingClientRect();
   const o = { bubbles: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
@@ -1587,7 +1608,7 @@ function pageDomHover(L, t) {
 // HTML5 끌어놓기와 포인터 기반 끌기를 모두 흉내 냅니다. 두 요소가 같은 프레임에 있어야 합니다.
 function pageDomDrag(L, t) {
   const src = L.pick(t.from), dst = L.pick(t.to);
-  if (!src || !dst) return { error: '끌 요소 또는 놓을 요소를 찾을 수 없습니다.' };
+  if (!src || !dst) return { error: T('끌 요소 또는 놓을 요소를 찾을 수 없습니다.', 'Cannot find the element to drag or the element to drop on.', 'ドラッグする要素またはドロップ先の要素が見つかりません。', '找不到要拖动的元素或放置目标元素。') };
   const at = (el) => { const r = el.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; };
   const base = { bubbles: true, cancelable: true, composed: true };
   const p = { pointerId: 1, pointerType: 'mouse', isPrimary: true };
@@ -1639,7 +1660,7 @@ function pageDomType(L, t) {
     document.execCommand('insertText', false, t.text);
     return {};
   }
-  return { error: '입력할 요소에 포커스가 없습니다. 먼저 입력란을 클릭하십시오.' };
+  return { error: T('입력할 요소에 포커스가 없습니다. 먼저 입력란을 클릭하십시오.', 'No element to type into has focus. Click an input field first.', '入力する要素にフォーカスがありません。先に入力欄をクリックしてください。', '没有可输入的元素获得焦点。请先点击输入框。') };
 }
 
 // 포커스된 요소에 붙여넣기 이벤트를 보냅니다. 사용자 클립보드는 쓰지 않습니다.
@@ -1668,7 +1689,10 @@ function pageDomPress(L, t) {
   return {};
 }
 
-const HIDDEN_NOTE = ' (에이전트 창이 가려져 있어 DOM 이벤트로 대체했습니다. 실제 입력이 필요하면 창이 보이게 하십시오.)';
+const hiddenNote = () => T(' (에이전트 창이 가려져 있어 DOM 이벤트로 대체했습니다. 실제 입력이 필요하면 창이 보이게 하십시오.)',
+  ' (The agent window is hidden, so this fell back to DOM events. If real input is needed, make the window visible.)',
+  ' (エージェントウィンドウが隠れているため、DOM イベントで代替しました。実際の入力が必要ならウィンドウを見えるようにしてください。)',
+  ' (代理窗口被遮挡，已改用 DOM 事件。如需真实输入，请让窗口可见。)');
 
 async function isHidden(tabId) {
   return (await evalMain(tabId, 'document.visibilityState')) === 'hidden';
@@ -1704,7 +1728,7 @@ async function locate(tabId, target, o = {}) {
     let found = null;
     if (isRef(target)) {
       const frame = frames.find((f) => f.key === s.refFrames.get(target));
-      if (!frame) throw new Error(`${target} 참조가 만료되었습니다. snap을 다시 실행하십시오.`);
+      if (!frame) throw new Error(T(`${target} 참조가 만료되었습니다. snap을 다시 실행하십시오.`, `Ref ${target} has expired. Run snap again.`, `参照 ${target} は期限切れです。snap を再実行してください。`, `引用 ${target} 已失效。请重新运行 snap。`));
       const r = await evalIn(tabId, frame, pageLocate, { ref: target, stable, hit, any });
       if (r.error) throw new Error(r.error);
       found = { frame, r };
@@ -1721,8 +1745,10 @@ async function locate(tabId, target, o = {}) {
       const total = hits.reduce((n, h) => n + h.r.count, 0);
       if (total > 1) {
         const lines = hits.flatMap((h) => (h.r.candidates || [h.r.desc]).map((c) => `  ${c}${h.frame.isMain ? '' : ` (iframe ${h.frame.url})`}`));
-        const hint = hits.length > 1 ? '여러 프레임에 걸쳐 있으므로 snap의 참조(e12)를 쓰십시오.' : '더 구체적으로 지정하거나 >> nth=N을 붙이십시오.';
-        throw new Error(`"${target}"에 맞는 요소가 ${total}개입니다. ${hint}\n${lines.join('\n')}`);
+        const hint = hits.length > 1
+          ? T('여러 프레임에 걸쳐 있으므로 snap의 참조(e12)를 쓰십시오.', 'They span several frames, so use a ref (e12) from snap.', '複数のフレームにまたがっているため、snap の参照(e12)を使ってください。', '它们分布在多个框架中，请使用 snap 的引用(e12)。')
+          : T('더 구체적으로 지정하거나 >> nth=N을 붙이십시오.', 'Be more specific or add >> nth=N.', 'より具体的に指定するか、>> nth=N を付けてください。', '请指定得更具体，或加上 >> nth=N。');
+        throw new Error(T(`"${target}"에 맞는 요소가 ${total}개입니다. ${hint}\n${lines.join('\n')}`, `${total} elements match "${target}". ${hint}\n${lines.join('\n')}`, `"${target}" に一致する要素が ${total} 個あります。${hint}\n${lines.join('\n')}`, `有 ${total} 个元素匹配 "${target}"。${hint}\n${lines.join('\n')}`));
       }
       if (total === 1) found = hits[0];
     }
@@ -1732,7 +1758,10 @@ async function locate(tabId, target, o = {}) {
       return { frame: found.frame, x: o.x + found.r.x, y: o.y + found.r.y, w: found.r.w, h: found.r.h, desc: found.r.desc, covered: found.r.covered, hidden: !!found.r.hidden, nav: !!found.r.nav };
     }
     if (now >= end) {
-      throw new Error(found ? `${josa(`${target}(${found.r.desc})`, '이/가')} ${found.r.problem}.` : `"${target}"에 맞는 요소를 ${timeout ?? DEFAULT_TIMEOUT}ms 안에 찾지 못했습니다.`);
+      const ms = timeout ?? DEFAULT_TIMEOUT;
+      throw new Error(found
+        ? T(`${josa(`${target}(${found.r.desc})`, '이/가')} ${found.r.problem}.`, `${target}(${found.r.desc}) ${found.r.problem}.`, `${target}(${found.r.desc}) は${found.r.problem}。`, `${target}(${found.r.desc}) ${found.r.problem}。`)
+        : T(`"${target}"에 맞는 요소를 ${ms}ms 안에 찾지 못했습니다.`, `No element matching "${target}" was found within ${ms}ms.`, `"${target}" に一致する要素が ${ms}ms 以内に見つかりませんでした。`, `在 ${ms}ms 内未找到匹配 "${target}" 的元素。`));
     }
     await sleep(100);
   }
@@ -1757,6 +1786,7 @@ async function mouseAt(tabId, x, y, kind) {
 
 // select가 true면 포커스하면서 내용 전체를 선택하고, 그 결과를 st(tabId).preSelected에 남깁니다(type --clear가 왕복을 줄이려고 씁니다).
 async function focusTarget(tabId, target, timeout, select = false) {
+  st(tabId).covered = false;
   if (!COORD.exec(target)) {
     const loc = await locate(tabId, target, { timeout, hit: false });
     const r = await evalIn(tabId, loc.frame, pageFocusEditable, { ...tgt(target), select });
@@ -1764,7 +1794,8 @@ async function focusTarget(tabId, target, timeout, select = false) {
       st(tabId).preSelected = r.selected ? r : null;
       st(tabId).hidden = loc.hidden;
       st(tabId).focusFrameKey = loc.frame.key;
-      return `${isRef(target) ? target : `${target}(${loc.desc})`}에 포커스했습니다.`;
+      const label = isRef(target) ? target : `${target}(${loc.desc})`;
+      return T(`${label}에 포커스했습니다.`, `Focused ${label}.`, `${label} にフォーカスしました。`, `已聚焦 ${label}。`);
     }
   }
   return clickTarget(tabId, target, timeout);
@@ -1772,7 +1803,11 @@ async function focusTarget(tabId, target, timeout, select = false) {
 
 async function clickTarget(tabId, target, timeout, kind = 'click') {
   const verb = { click: '클릭', double: '더블클릭', hover: '호버' }[kind];
-  if (!target) throw new Error(`${verb}할 대상이 필요합니다. 참조(e12), 좌표(x,y), 선택자(text=…, role=…, css=…) 중 하나를 주십시오.`);
+  const did = (label) => T(`${josa(label, '을/를')} ${verb}했습니다.`,
+    `${{ click: 'Clicked', double: 'Double-clicked', hover: 'Hovered over' }[kind]} ${label}.`,
+    `${label} ${{ click: 'をクリック', double: 'をダブルクリック', hover: 'にホバー' }[kind]}しました。`,
+    `已${{ click: '点击', double: '双击', hover: '悬停于' }[kind]} ${label}。`);
+  if (!target) throw new Error(T(`${verb}할 대상이 필요합니다. 참조(e12), 좌표(x,y), 선택자(text=…, role=…, css=…) 중 하나를 주십시오.`, 'A target is needed: a ref (e12), coordinates (x,y), or a selector (text=…, role=…, css=…).', '対象が必要です。参照(e12)、座標(x,y)、セレクター(text=…, role=…, css=…)のいずれかを指定してください。', '需要目标。请提供引用(e12)、坐标(x,y)或选择器(text=…, role=…, css=…)之一。'));
   const fallback = (frame, t) => domFallback(tabId, frame, kind === 'hover' ? pageDomHover : pageDomClick, { ...t, double: kind === 'double' });
   const since = Date.now();
   const settle = (fence = true) => (kind === 'hover' ? '' : settleNavigation(tabId, since, fence));
@@ -1783,10 +1818,10 @@ async function clickTarget(tabId, target, timeout, kind = 'click') {
     st(tabId).focusFrameKey = main.key;
     if (hidden) {
       await fallback(main, { x: +m[1], y: +m[2] });
-      return `${josa(`(${m[1]}, ${m[2]})`, '을/를')} ${verb}했습니다.${HIDDEN_NOTE}` + (await settle());
+      return did(`(${m[1]}, ${m[2]})`) + hiddenNote() + (await settle());
     }
     await mouseAt(tabId, +m[1], +m[2], kind);
-    return `${josa(`(${m[1]}, ${m[2]})`, '을/를')} ${verb}했습니다.` + (await settle());
+    return did(`(${m[1]}, ${m[2]})`) + (await settle());
   }
   const loc = await locate(tabId, target, { timeout, stable: true });
   const hidden = (st(tabId).hidden = loc.hidden);
@@ -1795,10 +1830,12 @@ async function clickTarget(tabId, target, timeout, kind = 'click') {
   await approveAction(tabId, loc.desc);
   if (hidden) {
     await fallback(loc.frame, tgt(target));
-    return `${josa(label, '을/를')} ${verb}했습니다.${HIDDEN_NOTE}` + (await settle());
+    return did(label) + hiddenNote() + (await settle());
   }
   await mouseAt(tabId, loc.x, loc.y, kind);
-  return `${josa(label, '을/를')} ${verb}했습니다.` + (loc.covered ? ` 주의: 해당 위치를 ${loc.covered} 요소가 가리고 있습니다.` : '') + (await settle(loc.nav));
+  // type·paste가 이 경고를 결과에 붙일지 언어와 상관없이 알 수 있도록 표시해 둡니다.
+  st(tabId).covered = !!loc.covered;
+  return did(label) + (loc.covered ? T(` 주의: 해당 위치를 ${loc.covered} 요소가 가리고 있습니다.`, ` Warning: ${loc.covered} is covering that spot.`, ` 注意: その位置を ${loc.covered} が覆っています。`, ` 注意：该位置被 ${loc.covered} 遮挡。`) : '') + (await settle(loc.nav));
 }
 
 // 클릭·키 입력으로 페이지 이동이 시작됐으면 끝날 때까지(최대 5초) 기다리고, 이동한 페이지를 알려 줍니다.
@@ -1827,8 +1864,8 @@ async function settleNavigation(tabId, since, fence = true) {
     tab = await chrome.tabs.get(tabId);
   }
   return tab.status === 'loading'
-    ? ` 페이지가 아직 불러오는 중입니다: ${tab.pendingUrl || tab.url}`
-    : ` 페이지가 바뀌었습니다: [${tab.id}] ${tab.title} — ${tab.url}` + await challengeNote(tab.id);
+    ? T(` 페이지가 아직 불러오는 중입니다: ${tab.pendingUrl || tab.url}`, ` The page is still loading: ${tab.pendingUrl || tab.url}`, ` ページはまだ読み込み中です: ${tab.pendingUrl || tab.url}`, ` 页面仍在加载：${tab.pendingUrl || tab.url}`)
+    : T(` 페이지가 바뀌었습니다: [${tab.id}] ${tab.title} — ${tab.url}`, ` The page changed: [${tab.id}] ${tab.title} — ${tab.url}`, ` ページが変わりました: [${tab.id}] ${tab.title} — ${tab.url}`, ` 页面已变化：[${tab.id}] ${tab.title} — ${tab.url}`) + await challengeNote(tab.id);
 }
 
 // 실제 마우스로 끌어놓습니다. HTML5 끌어놓기(draggable)는 크롬이 가로챈 끌기 데이터를 놓을 위치에 전달하고,
@@ -1851,7 +1888,7 @@ async function mouseDrag(tabId, from, to) {
       }
     }
     await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: to.x, y: to.y, button: 'left', buttons: 0, clickCount: 1 });
-    return drag ? 'HTML5 끌어놓기' : '마우스 끌기';
+    return drag ? T('HTML5 끌어놓기', 'HTML5 drag and drop', 'HTML5 ドラッグ&ドロップ', 'HTML5 拖放') : T('마우스 끌기', 'mouse drag', 'マウスドラッグ', '鼠标拖动');
   } finally {
     await cdp(tabId, 'Input.setInterceptDrags', { enabled: false }).catch(() => {});
   }
@@ -1872,7 +1909,7 @@ function keyInfo(k) {
     const up = k.toUpperCase();
     return { key: k, code: /[A-Z]/.test(up) ? `Key${up}` : /\d/.test(k) ? `Digit${k}` : '', vk: up.charCodeAt(0), text: k };
   }
-  throw new Error(`알 수 없는 키입니다: ${k}`);
+  throw new Error(T(`알 수 없는 키입니다: ${k}`, `Unknown key: ${k}`, `不明なキーです: ${k}`, `未知按键：${k}`));
 }
 
 async function pressKey(tabId, combo) {
@@ -1880,7 +1917,7 @@ async function pressKey(tabId, combo) {
   const k = parts.pop();
   let modifiers = st(tabId).mods; // key down으로 누르고 있는 수정 키
   for (const p of parts) {
-    if (!MODS[p]) throw new Error(`알 수 없는 수정 키입니다: ${p}`);
+    if (!MODS[p]) throw new Error(T(`알 수 없는 수정 키입니다: ${p}`, `Unknown modifier key: ${p}`, `不明な修飾キーです: ${p}`, `未知修饰键：${p}`));
     modifiers |= MODS[p];
   }
   let { vk, text, code, key } = keyInfo(k);
@@ -1903,7 +1940,7 @@ function parseFields(args) {
   const fields = {};
   for (const arg of args) {
     const i = arg.indexOf('=');
-    if (i < 1) throw new Error(`필드는 이름=하위CSS[@속성]으로 쓰십시오: ${arg}`);
+    if (i < 1) throw new Error(T(`필드는 이름=하위CSS[@속성]으로 쓰십시오: ${arg}`, `Write fields as name=childCSS[@attr]: ${arg}`, `フィールドは 名前=子CSS[@属性] の形で書いてください: ${arg}`, `字段请写成 名称=子CSS[@属性]：${arg}`));
     fields[arg.slice(0, i)] = arg.slice(i + 1);
   }
   return fields;
@@ -1913,12 +1950,15 @@ const COMMANDS = {
   async status(a) {
     const tabs = await spaceTabs(a.space);
     const muted = tabs.filter((t) => t.mutedInfo?.muted).length;
-    return `연결되었습니다. 작업 공간 ${a.space}(전체 ${spaces.size}개), 탭 ${tabs.length}개(음소거 ${muted}개), 디버거 연결 ${attached.size}개.`;
+    return T(`연결되었습니다. 작업 공간 ${a.space}(전체 ${spaces.size}개), 탭 ${tabs.length}개(음소거 ${muted}개), 디버거 연결 ${attached.size}개.`,
+      `Connected. Workspace ${a.space} (${spaces.size} total), ${tabs.length} tabs (${muted} muted), ${attached.size} debugger attachments.`,
+      `接続しました。作業スペース ${a.space}(全 ${spaces.size} 個)、タブ ${tabs.length} 個(ミュート ${muted} 個)、デバッガー接続 ${attached.size} 個。`,
+      `已连接。工作区 ${a.space}（共 ${spaces.size} 个），标签页 ${tabs.length} 个（静音 ${muted} 个），调试器连接 ${attached.size} 个。`);
   },
 
   async tabs(a) {
     const tabs = await spaceTabs(a.space);
-    return tabs.map((t) => `${t.active ? '*' : ' '} [${t.id}] ${t.title || '(제목 없음)'} — ${t.url}`).join('\n');
+    return tabs.map((t) => `${t.active ? '*' : ' '} [${t.id}] ${t.title || T('(제목 없음)', '(untitled)', '(タイトルなし)', '(无标题)')} — ${t.url}`).join('\n');
   },
 
   async open(a) {
@@ -1959,13 +1999,13 @@ const COMMANDS = {
   async use(a) {
     const id = Number(a.argv?.[0]);
     const tabId = await resolveTab({ space: a.space, tab: id, __cmd: 'use' });
-    return `${tabId}번 탭을 활성화했습니다.`;
+    return T(`${tabId}번 탭을 활성화했습니다.`, `Activated tab ${tabId}.`, `タブ ${tabId} をアクティブにしました。`, `已激活标签页 ${tabId}。`);
   },
 
   async close(a) {
     const tabId = await resolveTab(a);
     await chrome.tabs.remove(tabId);
-    return `${tabId}번 탭을 닫았습니다.`;
+    return T(`${tabId}번 탭을 닫았습니다.`, `Closed tab ${tabId}.`, `タブ ${tabId} を閉じました。`, `已关闭标签页 ${tabId}。`);
   },
 
   // 최상위 문서, 열린 Shadow DOM, 화면에 보이는 iframe(다른 사이트 포함)의 요소를 한 번에 보여 줍니다.
@@ -1987,16 +2027,16 @@ const COMMANDS = {
         if (off && !a.all) continue;
       }
       const r = await evalIn(tabId, f, pageSnapshot, { all: !!a.all, start: count, main: f.isMain })
-        .catch((e) => ({ text: `(이 프레임을 읽을 수 없습니다: ${e.message})`, refs: [] }));
+        .catch((e) => ({ text: T(`(이 프레임을 읽을 수 없습니다: ${e.message})`, `(Cannot read this frame: ${e.message})`, `(このフレームを読み取れません: ${e.message})`, `(无法读取此框架：${e.message})`), refs: [] }));
       for (const ref of r.refs) refFrames.set(ref, f.key);
       count += r.refs.length;
       if (f.isMain) out.push(r.text);
-      else if (r.text) out.push(`[iframe] ${f.url}${off ? ' (화면 밖)' : ''}\n${r.text.split('\n').map((l) => `  ${l}`).join('\n')}`);
+      else if (r.text) out.push(`[iframe] ${f.url}${off ? T(' (화면 밖)', ' (off-screen)', ' (画面外)', ' (屏幕外)') : ''}\n${r.text.split('\n').map((l) => `  ${l}`).join('\n')}`);
     }
     s.refFrames = refFrames;
     // 클릭 등으로 나중에 뜬 인증 위젯도 에이전트가 알 수 있도록 맨 위에 적습니다.
     const c = await detectChallenge(tabId);
-    if (c) out.unshift(`captcha: ${c.kind} — 풀거나 우회하지 말고 handoff로 사용자에게 넘기십시오.`);
+    if (c) out.unshift(T(`captcha: ${c.kind} — 풀거나 우회하지 말고 handoff로 사용자에게 넘기십시오.`, `captcha: ${c.kind} — do not solve or bypass it; hand it to the user with handoff.`, `captcha: ${c.kind} — 解いたり回避したりせず、handoff でユーザーに渡してください。`, `captcha: ${c.kind} — 不要破解或绕过，请用 handoff 交给用户。`));
     return out.join('\n');
   },
 
@@ -2021,7 +2061,7 @@ const COMMANDS = {
   // 로그인한 상태 그대로 읽으므로 공개 크롤러가 못 보는 페이지도 모읍니다. 동작 간격 규칙이 있는 사이트는 페이지 사이에 그 간격을 둡니다.
   async crawl(a) {
     const start = normalizeUrl(a.argv?.[0]);
-    if (!/^https?:/i.test(start)) throw new Error('crawl은 http·https 주소만 받습니다.');
+    if (!/^https?:/i.test(start)) throw new Error(T('crawl은 http·https 주소만 받습니다.', 'crawl accepts only http and https URLs.', 'crawl は http・https のアドレスのみ受け付けます。', 'crawl 只接受 http 和 https 地址。'));
     const depthMax = a.depth ?? 2;
     const limit = Math.min(a.limit ?? 20, 200);
     const max = a.max ?? 3000;
@@ -2045,8 +2085,8 @@ const COMMANDS = {
     let host = null;
     let waited = 0;
     while (queue.length && pages.length < limit) {
-      if (Date.now() - t0 > budget) { notes.push(`시간 제한(${budget / 1000}초)에 걸려 멈췄습니다. 남은 링크 ${queue.length}개는 읽지 않았습니다.`); break; }
-      if (spaces.get(a.space)?.userOwned) { notes.push('사용자가 창을 넘겨받아 멈췄습니다.'); break; }
+      if (Date.now() - t0 > budget) { notes.push(T(`시간 제한(${budget / 1000}초)에 걸려 멈췄습니다. 남은 링크 ${queue.length}개는 읽지 않았습니다.`, `Stopped at the time limit (${budget / 1000}s). ${queue.length} remaining links were not read.`, `時間制限(${budget / 1000} 秒)に達したため停止しました。残りのリンク ${queue.length} 件は読んでいません。`, `已达到时间限制（${budget / 1000} 秒），已停止。剩余 ${queue.length} 个链接未读取。`)); break; }
+      if (spaces.get(a.space)?.userOwned) { notes.push(T('사용자가 창을 넘겨받아 멈췄습니다.', 'Stopped because the user took over the window.', 'ユーザーがウィンドウを引き継いだため停止しました。', '用户接管了窗口，已停止。')); break; }
       const { url, depth } = queue.shift();
       if (await blockedSite(url)) continue;
       const w = await pace({ ...a, __tabId: tabId, __url: url });
@@ -2054,7 +2094,7 @@ const COMMANDS = {
       const t = await navigate(async () => { await chrome.tabs.update(tabId, { url }); return tabId; });
       // 시작 주소가 리다이렉트되면(example.com → www.example.com) 도착한 호스트를 사이트 범위로 씁니다.
       if (host == null) host = hostOf(t.url);
-      else if (hostOf(t.url) !== host) { notes.push(`${url}는 다른 사이트(${t.url})로 넘어가서 건너뛰었습니다.`); continue; }
+      else if (hostOf(t.url) !== host) { notes.push(T(`${url}는 다른 사이트(${t.url})로 넘어가서 건너뛰었습니다.`, `Skipped ${url} because it went to another site (${t.url}).`, `${url} は別のサイト(${t.url})に移動したためスキップしました。`, `${url} 跳转到了其他网站（${t.url}），已跳过。`)); continue; }
       const c = await challengeNote(tabId);
       if (c) { notes.push(`${t.url}:${c}`); break; }
       // 문서를 다 받은 뒤에 본문과 링크를 그리는 사이트(Next.js 등)가 많아, 링크 수와 본문 길이가 멈출 때까지 최대 3초 기다립니다.
@@ -2080,7 +2120,7 @@ const COMMANDS = {
         queue.push({ url: u.href.replace(/#.*$/, ''), depth: depth + 1 });
       }
     }
-    if (waited) notes.push(`동작 간격 제한으로 ${(waited / 1000).toFixed(1)}초 기다렸습니다.`);
+    if (waited) notes.push(T(`동작 간격 제한으로 ${(waited / 1000).toFixed(1)}초 기다렸습니다.`, `Waited ${(waited / 1000).toFixed(1)}s for the rate limit.`, `動作間隔の制限で ${(waited / 1000).toFixed(1)} 秒待ちました。`, `因操作间隔限制等待了 ${(waited / 1000).toFixed(1)} 秒。`));
     const note = notes.length ? notes.join(' ') : undefined;
     return { count: pages.length, left: queue.length, seconds: +((Date.now() - t0) / 1000).toFixed(1), ...(note && { note }), pages };
   },
@@ -2089,7 +2129,7 @@ const COMMANDS = {
   async extract(a) {
     const tabId = await resolveTab(a);
     const [items, ...rest] = a.argv || [];
-    if (!items) throw new Error('extract <항목 선택자> [이름=하위CSS[@속성]...]로 쓰십시오. 예: extract css=article link=a@href 글=h2');
+    if (!items) throw new Error(T('extract <항목 선택자> [이름=하위CSS[@속성]...]로 쓰십시오. 예: extract css=article link=a@href 글=h2', 'Usage: extract <item selector> [name=childCSS[@attr]...]. Example: extract css=article link=a@href title=h2', '使い方: extract <項目セレクター> [名前=子CSS[@属性]...]。例: extract css=article link=a@href title=h2', '用法：extract <项目选择器> [名称=子CSS[@属性]...]。例：extract css=article link=a@href title=h2'));
     const r = await evalIn(tabId, await mainFrame(tabId), pageExtract, { items, fields: parseFields(rest), limit: a.limit ?? 100 });
     if (r.error) throw new Error(r.error);
     return { count: r.rows.length, total: r.total, rows: r.rows };
@@ -2101,7 +2141,7 @@ const COMMANDS = {
   async collect(a) {
     const tabId = await resolveTab(a);
     const [items, ...rest] = a.argv || [];
-    if (!items) throw new Error('collect <항목 선택자> [이름=하위CSS[@속성]...]로 쓰십시오.');
+    if (!items) throw new Error(T('collect <항목 선택자> [이름=하위CSS[@속성]...]로 쓰십시오.', 'Usage: collect <item selector> [name=childCSS[@attr]...].', '使い方: collect <項目セレクター> [名前=子CSS[@属性]...]。', '用法：collect <项目选择器> [名称=子CSS[@属性]...]。'));
     const fields = parseFields(rest);
     const limit = a.limit ?? 50;
     const scrolls = a.scrolls ?? 10;
@@ -2154,9 +2194,12 @@ const COMMANDS = {
       }
     }
     const notes = [];
-    if (waited) notes.push(`동작 간격 제한으로 ${(waited / 1000).toFixed(1)}초 기다렸습니다.`);
+    if (waited) notes.push(T(`동작 간격 제한으로 ${(waited / 1000).toFixed(1)}초 기다렸습니다.`, `Waited ${(waited / 1000).toFixed(1)}s for the rate limit.`, `動作間隔の制限で ${(waited / 1000).toFixed(1)} 秒待ちました。`, `因操作间隔限制等待了 ${(waited / 1000).toFixed(1)} 秒。`));
     if (hiddenSeen && rows.length < limit) {
-      notes.push('에이전트 창이 가려져 크롬이 화면 갱신을 멈춘 상태였습니다. 목록이 실제로 끝났을 수도 있지만, IntersectionObserver로 새 항목을 불러오는 사이트라면 더 오지 않은 것일 수 있습니다. 그때는 에이전트 창이 다른 창에 완전히 가려지지 않게 두고 다시 실행하십시오.');
+      notes.push(T('에이전트 창이 가려져 크롬이 화면 갱신을 멈춘 상태였습니다. 목록이 실제로 끝났을 수도 있지만, IntersectionObserver로 새 항목을 불러오는 사이트라면 더 오지 않은 것일 수 있습니다. 그때는 에이전트 창이 다른 창에 완전히 가려지지 않게 두고 다시 실행하십시오.',
+        'The agent window was hidden, so Chrome had paused rendering. The list may really have ended, but on sites that load new items with IntersectionObserver, more may simply not have arrived. In that case, keep the agent window from being fully covered by other windows and run it again.',
+        'エージェントウィンドウが隠れていたため、Chrome が画面の更新を止めていました。リストが本当に終わった可能性もありますが、IntersectionObserver で新しい項目を読み込むサイトなら、続きが来なかっただけかもしれません。その場合は、エージェントウィンドウが他のウィンドウに完全に隠れないようにして再実行してください。',
+        '代理窗口被遮挡，Chrome 暂停了页面渲染。列表可能确实已结束，但如果网站用 IntersectionObserver 加载新项目，可能只是后续内容没有加载出来。此时请让代理窗口不被其他窗口完全遮挡，然后重新运行。'));
     }
     const note = notes.length ? notes.join(' ') : undefined;
     return { count: rows.length, scrolls: done, ...(note && { note }), rows };
@@ -2180,7 +2223,7 @@ const COMMANDS = {
   async drag(a) {
     const tabId = await resolveTab(a);
     const [from, to] = a.argv || [];
-    if (!from || !to) throw new Error('drag <끌 대상> <놓을 대상>으로 쓰십시오.');
+    if (!from || !to) throw new Error(T('drag <끌 대상> <놓을 대상>으로 쓰십시오.', 'Usage: drag <source> <destination>.', '使い方: drag <ドラッグ対象> <ドロップ先>。', '用法：drag <拖动目标> <放置目标>。'));
     const hidden = await isHidden(tabId);
     const point = async (t) => {
       const m = COORD.exec(t);
@@ -2189,46 +2232,48 @@ const COMMANDS = {
     const dst = await point(to);
     const src = await point(from); // 놓을 곳을 먼저 화면에 들인 뒤 끌 대상을 찾아, 둘 다 보이는 위치에서 끕니다.
     if (hidden) {
-      if (src.frame.key !== dst.frame.key) throw new Error('창이 가려진 상태에서는 같은 프레임 안에서만 끌 수 있습니다.');
+      if (src.frame.key !== dst.frame.key) throw new Error(T('창이 가려진 상태에서는 같은 프레임 안에서만 끌 수 있습니다.', 'While the window is hidden, you can drag only within the same frame.', 'ウィンドウが隠れている間は、同じフレーム内でのみドラッグできます。', '窗口被遮挡时，只能在同一框架内拖动。'));
       await domFallback(tabId, src.frame, pageDomDrag, { from: src.t, to: dst.t });
-      return `${josa(from, '을/를')} ${to}에 끌어 놓았습니다.${HIDDEN_NOTE}`;
+      return T(`${josa(from, '을/를')} ${to}에 끌어 놓았습니다.`, `Dragged ${from} to ${to}.`, `${from} を ${to} にドラッグしました。`, `已将 ${from} 拖到 ${to}。`) + hiddenNote();
     }
     const how = await mouseDrag(tabId, src, dst);
-    return `${josa(from, '을/를')} ${to}에 끌어 놓았습니다(${how}).`;
+    return T(`${josa(from, '을/를')} ${to}에 끌어 놓았습니다(${how}).`, `Dragged ${from} to ${to} (${how}).`, `${from} を ${to} にドラッグしました(${how})。`, `已将 ${from} 拖到 ${to}（${how}）。`);
   },
 
   // 값, 보이는 이름, #순번(0부터) 중 하나로 고릅니다. multiple select는 여러 개를 줄 수 있습니다.
   async select(a) {
     const tabId = await resolveTab(a);
     const [target, ...values] = a.argv || [];
-    if (!target || !values.length) throw new Error('select <대상> <값 또는 이름...>으로 쓰십시오. 순번은 #0처럼 씁니다.');
+    if (!target || !values.length) throw new Error(T('select <대상> <값 또는 이름...>으로 쓰십시오. 순번은 #0처럼 씁니다.', 'Usage: select <target> <value or label...>. Write an index like #0.', '使い方: select <対象> <値または名前...>。順番は #0 のように書きます。', '用法：select <目标> <值或名称...>。序号写成 #0 这样。'));
     const loc = await locate(tabId, target, { timeout: a.timeout, hit: false });
     const r = await evalIn(tabId, loc.frame, pageSelect, { ...tgt(target), values });
     if (r.error) throw new Error(r.error);
-    return `${isRef(target) ? target : `${target}(${loc.desc})`}에서 ${josa(r.picked.join(', '), '을/를')} 선택했습니다.`;
+    const label = isRef(target) ? target : `${target}(${loc.desc})`;
+    const picked = r.picked.join(', ');
+    return T(`${label}에서 ${josa(picked, '을/를')} 선택했습니다.`, `Selected ${picked} in ${label}.`, `${label} で ${picked} を選択しました。`, `已在 ${label} 中选择 ${picked}。`);
   },
 
   // 파일 입력(숨겨져 있어도)에는 파일을 바로 넣고, 파일 선택 창을 여는 버튼이면 창을 가로채 넣습니다.
   async upload(a) {
     const tabId = await resolveTab(a);
     const [target, ...files] = a.argv || [];
-    if (!target || !files.length) throw new Error('upload <대상> <파일 경로...>로 쓰십시오.');
+    if (!target || !files.length) throw new Error(T('upload <대상> <파일 경로...>로 쓰십시오.', 'Usage: upload <target> <file path...>.', '使い方: upload <対象> <ファイルパス...>。', '用法：upload <目标> <文件路径...>。'));
     const loc = await locate(tabId, target, { timeout: a.timeout, any: true });
     const t = { ...tgt(target), any: true };
     const label = isRef(target) ? target : `${target}(${loc.desc})`;
     if (await evalIn(tabId, loc.frame, pageIsFileInput, t)) {
       const objectId = await evalIn(tabId, loc.frame, pageElement, t, true);
       await send(tabId, loc.frame.sid, 'DOM.setFileInputFiles', { files, objectId });
-      return `${label}에 파일 ${files.length}개를 넣었습니다.`;
+      return T(`${label}에 파일 ${files.length}개를 넣었습니다.`, `Added ${files.length} files to ${label}.`, `${label} にファイルを ${files.length} 個入れました。`, `已向 ${label} 添加 ${files.length} 个文件。`);
     }
     await send(tabId, loc.frame.sid, 'Page.setInterceptFileChooserDialog', { enabled: true });
     try {
       const chooser = waitEvent(tabId, 'Page.fileChooserOpened', (a.timeout ?? DEFAULT_TIMEOUT) + 2000);
       await clickTarget(tabId, target, a.timeout);
       const ev = await chooser;
-      if (!ev) throw new Error(`${josa(label, '을/를')} 눌렀지만 파일 선택 창이 열리지 않았습니다.`);
+      if (!ev) throw new Error(T(`${josa(label, '을/를')} 눌렀지만 파일 선택 창이 열리지 않았습니다.`, `Clicked ${label}, but no file chooser opened.`, `${label} を押しましたが、ファイル選択ダイアログが開きませんでした。`, `已点击 ${label}，但文件选择窗口没有打开。`));
       await send(tabId, ev.sid, 'DOM.setFileInputFiles', { files, backendNodeId: ev.params.backendNodeId });
-      return `${josa(label, '이/가')} 연 파일 선택 창에 파일 ${files.length}개를 넣었습니다.`;
+      return T(`${josa(label, '이/가')} 연 파일 선택 창에 파일 ${files.length}개를 넣었습니다.`, `Added ${files.length} files to the file chooser opened by ${label}.`, `${label} が開いたファイル選択ダイアログにファイルを ${files.length} 個入れました。`, `已向 ${label} 打开的文件选择窗口添加 ${files.length} 个文件。`);
     } finally {
       await send(tabId, loc.frame.sid, 'Page.setInterceptFileChooserDialog', { enabled: false }).catch(() => {});
     }
@@ -2245,9 +2290,9 @@ const COMMANDS = {
       while (!mine().some((d) => d.state === 'inProgress') && mine().at(-1) === before && Date.now() < startBy) await sleep(100);
       while (mine().some((d) => d.state === 'inProgress') && Date.now() < end) await sleep(200);
     }
-    if (!mine().length) return '이 작업 공간의 탭에서 받은 파일이 없습니다.';
-    const label = { inProgress: '받는 중', completed: '완료', canceled: '취소됨' };
-    return mine().slice(-10).map((d) => `${label[d.state] || d.state}: ${d.name}${d.path ? ` -> ${d.path} (${d.bytes}바이트)` : ''}`).join('\n');
+    if (!mine().length) return T('이 작업 공간의 탭에서 받은 파일이 없습니다.', 'No files were downloaded from tabs in this workspace.', 'この作業スペースのタブでダウンロードしたファイルはありません。', '此工作区的标签页没有下载过文件。');
+    const label = { inProgress: T('받는 중', 'downloading', 'ダウンロード中', '下载中'), completed: T('완료', 'done', '完了', '完成'), canceled: T('취소됨', 'canceled', 'キャンセル済み', '已取消') };
+    return mine().slice(-10).map((d) => `${label[d.state] || d.state}: ${d.name}${d.path ? ` -> ${d.path} (${T(`${d.bytes}바이트`, `${d.bytes} bytes`, `${d.bytes} バイト`, `${d.bytes} 字节`)})` : ''}`).join('\n');
   },
 
   // 첫 인자가 참조나 선택자이면 먼저 클릭해 포커스를 옮긴 뒤 입력합니다.
@@ -2268,7 +2313,7 @@ const COMMANDS = {
         await sleep(50); // 리치 편집기가 selectionchange를 반영할 시간을 줍니다.
       }
       await domFallback(tabId, frame, pageDomType, { text, clear: !!a.clear });
-      return `${text.length}자를 입력했습니다.${HIDDEN_NOTE}`;
+      return T(`${text.length}자를 입력했습니다.`, `Typed ${text.length} characters.`, `${text.length} 文字を入力しました。`, `已输入 ${text.length} 个字符。`) + hiddenNote();
     }
     if (a.clear) {
       const sel = st(tabId).preSelected || (await evalIn(tabId, await focusFrame(tabId), pageSelectAll));
@@ -2278,7 +2323,7 @@ const COMMANDS = {
       if (!text) await pressKey(tabId, 'Backspace');
     }
     await cdp(tabId, 'Input.insertText', { text });
-    return `${text.length}자를 입력했습니다.` + (note.includes('주의') ? ` ${note}` : '');
+    return T(`${text.length}자를 입력했습니다.`, `Typed ${text.length} characters.`, `${text.length} 文字を入力しました。`, `已输入 ${text.length} 个字符。`) + (note && st(tabId).covered ? ` ${note}` : '');
   },
 
   // 붙여넣기입니다. 리치 편집기(Draft.js, Lexical, ProseMirror 등)는 붙여넣기 이벤트로 처리하므로
@@ -2294,31 +2339,31 @@ const COMMANDS = {
     }
     const frame = await focusFrame(tabId);
     const r = await evalIn(tabId, frame, pagePaste, { text, html: a.html || null });
-    const warn = note.includes('주의') ? ` ${note}` : '';
-    if (r.handled) return `${text.length}자를 붙여 넣었습니다(편집기가 붙여넣기를 처리).${warn}`;
-    if (!r.editable) throw new Error('붙여 넣을 요소에 포커스가 없습니다. 대상을 주거나 먼저 입력란을 클릭하십시오.');
+    const warn = note && st(tabId).covered ? ` ${note}` : '';
+    if (r.handled) return T(`${text.length}자를 붙여 넣었습니다(편집기가 붙여넣기를 처리).`, `Pasted ${text.length} characters (the editor handled the paste).`, `${text.length} 文字を貼り付けました(エディターが貼り付けを処理)。`, `已粘贴 ${text.length} 个字符（编辑器处理了粘贴）。`) + warn;
+    if (!r.editable) throw new Error(T('붙여 넣을 요소에 포커스가 없습니다. 대상을 주거나 먼저 입력란을 클릭하십시오.', 'No element to paste into has focus. Give a target or click an input field first.', '貼り付ける要素にフォーカスがありません。対象を指定するか、先に入力欄をクリックしてください。', '没有可粘贴的元素获得焦点。请指定目标或先点击输入框。'));
     if (await isHidden(tabId)) {
       await domFallback(tabId, frame, pageDomType, { text, clear: false });
-      return `${text.length}자를 붙여 넣었습니다(일반 입력).${HIDDEN_NOTE}`;
+      return T(`${text.length}자를 붙여 넣었습니다(일반 입력).`, `Pasted ${text.length} characters (as plain input).`, `${text.length} 文字を貼り付けました(通常入力)。`, `已粘贴 ${text.length} 个字符（普通输入）。`) + hiddenNote();
     }
     await cdp(tabId, 'Input.insertText', { text });
-    return `${text.length}자를 붙여 넣었습니다(일반 입력).${warn}`;
+    return T(`${text.length}자를 붙여 넣었습니다(일반 입력).`, `Pasted ${text.length} characters (as plain input).`, `${text.length} 文字を貼り付けました(通常入力)。`, `已粘贴 ${text.length} 个字符（普通输入）。`) + warn;
   },
 
   async press(a) {
     const tabId = await resolveTab(a);
     const combo = a.argv?.[0];
-    if (!combo) throw new Error('누를 키가 필요합니다. 예: Enter, Control+a');
+    if (!combo) throw new Error(T('누를 키가 필요합니다. 예: Enter, Control+a', 'A key to press is required. Example: Enter, Control+a', '押すキーが必要です。例: Enter, Control+a', '需要要按的键。例：Enter, Control+a'));
     const since = Date.now();
     const fallback = await pressKey(tabId, combo);
-    return `${josa(combo, '을/를')} 눌렀습니다.` + (fallback ? HIDDEN_NOTE : '') + (await settleNavigation(tabId, since, /^(Enter|NumpadEnter)$/.test(combo.split('+').pop())));
+    return T(`${josa(combo, '을/를')} 눌렀습니다.`, `Pressed ${combo}.`, `${combo} を押しました。`, `已按下 ${combo}。`) + (fallback ? hiddenNote() : '') + (await settleNavigation(tabId, since, /^(Enter|NumpadEnter)$/.test(combo.split('+').pop())));
   },
 
   async scroll(a) {
     const tabId = await resolveTab(a);
     const v = a.argv?.[0];
     const dy = v == null || v === 'down' ? 600 : v === 'up' ? -600 : Number(v);
-    if (!Number.isFinite(dy)) throw new Error('스크롤 양은 숫자, up, down 중 하나여야 합니다.');
+    if (!Number.isFinite(dy)) throw new Error(T('스크롤 양은 숫자, up, down 중 하나여야 합니다.', 'The scroll amount must be a number, up, or down.', 'スクロール量は数値、up、down のいずれかにしてください。', '滚动量必须是数字、up 或 down。'));
     if (await isHidden(tabId)) {
       await evalMain(tabId, `scrollBy(0, ${dy})`);
     } else {
@@ -2326,14 +2371,15 @@ const COMMANDS = {
       await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseWheel', x: w / 2, y: h / 2, deltaX: 0, deltaY: dy });
       await sleep(300);
     }
-    return `스크롤 위치: ${await evalMain(tabId, 'Math.round(scrollY)')}`;
+    const pos = await evalMain(tabId, 'Math.round(scrollY)');
+    return T(`스크롤 위치: ${pos}`, `Scroll position: ${pos}`, `スクロール位置: ${pos}`, `滚动位置：${pos}`);
   },
 
   // 시간(ms), 텍스트, 선택자(text=, role=, css=), 주소(url=일부)를 기다립니다. --gone이면 사라질 때까지 기다립니다.
   async wait(a) {
     const v = (a.argv || []).join(' ');
-    if (/^\d+$/.test(v)) { await sleep(Number(v)); return `${v}ms 기다렸습니다.`; }
-    if (!v) throw new Error('기다릴 시간(ms), 텍스트, 선택자, url=주소 중 하나가 필요합니다.');
+    if (/^\d+$/.test(v)) { await sleep(Number(v)); return T(`${v}ms 기다렸습니다.`, `Waited ${v}ms.`, `${v}ms 待ちました。`, `已等待 ${v}ms。`); }
+    if (!v) throw new Error(T('기다릴 시간(ms), 텍스트, 선택자, url=주소 중 하나가 필요합니다.', 'Give a time (ms), text, a selector, or url=address to wait for.', '待つ時間(ms)、テキスト、セレクター、url=アドレスのいずれかが必要です。', '需要等待时间(ms)、文本、选择器或 url=地址之一。'));
     const tabId = await resolveTab(a);
     const timeout = a.timeout ?? 10000;
     const end = Date.now() + timeout;
@@ -2348,7 +2394,7 @@ const COMMANDS = {
     } else if (isSelector(v)) {
       check = async () => {
         let n = 0;
-        for (const f of await listFrames(tabId)) n += await evalIn(tabId, f, pageCount, v).catch((e) => { if (/선택자|형식/.test(e.message)) throw e; return 0; });
+        for (const f of await listFrames(tabId)) n += await evalIn(tabId, f, pageCount, v).catch((e) => { if (/^Error: /.test(e.message)) throw e; return 0; });
         return n > 0;
       };
     } else {
@@ -2356,25 +2402,31 @@ const COMMANDS = {
       check = async () => evalMain(tabId, expr).catch(() => false);
     }
     while (Date.now() < end) {
-      if ((await check()) !== gone) return v.startsWith('js=') ? `조건이 ${gone ? '거짓' : '참'}이 되었습니다: ${v.slice(3)}` : `${josa(`"${v}"`, '이/가')} ${gone ? '사라졌습니다' : '나타났습니다'}.`;
+      if ((await check()) !== gone) {
+        return v.startsWith('js=')
+          ? T(`조건이 ${gone ? '거짓' : '참'}이 되었습니다: ${v.slice(3)}`, `The condition became ${gone ? 'false' : 'true'}: ${v.slice(3)}`, `条件が${gone ? '偽' : '真'}になりました: ${v.slice(3)}`, `条件已变为${gone ? '假' : '真'}：${v.slice(3)}`)
+          : T(`${josa(`"${v}"`, '이/가')} ${gone ? '사라졌습니다' : '나타났습니다'}.`, `"${v}" ${gone ? 'disappeared' : 'appeared'}.`, `"${v}" が${gone ? '消えました' : '現れました'}。`, `"${v}" 已${gone ? '消失' : '出现'}。`);
+      }
       await sleep(200);
     }
-    throw new Error(v.startsWith('js=') ? `조건이 ${timeout}ms 안에 ${gone ? '거짓' : '참'}이 되지 않았습니다: ${v.slice(3)}` : `${josa(`"${v}"`, '이/가')} ${timeout}ms 안에 ${gone ? '사라지지' : '나타나지'} 않았습니다.`);
+    throw new Error(v.startsWith('js=')
+      ? T(`조건이 ${timeout}ms 안에 ${gone ? '거짓' : '참'}이 되지 않았습니다: ${v.slice(3)}`, `The condition did not become ${gone ? 'false' : 'true'} within ${timeout}ms: ${v.slice(3)}`, `条件が ${timeout}ms 以内に${gone ? '偽' : '真'}になりませんでした: ${v.slice(3)}`, `条件未在 ${timeout}ms 内变为${gone ? '假' : '真'}：${v.slice(3)}`)
+      : T(`${josa(`"${v}"`, '이/가')} ${timeout}ms 안에 ${gone ? '사라지지' : '나타나지'} 않았습니다.`, `"${v}" did not ${gone ? 'disappear' : 'appear'} within ${timeout}ms.`, `"${v}" は ${timeout}ms 以内に${gone ? '消えません' : '現れません'}でした。`, `"${v}" 未在 ${timeout}ms 内${gone ? '消失' : '出现'}。`));
   },
 
   async dialog(a) {
     const tabId = await resolveTab(a);
     const s = st(tabId);
     const d = s.dialog;
-    if (!d) throw new Error('열린 대화상자가 없습니다.');
+    if (!d) throw new Error(T('열린 대화상자가 없습니다.', 'No dialog is open.', '開いているダイアログはありません。', '没有打开的对话框。'));
     const [action, ...rest] = a.argv || [];
-    if (action !== 'accept' && action !== 'dismiss') throw new Error('dialog accept [입력값] 또는 dialog dismiss로 쓰십시오.');
+    if (action !== 'accept' && action !== 'dismiss') throw new Error(T('dialog accept [입력값] 또는 dialog dismiss로 쓰십시오.', 'Usage: dialog accept [value] or dialog dismiss.', '使い方: dialog accept [入力値] または dialog dismiss。', '用法：dialog accept [输入值] 或 dialog dismiss。'));
     const params = { accept: action === 'accept' };
     if (rest.length) params.promptText = rest.join(' ');
     await send(tabId, d.sessionId, 'Page.handleJavaScriptDialog', params);
     // confirm 직후 prompt처럼 다음 대화상자가 응답보다 먼저 열릴 수 있으므로, 처리한 대화상자일 때만 지웁니다.
     if (s.dialog === d) s.dialog = null;
-    return `${d.type} 대화상자를 ${params.accept ? '수락' : '거절'}했습니다.`;
+    return T(`${d.type} 대화상자를 ${params.accept ? '수락' : '거절'}했습니다.`, `${params.accept ? 'Accepted' : 'Dismissed'} the ${d.type} dialog.`, `${d.type} ダイアログを${params.accept ? '承認' : '拒否'}しました。`, `已${params.accept ? '接受' : '拒绝'} ${d.type} 对话框。`);
   },
 
   async shot(a) {
@@ -2385,12 +2437,12 @@ const COMMANDS = {
     if (!st(tabId).dialog && await isHidden(tabId)) {
       const { windowId } = await chrome.tabs.get(tabId);
       if ((await chrome.windows.get(windowId)).state === 'minimized') {
-        if (!a.restore) throw new Error('에이전트 창이 최소화되어 있어 스크린샷을 찍을 수 없습니다. restore 옵션을 주면 창을 잠시 복원해 찍습니다.');
+        if (!a.restore) throw new Error(T('에이전트 창이 최소화되어 있어 스크린샷을 찍을 수 없습니다. restore 옵션을 주면 창을 잠시 복원해 찍습니다.', 'The agent window is minimized, so a screenshot cannot be taken. With the restore option, the window is briefly restored to take it.', 'エージェントウィンドウが最小化されているため、スクリーンショットを撮れません。restore オプションを付けると、ウィンドウを一時的に復元して撮ります。', '代理窗口已最小化，无法截图。加上 restore 选项会暂时恢复窗口再截图。'));
         await chrome.windows.update(windowId, { state: 'normal' });
         await sleep(300);
         reminimize = windowId;
       }
-      if (await isHidden(tabId)) throw new Error('에이전트 창이 다른 창에 가려져 있어 스크린샷을 찍을 수 없습니다. handoff로 창을 보이게 하십시오.');
+      if (await isHidden(tabId)) throw new Error(T('에이전트 창이 다른 창에 가려져 있어 스크린샷을 찍을 수 없습니다. handoff로 창을 보이게 하십시오.', 'The agent window is covered by another window, so a screenshot cannot be taken. Make the window visible with handoff.', 'エージェントウィンドウが他のウィンドウに隠れているため、スクリーンショットを撮れません。handoff でウィンドウを見えるようにしてください。', '代理窗口被其他窗口遮挡，无法截图。请用 handoff 让窗口可见。'));
     }
     let resized = false;
     try {
@@ -2442,7 +2494,9 @@ const COMMANDS = {
       await chrome.storage.local.set({ reloadSpaces: out });
     }
     setTimeout(() => chrome.runtime.reload(), 100);
-    return a.fresh ? '확장 프로그램을 다시 불러옵니다(작업 공간 정보를 넘기지 않음).' : '확장 프로그램을 다시 불러옵니다.';
+    return a.fresh
+      ? T('확장 프로그램을 다시 불러옵니다(작업 공간 정보를 넘기지 않음).', 'Reloading the extension (without carrying over workspace info).', '拡張機能を再読み込みします(作業スペースの情報は引き継ぎません)。', '正在重新加载扩展（不保留工作区信息）。')
+      : T('확장 프로그램을 다시 불러옵니다.', 'Reloading the extension.', '拡張機能を再読み込みします。', '正在重新加载扩展。');
   },
 
   async handoff(a) {
@@ -2451,24 +2505,27 @@ const COMMANDS = {
     spaces.get(a.space).userOwned = 'handoff'; // 조작 명령을 막고, release가 사용자가 쓰는 창을 닫지 않게 합니다.
     await saveSpaces();
     await refreshSpaceUi(a.space);
-    return `${a.space} 작업 공간의 창을 앞으로 가져왔습니다. 사용자가 작업을 이어받을 수 있습니다.`;
+    return T(`${a.space} 작업 공간의 창을 앞으로 가져왔습니다. 사용자가 작업을 이어받을 수 있습니다.`, `Brought the ${a.space} workspace window to the front. The user can take over now.`, `${a.space} 作業スペースのウィンドウを前面に出しました。ユーザーが作業を引き継げます。`, `已将 ${a.space} 工作区的窗口置于前台。用户可以接手操作。`);
   },
 
   // 작업 공간 목록입니다. spaces close <이름>은 그 공간의 창(팝업 포함)을 닫습니다.
   async spaces(a) {
     const [action, name] = a.argv || [];
     if (action === 'close') {
-      if (!spaces.has(name)) throw new Error(`${name} 작업 공간이 없습니다.`);
+      if (!spaces.has(name)) throw new Error(T(`${name} 작업 공간이 없습니다.`, `There is no ${name} workspace.`, `${name} 作業スペースはありません。`, `没有 ${name} 工作区。`));
       await closeSpace(name);
-      return `${name} 작업 공간을 닫았습니다.`;
+      return T(`${name} 작업 공간을 닫았습니다.`, `Closed the ${name} workspace.`, `${name} 作業スペースを閉じました。`, `已关闭 ${name} 工作区。`);
     }
-    if (action) throw new Error('spaces 또는 spaces close <이름>으로 쓰십시오.');
-    if (!spaces.size) return '작업 공간이 없습니다.';
+    if (action) throw new Error(T('spaces 또는 spaces close <이름>으로 쓰십시오.', 'Usage: spaces or spaces close <name>.', '使い方: spaces または spaces close <名前>。', '用法：spaces 或 spaces close <名称>。'));
+    if (!spaces.size) return T('작업 공간이 없습니다.', 'There are no workspaces.', '作業スペースはありません。', '没有工作区。');
     const lines = [];
     for (const [n, s] of spaces) {
       const tabs = await spaceTabs(n);
       const cur = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.active);
-      lines.push(`${n === a.space ? '*' : ' '} ${n}: 탭 ${tabs.length}개${s.userOwned === 'user' ? ', 사용자가 조작 중' : s.userOwned === 'stopped' ? ', 사용자가 멈춤' : s.userOwned ? ', 사용자에게 넘김' : ''} — ${cur?.url || ''}`);
+      const owner = s.userOwned === 'user' ? T(', 사용자가 조작 중', ', in use by the user', '、ユーザーが操作中', '，用户正在操作')
+        : s.userOwned === 'stopped' ? T(', 사용자가 멈춤', ', stopped by the user', '、ユーザーが停止', '，用户已停止')
+        : s.userOwned ? T(', 사용자에게 넘김', ', handed to the user', '、ユーザーに引き渡し済み', '，已交给用户') : '';
+      lines.push(`${n === a.space ? '*' : ' '} ${n}: ${T(`탭 ${tabs.length}개`, `${tabs.length} tabs`, `タブ ${tabs.length} 個`, `${tabs.length} 个标签页`)}${owner} — ${cur?.url || ''}`);
     }
     return lines.join('\n');
   },
@@ -2492,12 +2549,12 @@ const COMMANDS = {
     const [action, at, dy, dx] = a.argv || [];
     const m = COORD.exec(at || '');
     const type = { move: 'mouseMoved', down: 'mousePressed', up: 'mouseReleased', wheel: 'mouseWheel' }[action];
-    if (!type || !m) throw new Error('mouse move|down|up|wheel x,y ...로 쓰십시오. 예: mouse down 100,200');
-    if (await isHidden(tabId)) throw new Error('에이전트 창이 가려져 있어 크롬이 마우스 입력을 버립니다. 창이 보이게 하거나 click·drag를 쓰십시오.');
+    if (!type || !m) throw new Error(T('mouse move|down|up|wheel x,y ...로 쓰십시오. 예: mouse down 100,200', 'Usage: mouse move|down|up|wheel x,y ... Example: mouse down 100,200', '使い方: mouse move|down|up|wheel x,y ...。例: mouse down 100,200', '用法：mouse move|down|up|wheel x,y ...。例：mouse down 100,200'));
+    if (await isHidden(tabId)) throw new Error(T('에이전트 창이 가려져 있어 크롬이 마우스 입력을 버립니다. 창이 보이게 하거나 click·drag를 쓰십시오.', 'The agent window is hidden, so Chrome drops mouse input. Make the window visible or use click or drag.', 'エージェントウィンドウが隠れているため、Chrome がマウス入力を破棄します。ウィンドウを見えるようにするか、click・drag を使ってください。', '代理窗口被遮挡，Chrome 会丢弃鼠标输入。请让窗口可见，或使用 click、drag。'));
     const s = st(tabId);
     const button = a.button || 'left';
     const bit = { left: 1, right: 2, middle: 4 }[button];
-    if (!bit) throw new Error('--button은 left, right, middle 중 하나입니다.');
+    if (!bit) throw new Error(T('--button은 left, right, middle 중 하나입니다.', '--button must be left, right, or middle.', '--button は left、right、middle のいずれかです。', '--button 必须是 left、right 或 middle。'));
     if (action === 'down') s.buttons |= bit;
     const p = { type, x: Number(m[1]), y: Number(m[2]), modifiers: s.mods, buttons: s.buttons };
     if (action === 'down' || action === 'up') Object.assign(p, { button, clickCount: 1 });
@@ -2506,15 +2563,15 @@ const COMMANDS = {
     if (action === 'up') p.buttons = s.buttons & ~bit;
     await cdp(tabId, 'Input.dispatchMouseEvent', p);
     if (action === 'up') s.buttons &= ~bit;
-    return `마우스 ${action}: (${p.x}, ${p.y})${action === 'down' || action === 'up' ? ` ${button}` : ''}`;
+    return `${T('마우스', 'Mouse', 'マウス', '鼠标')} ${action}: (${p.x}, ${p.y})${action === 'down' || action === 'up' ? ` ${button}` : ''}`;
   },
 
   // 키를 누른 채로 두거나 뗍니다: key down|up <키>. 수정 키(Shift 등)를 누르고 있는 동안의 click·press에는 그 키가 함께 실립니다.
   async key(a) {
     const tabId = await resolveTab(a);
     const [action, k] = a.argv || [];
-    if (!['down', 'up'].includes(action) || !k) throw new Error('key down|up <키>로 쓰십시오. 예: key down Shift');
-    if (await isHidden(tabId)) throw new Error('에이전트 창이 가려져 있어 크롬이 키 입력을 버립니다. 창이 보이게 하거나 press를 쓰십시오.');
+    if (!['down', 'up'].includes(action) || !k) throw new Error(T('key down|up <키>로 쓰십시오. 예: key down Shift', 'Usage: key down|up <key>. Example: key down Shift', '使い方: key down|up <キー>。例: key down Shift', '用法：key down|up <键>。例：key down Shift'));
+    if (await isHidden(tabId)) throw new Error(T('에이전트 창이 가려져 있어 크롬이 키 입력을 버립니다. 창이 보이게 하거나 press를 쓰십시오.', 'The agent window is hidden, so Chrome drops key input. Make the window visible or use press.', 'エージェントウィンドウが隠れているため、Chrome がキー入力を破棄します。ウィンドウを見えるようにするか、press を使ってください。', '代理窗口被遮挡，Chrome 会丢弃键盘输入。请让窗口可见，或使用 press。'));
     const s = st(tabId);
     const info = keyInfo(k);
     if (MODS[k] && action === 'down') s.mods |= MODS[k];
@@ -2522,7 +2579,7 @@ const COMMANDS = {
     const base = { key: info.key, code: info.code, windowsVirtualKeyCode: info.vk, modifiers: s.mods };
     await cdp(tabId, 'Input.dispatchKeyEvent', action === 'down' ? { ...base, type: text ? 'keyDown' : 'rawKeyDown', text, unmodifiedText: text } : { ...base, type: 'keyUp' });
     if (MODS[k] && action === 'up') s.mods &= ~MODS[k];
-    return `${k} 키 ${action === 'down' ? '누름' : '뗌'}`;
+    return T(`${k} 키 ${action === 'down' ? '누름' : '뗌'}`, `${k} key ${action === 'down' ? 'down' : 'up'}`, `${k} キー${action === 'down' ? 'を押下' : 'を解放'}`, `${k} 键${action === 'down' ? '按下' : '松开'}`);
   },
 
   // 네트워크 응답 엿보기: net start [주소 일부] [--all] · net list [주소 일부] · net wait <주소 일부> · net body <번호> [--max N] · net stop
@@ -2531,26 +2588,29 @@ const COMMANDS = {
     const tabId = await resolveTab(a);
     const s = st(tabId);
     const [action = 'list', arg] = a.argv || [];
-    const line = (e) => `#${e.n} ${e.status} ${e.type} ${e.done ? '' : '(받는 중) '}${e.failed ? `(실패: ${e.failed}) ` : ''}${e.url}`;
+    const line = (e) => `#${e.n} ${e.status} ${e.type} ${e.done ? '' : T('(받는 중) ', '(loading) ', '(受信中) ', '(接收中) ')}${e.failed ? T(`(실패: ${e.failed}) `, `(failed: ${e.failed}) `, `(失敗: ${e.failed}) `, `(失败：${e.failed}) `) : ''}${e.url}`;
     if (action === 'start') {
       await send(tabId, undefined, 'Network.enable', { maxTotalBufferSize: 50e6, maxResourceBufferSize: 10e6 });
       s.net = { on: true, filter: arg || '', all: !!a.all, entries: [], seq: 0, mark: 0 };
-      return `네트워크 응답 기록을 시작했습니다(${arg ? `주소에 "${arg}" 포함` : '모든 주소'}, ${a.all ? '모든 종류' : 'XHR·fetch'}). 기록하는 동안에는 디버깅 안내 바가 계속 보입니다.`;
+      return T(`네트워크 응답 기록을 시작했습니다(${arg ? `주소에 "${arg}" 포함` : '모든 주소'}, ${a.all ? '모든 종류' : 'XHR·fetch'}). 기록하는 동안에는 디버깅 안내 바가 계속 보입니다.`,
+        `Started recording network responses (${arg ? `URLs containing "${arg}"` : 'all URLs'}, ${a.all ? 'all types' : 'XHR/fetch'}). The debugging info bar stays visible while recording.`,
+        `ネットワーク応答の記録を始めました(${arg ? `アドレスに "${arg}" を含む` : 'すべてのアドレス'}, ${a.all ? 'すべての種類' : 'XHR・fetch'})。記録中はデバッグの通知バーが表示されたままになります。`,
+        `已开始记录网络响应（${arg ? `地址包含 "${arg}"` : '所有地址'}，${a.all ? '所有类型' : 'XHR·fetch'}）。记录期间调试提示栏会一直显示。`);
     }
     if (action === 'stop') {
       if (s.net?.on) await send(tabId, undefined, 'Network.disable').catch(() => {});
       s.net = null;
-      return '네트워크 응답 기록을 멈췄습니다.';
+      return T('네트워크 응답 기록을 멈췄습니다.', 'Stopped recording network responses.', 'ネットワーク応答の記録を停止しました。', '已停止记录网络响应。');
     }
-    if (!s.net) throw new Error('먼저 net start로 기록을 시작하십시오.');
-    const stopped = s.net.on ? '' : '\n(디버거가 떨어져 기록이 멈췄습니다. net start로 다시 시작하십시오.)';
+    if (!s.net) throw new Error(T('먼저 net start로 기록을 시작하십시오.', 'Start recording with net start first.', '先に net start で記録を始めてください。', '请先用 net start 开始记录。'));
+    const stopped = s.net.on ? '' : T('\n(디버거가 떨어져 기록이 멈췄습니다. net start로 다시 시작하십시오.)', '\n(The debugger detached and recording stopped. Restart it with net start.)', '\n(デバッガーが切断されたため記録が止まりました。net start で再開してください。)', '\n(调试器已断开，记录已停止。请用 net start 重新开始。)');
     if (action === 'list') {
       const list = s.net.entries.filter((e) => !arg || e.url.includes(arg)).slice(-50);
-      return (list.length ? list.map(line).join('\n') : '기록된 응답이 없습니다.') + stopped;
+      return (list.length ? list.map(line).join('\n') : T('기록된 응답이 없습니다.', 'No responses recorded.', '記録された応答はありません。', '没有记录到响应。')) + stopped;
     }
     if (action === 'wait') {
       // 직전 net wait(또는 start) 뒤에 들어온 응답 중 주소가 맞고 다 받은 것을 기다립니다.
-      if (!arg) throw new Error('net wait <주소 일부>로 쓰십시오.');
+      if (!arg) throw new Error(T('net wait <주소 일부>로 쓰십시오.', 'Usage: net wait <part of URL>.', '使い方: net wait <アドレスの一部>。', '用法：net wait <地址的一部分>。'));
       const end = Date.now() + (a.timeout ?? 10000);
       while (Date.now() < end) {
         const e = s.net.entries.find((x) => x.n > s.net.mark && x.done && x.url.includes(arg));
@@ -2560,23 +2620,23 @@ const COMMANDS = {
         }
         await sleep(100);
       }
-      throw new Error(`주소에 "${arg}"가 들어간 응답이 ${a.timeout ?? 10000}ms 안에 오지 않았습니다.${stopped}`);
+      throw new Error(T(`주소에 "${arg}"가 들어간 응답이 ${a.timeout ?? 10000}ms 안에 오지 않았습니다.${stopped}`, `No response with "${arg}" in its URL arrived within ${a.timeout ?? 10000}ms.${stopped}`, `アドレスに "${arg}" を含む応答が ${a.timeout ?? 10000}ms 以内に来ませんでした。${stopped}`, `${a.timeout ?? 10000}ms 内没有收到地址包含 "${arg}" 的响应。${stopped}`));
     }
     if (action === 'body') {
       const n = Number(String(arg).replace('#', ''));
       const e = s.net.entries.find((x) => x.n === n);
-      if (!e) throw new Error(`#${arg} 응답이 없습니다. net list로 번호를 확인하십시오.`);
-      if (!e.done) throw new Error(`#${n} 응답을 아직 받는 중입니다.`);
+      if (!e) throw new Error(T(`#${arg} 응답이 없습니다. net list로 번호를 확인하십시오.`, `No response #${arg}. Check the numbers with net list.`, `#${arg} の応答はありません。net list で番号を確認してください。`, `没有 #${arg} 响应。请用 net list 查看编号。`));
+      if (!e.done) throw new Error(T(`#${n} 응답을 아직 받는 중입니다.`, `Response #${n} is still loading.`, `#${n} の応答はまだ受信中です。`, `#${n} 响应仍在接收中。`));
       const r = await send(tabId, e.sid, 'Network.getResponseBody', { requestId: e.id });
       let body = r.body;
       if (r.base64Encoded) {
-        if (!/json|text|javascript|xml|html/.test(e.mime)) return `#${n}은 ${e.mime} 바이너리 응답입니다(base64 ${r.body.length}자).`;
+        if (!/json|text|javascript|xml|html/.test(e.mime)) return T(`#${n}은 ${e.mime} 바이너리 응답입니다(base64 ${r.body.length}자).`, `#${n} is a binary ${e.mime} response (${r.body.length} base64 characters).`, `#${n} は ${e.mime} のバイナリ応答です(base64 ${r.body.length} 文字)。`, `#${n} 是 ${e.mime} 二进制响应（base64 ${r.body.length} 个字符）。`);
         body = new TextDecoder().decode(Uint8Array.from(atob(r.body), (c) => c.charCodeAt(0)));
       }
       const max = a.max ?? 20000;
-      return body.length > max ? `${body.slice(0, max)}\n… (이하 ${body.length - max}자 생략. --max로 늘릴 수 있습니다)` : body;
+      return body.length > max ? body.slice(0, max) + T(`\n… (이하 ${body.length - max}자 생략. --max로 늘릴 수 있습니다)`, `\n… (${body.length - max} more characters omitted. Raise the limit with --max)`, `\n… (以下 ${body.length - max} 文字省略。--max で増やせます)`, `\n…（以下省略 ${body.length - max} 个字符。可用 --max 增加）`) : body;
     }
-    throw new Error('net start|list|wait|body|stop 중 하나를 쓰십시오.');
+    throw new Error(T('net start|list|wait|body|stop 중 하나를 쓰십시오.', 'Use one of net start|list|wait|body|stop.', 'net start|list|wait|body|stop のいずれかを使ってください。', '请使用 net start|list|wait|body|stop 之一。'));
   },
 
   // 콘솔·오류 로그: log start [--console] · log list [error|warning] [--limit N] · log clear · log stop
@@ -2590,7 +2650,10 @@ const COMMANDS = {
       await send(tabId, undefined, 'Log.enable');
       if (a.console) await send(tabId, undefined, 'Runtime.enable');
       s.log = { on: true, console: !!a.console, entries: [], seq: 0 };
-      return `로그 기록을 시작했습니다(${a.console ? '브라우저 메시지와 console·예외. 사이트가 자동화를 알아챌 수 있으니 디버깅에만 쓰십시오' : '브라우저 메시지. console.* 출력까지 보려면 --console'}). 기록하는 동안에는 디버깅 안내 바가 계속 보입니다.`;
+      return T(`로그 기록을 시작했습니다(${a.console ? '브라우저 메시지와 console·예외. 사이트가 자동화를 알아챌 수 있으니 디버깅에만 쓰십시오' : '브라우저 메시지. console.* 출력까지 보려면 --console'}). 기록하는 동안에는 디버깅 안내 바가 계속 보입니다.`,
+        `Started recording logs (${a.console ? 'browser messages plus console and exceptions. Sites may detect automation, so use this only for debugging' : 'browser messages. Add --console to include console.* output'}). The debugging info bar stays visible while recording.`,
+        `ログの記録を始めました(${a.console ? 'ブラウザーのメッセージと console・例外。サイトに自動化を気付かれる可能性があるため、デバッグにのみ使ってください' : 'ブラウザーのメッセージ。console.* の出力も見るには --console'})。記録中はデバッグの通知バーが表示されたままになります。`,
+        `已开始记录日志（${a.console ? '浏览器消息以及 console 和异常。网站可能会察觉自动化，请仅用于调试' : '浏览器消息。如需查看 console.* 输出，请加 --console'}）。记录期间调试提示栏会一直显示。`);
     }
     if (action === 'stop') {
       if (s.log?.on) {
@@ -2598,19 +2661,19 @@ const COMMANDS = {
         if (s.log.console) await send(tabId, undefined, 'Runtime.disable').catch(() => {});
       }
       s.log = null;
-      return '로그 기록을 멈췄습니다.';
+      return T('로그 기록을 멈췄습니다.', 'Stopped recording logs.', 'ログの記録を停止しました。', '已停止记录日志。');
     }
-    if (!s.log) throw new Error('먼저 log start로 기록을 시작하십시오.');
+    if (!s.log) throw new Error(T('먼저 log start로 기록을 시작하십시오.', 'Start recording with log start first.', '先に log start で記録を始めてください。', '请先用 log start 开始记录。'));
     if (action === 'clear') {
       s.log.entries = [];
-      return '기록한 로그를 비웠습니다.';
+      return T('기록한 로그를 비웠습니다.', 'Cleared the recorded logs.', '記録したログを消去しました。', '已清空记录的日志。');
     }
-    if (action !== 'list') throw new Error('log start|list|clear|stop 중 하나를 쓰십시오.');
+    if (action !== 'list') throw new Error(T('log start|list|clear|stop 중 하나를 쓰십시오.', 'Use one of log start|list|clear|stop.', 'log start|list|clear|stop のいずれかを使ってください。', '请使用 log start|list|clear|stop 之一。'));
     const want = { error: ['error'], warning: ['error', 'warning'] }[level];
-    if (level && !want) throw new Error('log list 뒤에는 error 또는 warning만 쓸 수 있습니다.');
+    if (level && !want) throw new Error(T('log list 뒤에는 error 또는 warning만 쓸 수 있습니다.', 'After log list, only error or warning is allowed.', 'log list の後には error または warning のみ指定できます。', 'log list 后面只能写 error 或 warning。'));
     const list = s.log.entries.filter((e) => !want || want.includes(e.level)).slice(-(a.limit ?? 50));
-    const stopped = s.log.on ? '' : '\n(디버거가 떨어져 기록이 멈췄습니다. log start로 다시 시작하십시오.)';
-    return (list.length ? list.map((e) => `#${e.n} [${e.level}] ${e.source}: ${e.text}${e.where ? ` (${e.where})` : ''}`).join('\n') : '기록된 로그가 없습니다.') + stopped;
+    const stopped = s.log.on ? '' : T('\n(디버거가 떨어져 기록이 멈췄습니다. log start로 다시 시작하십시오.)', '\n(The debugger detached and recording stopped. Restart it with log start.)', '\n(デバッガーが切断されたため記録が止まりました。log start で再開してください。)', '\n(调试器已断开，记录已停止。请用 log start 重新开始。)');
+    return (list.length ? list.map((e) => `#${e.n} [${e.level}] ${e.source}: ${e.text}${e.where ? ` (${e.where})` : ''}`).join('\n') : T('기록된 로그가 없습니다.', 'No logs recorded.', '記録されたログはありません。', '没有记录到日志。')) + stopped;
   },
 
   // 현재 탭을 PDF로 만듭니다(배경 포함). 파일 저장은 CLI·MCP 서버가 합니다.
@@ -2629,22 +2692,26 @@ const COMMANDS = {
   // 사용자가 우클릭 메뉴로 전달한 것을 읽습니다. 기본은 아직 읽지 않은 것만(읽으면 읽음으로 표시), all은 전부, clear는 비우기.
   async inbox(a) {
     const mode = a.argv?.[0] || 'new';
-    if (!['new', 'all', 'clear'].includes(mode)) throw new Error('inbox 뒤에는 new(기본), all, clear 중 하나를 쓰십시오.');
+    if (!['new', 'all', 'clear'].includes(mode)) throw new Error(T('inbox 뒤에는 new(기본), all, clear 중 하나를 쓰십시오.', 'After inbox, use new (default), all, or clear.', 'inbox の後には new(既定)、all、clear のいずれかを指定してください。', 'inbox 后面请写 new（默认）、all 或 clear 之一。'));
     const box = await inboxItems();
     if (mode === 'clear') {
       await saveInbox([]);
-      return `받은 편지함을 비웠습니다(${box.length}개).`;
+      return T(`받은 편지함을 비웠습니다(${box.length}개).`, `Cleared the inbox (${box.length} items).`, `受信箱を空にしました(${box.length} 件)。`, `已清空收件箱（${box.length} 项）。`);
     }
     const items = mode === 'all' ? box : box.filter((x) => !x.read);
-    if (!items.length) return mode === 'all' ? '받은 편지함이 비어 있습니다.' : '새로 전달된 것이 없습니다. 사용자는 페이지·글·링크·이미지를 우클릭해 "Nabitab 에이전트에게 전달하기"로 보낼 수 있습니다.';
+    if (!items.length) {
+      return mode === 'all'
+        ? T('받은 편지함이 비어 있습니다.', 'The inbox is empty.', '受信箱は空です。', '收件箱为空。')
+        : T('새로 전달된 것이 없습니다. 사용자는 페이지·글·링크·이미지를 우클릭해 "Nabitab 에이전트에게 전달하기"로 보낼 수 있습니다.', 'Nothing new has been sent. The user can right-click a page, text, link, or image and choose "Send to Nabitab agent".', '新しく送られたものはありません。ユーザーはページ・テキスト・リンク・画像を右クリックし、「Nabitab エージェントに送る」で送れます。', '没有新发送的内容。用户可以右键点击页面、文字、链接或图片，选择"发送给 Nabitab 代理"来发送。');
+    }
     await saveInbox(box.map((x) => ({ ...x, read: true })));
     return { count: items.length, items: items.map(({ read, ...x }) => x) };
   },
 
   async reclaim(a) {
     const s = spaces.get(a.space);
-    if (!s) throw new Error(`${a.space} 작업 공간이 없습니다.`);
-    if (!s.userOwned) return `${a.space} 작업 공간은 이미 에이전트가 쓰고 있습니다.`;
+    if (!s) throw new Error(T(`${a.space} 작업 공간이 없습니다.`, `There is no ${a.space} workspace.`, `${a.space} 作業スペースはありません。`, `没有 ${a.space} 工作区。`));
+    if (!s.userOwned) return T(`${a.space} 작업 공간은 이미 에이전트가 쓰고 있습니다.`, `The agent is already using the ${a.space} workspace.`, `${a.space} 作業スペースはすでにエージェントが使用しています。`, `${a.space} 工作区已由代理使用。`);
     // 설정 > 안전에서 '되찾기 전에 묻기'를 고르면, 에이전트 창과 패널에 허용·거부를 띄우고 사용자의 답을 기다립니다.
     const set = await settings();
     if (set.reclaim === 'ask') {
@@ -2652,33 +2719,33 @@ const COMMANDS = {
       const key = `${tabId}|reclaim`;
       if (grants.get(key) > Date.now()) grants.delete(key);
       else {
-        if (s.approval?.waiting) throw new Error(`이 작업 공간에서 다른 동작(${s.approval.desc})이 사용자 승인을 기다리고 있습니다. 그 결과를 받은 뒤에 다시 시도하십시오.`);
+        if (s.approval?.waiting) throw new Error(T(`이 작업 공간에서 다른 동작(${s.approval.desc})이 사용자 승인을 기다리고 있습니다. 그 결과를 받은 뒤에 다시 시도하십시오.`, `Another action (${s.approval.desc}) in this workspace is waiting for user approval. Try again after you get its result.`, `この作業スペースでは別の動作(${s.approval.desc})がユーザーの承認を待っています。その結果を受け取ってから再試行してください。`, `此工作区中的另一个操作（${s.approval.desc}）正在等待用户批准。请在收到其结果后重试。`));
         const ok = await new Promise((resolve) => {
           s.approval = { desc: 'reclaim', kind: 'reclaim', tabId, key, resolve, waiting: true };
           setTimeout(() => resolve(null), APPROVAL_WAIT_MS);
           refreshSpaceUi(a.space);
-          if (set.notifyApproval) notify(`approval:${a.space}`, 'Nabitab', `에이전트가 ${a.space} 작업 공간을 돌려받으려고 합니다. 허용할지 에이전트 창에서 골라 주십시오.`);
+          if (set.notifyApproval) notify(`approval:${a.space}`, 'Nabitab', T(`에이전트가 ${a.space} 작업 공간을 돌려받으려고 합니다. 허용할지 에이전트 창에서 골라 주십시오.`, `The agent wants to take back the ${a.space} workspace. Choose whether to allow it in the agent window.`, `エージェントが ${a.space} 作業スペースを取り戻そうとしています。許可するかエージェントウィンドウで選んでください。`, `代理想要收回 ${a.space} 工作区。请在代理窗口中选择是否允许。`));
         });
         if (ok === null) {
           s.approval.waiting = false; // 표시는 남겨 두고, 나중에 허용하면 다시 시도할 때 통과합니다.
-          throw new Error('작업 공간을 되찾으려면 사용자 승인이 필요한데 25초 안에 답이 없었습니다. 사용자에게 에이전트 창(또는 Nabitab 패널)에서 허용해 달라고 말한 뒤 다시 시도하십시오.');
+          throw new Error(T('작업 공간을 되찾으려면 사용자 승인이 필요한데 25초 안에 답이 없었습니다. 사용자에게 에이전트 창(또는 Nabitab 패널)에서 허용해 달라고 말한 뒤 다시 시도하십시오.', 'Taking back the workspace needs user approval, but there was no answer within 25 seconds. Ask the user to allow it in the agent window (or the Nabitab panel), then try again.', '作業スペースを取り戻すにはユーザーの承認が必要ですが、25 秒以内に応答がありませんでした。エージェントウィンドウ(または Nabitab パネル)で許可するようユーザーに伝えてから再試行してください。', '收回工作区需要用户批准，但 25 秒内没有回应。请让用户在代理窗口（或 Nabitab 面板）中允许，然后重试。'));
         }
-        if (!ok) throw new Error('사용자가 작업 공간을 돌려주는 것을 거부했습니다. 사용자가 끝났다고 말하기 전에는 다시 시도하지 마십시오.');
+        if (!ok) throw new Error(T('사용자가 작업 공간을 돌려주는 것을 거부했습니다. 사용자가 끝났다고 말하기 전에는 다시 시도하지 마십시오.', 'The user declined to give the workspace back. Do not try again until the user says they are done.', 'ユーザーが作業スペースを返すことを拒否しました。ユーザーが終わったと言うまで再試行しないでください。', '用户拒绝交还工作区。在用户说完成之前请勿重试。'));
       }
     }
     s.userOwned = false;
     await saveSpaces();
     await refreshSpaceUi(a.space);
-    return `${a.space} 작업 공간을 되찾았습니다. 사용자가 바꾼 내용이 있을 수 있으니 snap으로 다시 확인하십시오.`;
+    return T(`${a.space} 작업 공간을 되찾았습니다. 사용자가 바꾼 내용이 있을 수 있으니 snap으로 다시 확인하십시오.`, `Took back the ${a.space} workspace. The user may have changed things, so check again with snap.`, `${a.space} 作業スペースを取り戻しました。ユーザーが変更した内容があるかもしれないので、snap で確認し直してください。`, `已收回 ${a.space} 工作区。用户可能做了更改，请用 snap 重新确认。`);
   },
 
   // 작업을 마친 에이전트가 자기 작업 공간을 정리합니다. handoff로 사용자에게 넘긴 공간은 닫지 않습니다.
   async release(a) {
     const s = spaces.get(a.space);
-    if (!s) return `${a.space} 작업 공간이 없습니다.`;
-    if (s.userOwned) return `${a.space} 작업 공간은 사용자에게 넘겼으므로 닫지 않았습니다.`;
+    if (!s) return T(`${a.space} 작업 공간이 없습니다.`, `There is no ${a.space} workspace.`, `${a.space} 作業スペースはありません。`, `没有 ${a.space} 工作区。`);
+    if (s.userOwned) return T(`${a.space} 작업 공간은 사용자에게 넘겼으므로 닫지 않았습니다.`, `Did not close the ${a.space} workspace because it was handed to the user.`, `${a.space} 作業スペースはユーザーに渡したため閉じませんでした。`, `${a.space} 工作区已交给用户，因此未关闭。`);
     await closeSpace(a.space);
-    return `${a.space} 작업 공간을 닫았습니다.`;
+    return T(`${a.space} 작업 공간을 닫았습니다.`, `Closed the ${a.space} workspace.`, `${a.space} 作業スペースを閉じました。`, `已关闭 ${a.space} 工作区。`);
   },
 
   // 동작 간격 제한 규칙입니다. pace(목록) · pace <사이트> <최소>-<최대>(ms) · pace <사이트> off · pace reset(기본값)
@@ -2688,24 +2755,26 @@ const COMMANDS = {
     if (host === 'reset') {
       await chrome.storage.local.remove('pace');
       paceCache = null;
-      return '동작 간격 제한을 기본값으로 되돌렸습니다.';
+      return T('동작 간격 제한을 기본값으로 되돌렸습니다.', 'Reset the rate limits to the defaults.', '動作間隔の制限を既定値に戻しました。', '已将操作间隔限制恢复为默认值。');
     }
     if (host) {
-      if (!/^[a-z0-9.-]+$/i.test(host)) throw new Error(`사이트는 도메인으로 쓰십시오. 예: instagram.com`);
+      if (!/^[a-z0-9.-]+$/i.test(host)) throw new Error(T('사이트는 도메인으로 쓰십시오. 예: instagram.com', 'Write the site as a domain. Example: instagram.com', 'サイトはドメインで書いてください。例: instagram.com', '网站请写成域名。例：instagram.com'));
       if (value === 'off') {
         delete rules[host];
       } else {
         const m = /^(\d+)(?:-(\d+))?$/.exec(value || '');
-        if (!m) throw new Error('pace <사이트> <최소>-<최대>(ms) 또는 pace <사이트> off로 쓰십시오. 예: pace instagram.com 1000-3000');
+        if (!m) throw new Error(T('pace <사이트> <최소>-<최대>(ms) 또는 pace <사이트> off로 쓰십시오. 예: pace instagram.com 1000-3000', 'Usage: pace <site> <min>-<max>(ms) or pace <site> off. Example: pace instagram.com 1000-3000', '使い方: pace <サイト> <最小>-<最大>(ms) または pace <サイト> off。例: pace instagram.com 1000-3000', '用法：pace <网站> <最小>-<最大>(ms) 或 pace <网站> off。例：pace instagram.com 1000-3000'));
         const min = Number(m[1]), max = Number(m[2] ?? m[1]);
-        if (max < min || max > 60000) throw new Error('간격은 최소 이상, 60000ms 이하여야 합니다.');
+        if (max < min || max > 60000) throw new Error(T('간격은 최소 이상, 60000ms 이하여야 합니다.', 'The max interval must be at least the min and at most 60000ms.', '間隔の最大は最小以上、60000ms 以下にしてください。', '最大间隔必须不小于最小值，且不超过 60000ms。'));
         rules[host.toLowerCase()] = [min, max];
       }
       await chrome.storage.local.set({ pace: rules });
       paceCache = null;
     }
     const lines = Object.entries(rules).map(([h, [min, max]]) => `${h}: ${min}-${max}ms`);
-    return lines.length ? `쓰기 동작(${[...PACED].join(', ')}) 사이 간격:\n${lines.join('\n')}` : '동작 간격 제한 규칙이 없습니다.';
+    return lines.length
+      ? T(`쓰기 동작(${[...PACED].join(', ')}) 사이 간격:\n${lines.join('\n')}`, `Interval between write actions (${[...PACED].join(', ')}):\n${lines.join('\n')}`, `書き込み動作(${[...PACED].join(', ')})の間隔:\n${lines.join('\n')}`, `写入操作（${[...PACED].join(', ')}）之间的间隔：\n${lines.join('\n')}`)
+      : T('동작 간격 제한 규칙이 없습니다.', 'There are no rate limit rules.', '動作間隔の制限ルールはありません。', '没有操作间隔限制规则。');
   },
 
   // 이 크롬 프로필의 ID·이름과, 알아보기 쉽도록 사용자가 마지막으로 쓴 창의 탭 제목입니다.
@@ -2714,26 +2783,29 @@ const COMMANDS = {
     const [action, name] = a.argv || [];
     if (action === 'name') {
       if (name === '-') await chrome.storage.local.remove('profileName'); // 이름 지우기
-      else if (!name || !/^[\p{L}\p{N}_.-]{1,40}$/u.test(name)) throw new Error('이름은 글자·숫자·_.-로 40자까지 쓸 수 있습니다(지우려면 -).');
+      else if (!name || !/^[\p{L}\p{N}_.-]{1,40}$/u.test(name)) throw new Error(T('이름은 글자·숫자·_.-로 40자까지 쓸 수 있습니다(지우려면 -).', 'Names may use letters, digits, and _.- up to 40 characters (use - to clear).', '名前には文字・数字・_.- を 40 文字まで使えます(消すには -)。', '名称只能使用字母、数字和 _.-，最多 40 个字符（清除请用 -）。'));
       else await chrome.storage.local.set({ profileName: name });
       await sendHello();
     } else if (action) {
-      throw new Error('profile 또는 profile name <이름>으로 쓰십시오.');
+      throw new Error(T('profile 또는 profile name <이름>으로 쓰십시오.', 'Usage: profile or profile name <name>.', '使い方: profile または profile name <名前>。', '用法：profile 或 profile name <名称>。'));
     }
     const p = await profileInfo();
     const wins = (await chrome.windows.getAll({ populate: true })).filter((w) => spaceOfWindow(w.id) == null && w.type === 'normal');
     const recent = [...focusHistory].reverse().map((f) => wins.find((w) => w.id === f.id)).find(Boolean) || wins[0];
     const title = recent?.tabs.find((t) => t.active)?.title || '';
-    return `${p.name ? `이름 ${p.name}, ` : ''}사용자 창 ${wins.length}개${title ? `, 최근 창: ${title}` : ''}`;
+    return T(`${p.name ? `이름 ${p.name}, ` : ''}사용자 창 ${wins.length}개${title ? `, 최근 창: ${title}` : ''}`,
+      `${p.name ? `Name ${p.name}, ` : ''}${wins.length} user windows${title ? `, recent window: ${title}` : ''}`,
+      `${p.name ? `名前 ${p.name}、` : ''}ユーザーウィンドウ ${wins.length} 個${title ? `、最近のウィンドウ: ${title}` : ''}`,
+      `${p.name ? `名称 ${p.name}，` : ''}用户窗口 ${wins.length} 个${title ? `，最近的窗口：${title}` : ''}`);
   },
 
   // 원시 CDP 명령을 현재 탭에 보냅니다. 브라우저 수준 명령은 크롬이 확장에 허용하지 않습니다.
   async cdp(a) {
     const [method, ...rest] = a.argv || [];
-    if (!method || !/^\w+\.\w+$/.test(method)) throw new Error('cdp <도메인.명령> [JSON 인자]로 쓰십시오. 예: cdp Page.getLayoutMetrics');
+    if (!method || !/^\w+\.\w+$/.test(method)) throw new Error(T('cdp <도메인.명령> [JSON 인자]로 쓰십시오. 예: cdp Page.getLayoutMetrics', 'Usage: cdp <Domain.command> [JSON params]. Example: cdp Page.getLayoutMetrics', '使い方: cdp <ドメイン.コマンド> [JSON 引数]。例: cdp Page.getLayoutMetrics', '用法：cdp <域.命令> [JSON 参数]。例：cdp Page.getLayoutMetrics'));
     let params = {};
     if (rest.length) {
-      try { params = JSON.parse(rest.join(' ')); } catch (e) { throw new Error(`JSON 인자를 해석할 수 없습니다: ${e.message}`); }
+      try { params = JSON.parse(rest.join(' ')); } catch (e) { throw new Error(T(`JSON 인자를 해석할 수 없습니다: ${e.message}`, `Cannot parse the JSON params: ${e.message}`, `JSON 引数を解釈できません: ${e.message}`, `无法解析 JSON 参数：${e.message}`)); }
     }
     const tabId = await resolveTab(a);
     return send(tabId, undefined, method, params);

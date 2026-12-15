@@ -7,14 +7,14 @@ use std::sync::OnceLock;
 /// 이 MCP 서버가 쓰는 작업 공간입니다. Claude 세션마다 MCP 서버가 따로 실행되므로 공간도 세션마다 나뉩니다.
 static SPACE: OnceLock<String> = OnceLock::new();
 
-const INSTRUCTIONS: &str = "사용자의 실제 크롬 프로필(로그인 세션 포함)로 에이전트 전용 창의 탭을 조작합니다. \
-snapshot으로 요소 참조(e12)를 얻은 뒤 click·type에 사용하십시오. 페이지가 바뀌면 참조가 만료되므로 snapshot을 다시 실행하십시오. \
-대상에는 참조 대신 선택자도 쓸 수 있습니다: text=문구, text=\"정확한 문구\", role=button[name=\"이름\"], role=button[name*=\"일부\"], css=선택자, 끝에 >> nth=N. \
-click·type은 대상이 나타나고 조작 가능해질 때까지 기다립니다. alert·confirm·prompt가 열리면 결과에 표시되며 dialog로 처리해야 다음 동작이 됩니다. \
-여러 동작은 batch로 묶으면 왕복이 줄어듭니다. \
-이 서버는 전용 작업 공간(창)을 쓰므로 다른 에이전트의 탭과 섞이지 않습니다. 서버가 끝나면 그 창을 닫습니다(handoff로 사용자에게 넘긴 경우는 제외). \
-다른 도구로 안 되는 일은 cdp로 원시 CDP 명령을 보낼 수 있습니다. \
-사용자가 에이전트 창을 직접 조작하거나 handoff하면 작업 공간이 사용자에게 넘어가 조작 도구가 거부됩니다. 사용자가 끝났다고 확인해 준 뒤에만 reclaim으로 되찾으십시오.";
+const INSTRUCTIONS: &str = "Drives tabs in an agent-only window of the user's real Chrome profile (with its logged-in sessions). \
+Get element refs (e12) with snapshot, then use them in click and type. Refs expire when the page changes, so run snapshot again. \
+Targets can also be selectors instead of refs: text=words, text=\"exact words\", role=button[name=\"name\"], role=button[name*=\"part\"], css=selector, optionally ending with >> nth=N. \
+click and type wait until the target appears and can be used. If an alert, confirm, or prompt opens, the result says so, and you must handle it with dialog before the next action. \
+Group several actions with batch to save round trips. \
+This server uses its own workspace (window), so it never mixes with other agents' tabs. The window closes when the server ends (unless it was handed to the user with handoff). \
+For anything the other tools cannot do, send a raw CDP command with cdp. \
+When the user presses Stop in the agent window or you call handoff, the workspace passes to the user and action tools are refused. Use reclaim only after the user confirms they are done.";
 
 /// 프로세스가 더 이상 없는 MCP 서버의 작업 공간(mcp-<pid>)을 release로 닫습니다.
 /// release는 사용자에게 넘어간 공간을 닫지 않습니다. 크롬이 꺼져 있으면 아무것도 하지 않습니다.
@@ -102,7 +102,7 @@ fn serve() {
             "ping" => json!({ "jsonrpc": "2.0", "id": id, "result": {} }),
             "tools/list" => json!({ "jsonrpc": "2.0", "id": id, "result": { "tools": tools() } }),
             "tools/call" => json!({ "jsonrpc": "2.0", "id": id, "result": call(p["name"].as_str().unwrap_or(""), &p["arguments"]) }),
-            m => json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32601, "message": format!("지원하지 않는 메서드입니다: {m}") } }),
+            m => json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32601, "message": t!("지원하지 않는 메서드입니다: {m}", "Unsupported method: {m}", "サポートされていないメソッドです: {m}", "不支持的方法：{m}") } }),
         };
         let _ = writeln!(out, "{reply}");
         let _ = out.flush();
@@ -110,7 +110,7 @@ fn serve() {
 }
 
 fn tools() -> Value {
-    let tab = json!({ "type": "integer", "description": "탭 번호. 생략하면 에이전트 창의 활성 탭" });
+    let tab = json!({ "type": "integer", "description": "Tab number. Defaults to the active tab of the agent window" });
     let tool = |name: &str, desc: &str, props: Value, required: &[&str]| {
         let mut props = props;
         if !["handoff", "batch", "reclaim", "inbox"].contains(&name) {
@@ -119,80 +119,80 @@ fn tools() -> Value {
         json!({ "name": name, "description": desc, "inputSchema": { "type": "object", "properties": props, "required": required } })
     };
     json!([
-        tool("navigate", "URL로 이동합니다.", json!({
+        tool("navigate", "Go to a URL.", json!({
             "url": { "type": "string" },
-            "new_tab": { "type": "boolean", "description": "true면 새 탭에서 엽니다." } }), &["url"]),
-        tool("snapshot", "조작 가능한 요소 목록과 참조(e12)를 반환합니다. Shadow DOM과 iframe을 포함합니다.", json!({
-            "all": { "type": "boolean", "description": "true면 화면 밖 요소도 포함합니다." } }), &[]),
-        tool("click", "대상(참조, \"x,y\" 좌표, 선택자)을 클릭합니다.", json!({
-            "target": { "type": "string" }, "double": { "type": "boolean", "description": "true면 더블클릭" },
-            "timeout": { "type": "integer", "description": "대기 시간(ms). 기본 5000" } }), &["target"]),
-        tool("hover", "대상에 마우스를 올립니다.", json!({ "target": { "type": "string" } }), &["target"]),
-        tool("drag", "from 대상을 to 대상에 끌어 놓습니다.", json!({ "from": { "type": "string" }, "to": { "type": "string" } }), &["from", "to"]),
-        tool("select", "select 요소에서 값·보이는 이름·#순번(0부터)으로 고릅니다. multiple이면 여러 개.", json!({
+            "new_tab": { "type": "boolean", "description": "If true, open in a new tab." } }), &["url"]),
+        tool("snapshot", "Return the actionable elements with their refs (e12), including Shadow DOM and iframes.", json!({
+            "all": { "type": "boolean", "description": "If true, include off-screen elements." } }), &[]),
+        tool("click", "Click a target (ref, \"x,y\" coordinates, or selector).", json!({
+            "target": { "type": "string" }, "double": { "type": "boolean", "description": "If true, double-click" },
+            "timeout": { "type": "integer", "description": "How long to wait (ms). Default 5000" } }), &["target"]),
+        tool("hover", "Move the mouse over a target.", json!({ "target": { "type": "string" } }), &["target"]),
+        tool("drag", "Drag the from target and drop it on the to target.", json!({ "from": { "type": "string" }, "to": { "type": "string" } }), &["from", "to"]),
+        tool("select", "Choose in a select element by value, visible label, or #index (from 0). Several values if it is multiple.", json!({
             "target": { "type": "string" }, "values": { "type": "array", "items": { "type": "string" } } }), &["target", "values"]),
-        tool("upload", "파일 입력(숨겨져 있어도) 또는 파일 선택 창을 여는 버튼에 파일을 넣습니다.", json!({
-            "target": { "type": "string" }, "files": { "type": "array", "items": { "type": "string" }, "description": "파일 경로" } }), &["target", "files"]),
-        tool("inbox", "사용자가 자기 탭에서 우클릭 > 'Nabitab 에이전트에게 전달하기'로 보낸 페이지(주소·제목·본문), 선택한 글, 링크, 이미지를 읽습니다. 사용자가 '보낸 것 봐줘'라고 하면 씁니다. mode: new(기본, 새로 온 것만 읽고 읽음 처리), all, clear", json!({
+        tool("upload", "Put files into a file input (even hidden) or a button that opens a file picker.", json!({
+            "target": { "type": "string" }, "files": { "type": "array", "items": { "type": "string" }, "description": "File paths" } }), &["target", "files"]),
+        tool("inbox", "Read the pages (URL, title, text), selected text, links, and images the user sent from their own tabs with right-click > 'Send to Nabitab agent'. Use it when the user says they sent you something. mode: new (default, only unread items, then marks them read), all, clear", json!({
             "mode": { "type": "string", "enum": ["new", "all", "clear"] } }), &[]),
-        tool("downloads", "에이전트 탭이 받은 최근 파일과 저장 경로를 보여 줍니다.", json!({
-            "wait": { "type": "boolean", "description": "true면 진행 중인 다운로드가 끝날 때까지 기다립니다." }, "timeout": { "type": "integer" } }), &[]),
-        tool("type", "텍스트를 입력합니다. ref(참조 또는 선택자)를 주면 먼저 클릭합니다.", json!({
+        tool("downloads", "Show recent files downloaded by agent tabs and where they were saved.", json!({
+            "wait": { "type": "boolean", "description": "If true, wait until downloads in progress finish." }, "timeout": { "type": "integer" } }), &[]),
+        tool("type", "Type text. If ref (a ref or selector) is given, click it first.", json!({
             "text": { "type": "string" }, "ref": { "type": "string" },
-            "clear": { "type": "boolean", "description": "true면 기존 내용을 지웁니다." }, "timeout": { "type": "integer" } }), &["text"]),
-        tool("paste", "텍스트를 붙여 넣습니다. 리치 편집기(게시물·댓글 작성란 등)는 붙여넣기 이벤트로 처리해 서식과 편집기 동작이 살아나고, 그 밖에는 일반 입력으로 넣습니다. 사용자 클립보드는 쓰지 않습니다.", json!({
-            "text": { "type": "string" }, "ref": { "type": "string", "description": "참조 또는 선택자. 주면 먼저 클릭합니다." },
-            "html": { "type": "string", "description": "서식이 있는 내용(text/html)" }, "timeout": { "type": "integer" } }), &["text"]),
-        tool("press", "키를 누릅니다. 예: Enter, Escape, Control+a", json!({ "key": { "type": "string" } }), &["key"]),
-        tool("scroll", "스크롤합니다.", json!({ "amount": { "type": "string", "description": "up, down 또는 픽셀 수. 기본값 down" } }), &[]),
-        tool("wait", "ms가 지나거나, text·selector·url(주소 일부)이 나타날(gone이면 사라질) 때까지 기다립니다. 하나만 주십시오.", json!({
+            "clear": { "type": "boolean", "description": "If true, clear the existing content." }, "timeout": { "type": "integer" } }), &["text"]),
+        tool("paste", "Paste text. Rich editors (post and comment boxes, etc.) get a paste event so formatting and editor behavior work; other fields get normal input. The user's clipboard is not used.", json!({
+            "text": { "type": "string" }, "ref": { "type": "string", "description": "A ref or selector. If given, click it first." },
+            "html": { "type": "string", "description": "Formatted content (text/html)" }, "timeout": { "type": "integer" } }), &["text"]),
+        tool("press", "Press a key. e.g. Enter, Escape, Control+a", json!({ "key": { "type": "string" } }), &["key"]),
+        tool("scroll", "Scroll.", json!({ "amount": { "type": "string", "description": "up, down, or a number of pixels. Default down" } }), &[]),
+        tool("wait", "Wait for ms to pass, or until text, selector, or url (part of the URL) appears (or disappears with gone). Give only one.", json!({
             "ms": { "type": "integer" }, "text": { "type": "string" }, "selector": { "type": "string" }, "url": { "type": "string" },
-            "js": { "type": "string", "description": "페이지에서 참이 될 때까지 기다릴 자바스크립트 식(Promise 가능)" },
-            "gone": { "type": "boolean" }, "timeout": { "type": "integer", "description": "기본 10000" } }), &[]),
-        tool("dialog", "열린 alert·confirm·prompt를 처리합니다.", json!({
-            "action": { "type": "string", "enum": ["accept", "dismiss"] }, "text": { "type": "string", "description": "prompt에 넣을 값" } }), &["action"]),
-        tool("text", "페이지 본문(또는 target 요소)을 텍스트로 읽습니다. 제목은 #, 목록은 -, 링크는 [글자](주소)로 표시합니다. 화면 밖 내용도 포함합니다.", json!({
-            "target": { "type": "string", "description": "생략하면 main 또는 body" }, "max": { "type": "integer", "description": "최대 글자 수. 기본 20000" } }), &[]),
-        tool("extract", "반복되는 항목(게시물, 검색 결과 등)마다 필드 값을 뽑아 JSON 목록으로 반환합니다. fields를 생략하면 항목의 글자와 첫 링크를 뽑습니다.", json!({
-            "items": { "type": "string", "description": "항목 선택자(css=article 등)" },
-            "fields": { "type": "object", "additionalProperties": { "type": "string" }, "description": "이름: 항목 안의 CSS 선택자. 끝에 @속성(href·src는 절대 주소), 선택자 없이 @속성이면 항목 자신의 속성, 빈 문자열이면 항목의 글자" },
-            "limit": { "type": "integer", "description": "기본 100" } }), &["items"]),
-        tool("collect", "무한 스크롤 목록을 아래로 내리며 항목을 중복 없이 모읍니다. 새 항목이 두 번 연속 없거나 limit·scrolls에 이르면 멈춥니다. SNS에서는 스크롤 사이에도 동작 간격 제한이 적용됩니다.", json!({
+            "js": { "type": "string", "description": "A JavaScript expression to wait on until it is true in the page (may be a Promise)" },
+            "gone": { "type": "boolean" }, "timeout": { "type": "integer", "description": "Default 10000" } }), &[]),
+        tool("dialog", "Handle an open alert, confirm, or prompt.", json!({
+            "action": { "type": "string", "enum": ["accept", "dismiss"] }, "text": { "type": "string", "description": "The value to enter in a prompt" } }), &["action"]),
+        tool("text", "Read the page body (or a target element) as text. Headings are #, lists -, links [text](url). Includes off-screen content.", json!({
+            "target": { "type": "string", "description": "Defaults to main or body" }, "max": { "type": "integer", "description": "Maximum characters. Default 20000" } }), &[]),
+        tool("extract", "Extract field values from each repeated item (posts, search results, etc.) and return a JSON list. Without fields, it extracts each item's text and first link.", json!({
+            "items": { "type": "string", "description": "Item selector (e.g. css=article)" },
+            "fields": { "type": "object", "additionalProperties": { "type": "string" }, "description": "name: a CSS selector inside the item. End with @attribute for an attribute value (href and src as absolute URLs); @attribute alone for the item's own attribute; an empty string for the item's text" },
+            "limit": { "type": "integer", "description": "Default 100" } }), &["items"]),
+        tool("collect", "Scroll down an infinite-scroll list and collect items without duplicates. Stops after two scrolls with no new items, or at limit or scrolls. On social sites the action pacing also applies between scrolls.", json!({
             "items": { "type": "string" }, "fields": { "type": "object", "additionalProperties": { "type": "string" } },
-            "limit": { "type": "integer", "description": "기본 50" }, "scrolls": { "type": "integer", "description": "최대 스크롤 횟수. 기본 10" } }), &["items"]),
-        tool("crawl", "같은 사이트 안에서 링크를 따라가며(너비 우선) 페이지마다 제목과 본문 텍스트를 모읍니다. 사용자 크롬의 로그인 상태로 읽으므로 로그인해야 보이는 페이지도 모을 수 있습니다. 동작 간격 규칙이 있는 사이트는 페이지 사이에 간격을 둡니다. 결과는 pages 목록(url, title, depth, text)입니다.", json!({
-            "url": { "type": "string", "description": "시작 주소" },
-            "depth": { "type": "integer", "description": "시작 페이지에서 따라갈 링크 단계. 기본 2" },
-            "limit": { "type": "integer", "description": "최대 페이지 수. 기본 20, 최대 200" },
-            "max": { "type": "integer", "description": "페이지마다 최대 글자 수. 기본 3000" },
-            "match": { "type": "string", "description": "이 문자열이 든 주소만 따라감. /정규식/ 형태도 가능" },
-            "timeout": { "type": "integer", "description": "전체 제한 시간(ms). 기본 120000" } }), &["url"]),
-        tool("screenshot", "현재 탭(target을 주면 그 요소만)의 스크린샷 이미지를 반환합니다.", json!({
-            "target": { "type": "string", "description": "찍을 요소: 참조(e12) 또는 선택자(text=…, role=…, css=…)" },
-            "restore": { "type": "boolean", "description": "true면 최소화된 창을 잠시 복원해 찍습니다(사용자 화면에 잠시 나타남)." } }), &[]),
-        tool("eval", "페이지에서 자바스크립트 식을 실행하고 결과를 반환합니다.", json!({ "expression": { "type": "string" } }), &["expression"]),
-        tool("tabs", "탭을 관리합니다. action: list(기본), use, close, back, forward, refresh", json!({
+            "limit": { "type": "integer", "description": "Default 50" }, "scrolls": { "type": "integer", "description": "Maximum number of scrolls. Default 10" } }), &["items"]),
+        tool("crawl", "Follow links within the same site (breadth-first) and collect each page's title and body text. It reads with the user's Chrome logins, so pages that need a login work too. Sites with pacing rules get a delay between pages. The result is a pages list (url, title, depth, text).", json!({
+            "url": { "type": "string", "description": "Start URL" },
+            "depth": { "type": "integer", "description": "How many link levels to follow from the start page. Default 2" },
+            "limit": { "type": "integer", "description": "Maximum pages. Default 20, at most 200" },
+            "max": { "type": "integer", "description": "Maximum characters per page. Default 3000" },
+            "match": { "type": "string", "description": "Follow only URLs containing this string. A /regex/ also works" },
+            "timeout": { "type": "integer", "description": "Overall time limit (ms). Default 120000" } }), &["url"]),
+        tool("screenshot", "Return a screenshot image of the current tab (only the target element if given).", json!({
+            "target": { "type": "string", "description": "Element to capture: a ref (e12) or selector (text=…, role=…, css=…)" },
+            "restore": { "type": "boolean", "description": "If true, briefly restore a minimized window to capture it (it appears on the user's screen for a moment)." } }), &[]),
+        tool("eval", "Run a JavaScript expression in the page and return the result.", json!({ "expression": { "type": "string" } }), &["expression"]),
+        tool("tabs", "Manage tabs. action: list (default), use, close, back, forward, refresh", json!({
             "action": { "type": "string", "enum": ["list", "use", "close", "back", "forward", "refresh"] } }), &[]),
-        tool("network", "네트워크 응답을 기록하고 읽습니다. start(filter: 주소 일부, all: 모든 종류) → 동작 → wait(filter) 또는 list → body(index). 화면에 그리기 전의 데이터(JSON 등)를 그대로 얻을 수 있습니다. 기록 중에는 디버깅 안내 바가 계속 보이므로 끝나면 stop하십시오.", json!({
+        tool("network", "Record and read network responses. start (filter: part of the URL, all: every type) → act → wait (filter) or list → body (index). Gets the raw data (JSON, etc.) before the page renders it. Chrome shows its debugging bar while recording, so stop when done.", json!({
             "action": { "type": "string", "enum": ["start", "list", "wait", "body", "stop"] },
-            "filter": { "type": "string", "description": "주소에 들어갈 문자열" }, "index": { "type": "integer", "description": "body에 쓸 응답 번호(#N)" },
-            "all": { "type": "boolean", "description": "start에서 XHR·fetch 말고 모든 종류도 기록" },
-            "timeout": { "type": "integer" }, "max": { "type": "integer", "description": "body 최대 글자 수. 기본 20000" } }), &["action"]),
-        tool("mouse", "마우스를 단계별로 조작합니다(누른 채 끌기, 오른쪽 버튼, 특정 위치 휠 등). 좌표는 화면 기준 CSS 픽셀입니다.", json!({
+            "filter": { "type": "string", "description": "A string contained in the URL" }, "index": { "type": "integer", "description": "Response number (#N) for body" },
+            "all": { "type": "boolean", "description": "For start, record every type, not only XHR and fetch" },
+            "timeout": { "type": "integer" }, "max": { "type": "integer", "description": "Maximum characters for body. Default 20000" } }), &["action"]),
+        tool("mouse", "Control the mouse step by step (press and drag, right button, wheel at a point, etc.). Coordinates are CSS pixels in the viewport.", json!({
             "action": { "type": "string", "enum": ["move", "down", "up", "wheel"] }, "x": { "type": "number" }, "y": { "type": "number" },
-            "button": { "type": "string", "enum": ["left", "right", "middle"] }, "dy": { "type": "number", "description": "wheel 세로량(기본 100)" }, "dx": { "type": "number" } }), &["action", "x", "y"]),
-        tool("key", "키를 누른 채로 두거나 뗍니다. 수정 키(Shift 등)를 누르고 있는 동안의 click·press에는 그 키가 함께 실립니다.", json!({
+            "button": { "type": "string", "enum": ["left", "right", "middle"] }, "dy": { "type": "number", "description": "Vertical wheel amount (default 100)" }, "dx": { "type": "number" } }), &["action", "x", "y"]),
+        tool("key", "Hold down or release a key. While a modifier (Shift, etc.) is held, click and press include it.", json!({
             "action": { "type": "string", "enum": ["down", "up"] }, "key": { "type": "string" } }), &["action", "key"]),
-        tool("logs", "콘솔·오류 로그를 기록하고 읽습니다. start → 동작 → list(level: error|warning). 기본은 브라우저 메시지(네트워크 실패, CSP 등)만 받습니다. console: true면 console.* 출력과 예외까지 받지만 사이트가 자동화를 알아챌 수 있으니 사용자의 웹앱 디버깅에만 쓰십시오. 끝나면 stop하십시오.", json!({
+        tool("logs", "Record and read console and error logs. start → act → list (level: error|warning). By default only browser messages (network failures, CSP, etc.). console: true also captures console.* output and exceptions, but sites can detect it, so use it only to debug the user's own web app. stop when done.", json!({
             "action": { "type": "string", "enum": ["start", "list", "clear", "stop"] },
             "console": { "type": "boolean" }, "level": { "type": "string", "enum": ["error", "warning"] }, "limit": { "type": "integer" } }), &["action"]),
-        tool("pdf", "현재 탭을 PDF로 저장하고 파일 경로를 반환합니다.", json!({
-            "path": { "type": "string", "description": "저장할 경로. 생략하면 ~/.nabitab/pdf/에 저장" } }), &[]),
-        tool("reclaim", "사용자에게 넘어간 작업 공간을 되찾습니다. 사용자가 끝났다고 확인해 준 뒤에만 쓰십시오.", json!({}), &[]),
-        tool("handoff", "에이전트 창을 앞으로 가져와 사용자에게 넘깁니다(로그인·확인이 필요할 때).", json!({}), &[]),
-        tool("cdp", "원시 CDP 명령을 현재 탭에 보내고 결과를 반환합니다. 브라우저 수준 명령(Browser.*, Target.createTarget 등)은 크롬이 허용하지 않습니다. Runtime.enable은 자동화 감지에 걸릴 수 있으니 피하십시오.", json!({
-            "method": { "type": "string", "description": "예: Page.getLayoutMetrics" }, "params": { "type": "object" } }), &["method"]),
-        tool("batch", "여러 도구를 순서대로 실행합니다. 실패하면 그 단계에서 멈춥니다.", json!({
+        tool("pdf", "Save the current tab as PDF and return the file path.", json!({
+            "path": { "type": "string", "description": "Where to save. Defaults to ~/.nabitab/pdf/" } }), &[]),
+        tool("reclaim", "Take back a workspace that passed to the user. Use it only after the user confirms they are done.", json!({}), &[]),
+        tool("handoff", "Bring the agent window to the front and hand it to the user (when a login or verification is needed).", json!({}), &[]),
+        tool("cdp", "Send a raw CDP command to the current tab and return the result. Chrome does not allow browser-level commands (Browser.*, Target.createTarget, etc.). Avoid Runtime.enable: it can trigger automation detection.", json!({
+            "method": { "type": "string", "description": "e.g. Page.getLayoutMetrics" }, "params": { "type": "object" } }), &["method"]),
+        tool("batch", "Run several tools in order. Stops at the first step that fails.", json!({
             "steps": { "type": "array", "items": { "type": "object", "properties": {
                 "tool": { "type": "string" }, "args": { "type": "object" } }, "required": ["tool"] } } }), &["steps"]),
     ])
@@ -212,12 +212,12 @@ fn call(name: &str, a: &Value) -> Value {
 
 fn batch(a: &Value) -> (Vec<Value>, bool) {
     let Some(steps) = a["steps"].as_array() else {
-        return (vec![text("steps 배열이 필요합니다.".into())], true);
+        return (vec![text(t!("steps 배열이 필요합니다.", "A steps array is required.", "steps 配列が必要です。", "需要 steps 数组。"))], true);
     };
     let mut content = Vec::new();
     for (i, s) in steps.iter().enumerate() {
         let name = s["tool"].as_str().unwrap_or("");
-        let result = if name == "batch" { Err("batch 안에 batch를 넣을 수 없습니다.".into()) } else { step(name, &s["args"]) };
+        let result = if name == "batch" { Err(t!("batch 안에 batch를 넣을 수 없습니다.", "batch cannot contain batch.", "batch の中に batch は入れられません。", "batch 中不能再包含 batch。")) } else { step(name, &s["args"]) };
         match result {
             Ok(items) => content.extend(items.into_iter().map(|mut item| {
                 if let Some(t) = item["text"].as_str() {
@@ -226,7 +226,7 @@ fn batch(a: &Value) -> (Vec<Value>, bool) {
                 item
             })),
             Err(e) => {
-                content.push(text(format!("{}. {name} 실패: {e}", i + 1)));
+                content.push({ let n = i + 1; text(t!("{n}. {name} 실패: {e}", "{n}. {name} failed: {e}", "{n}. {name} 失敗: {e}", "{n}. {name} 失败：{e}")) });
                 return (content, true);
             }
         }
@@ -244,7 +244,7 @@ fn strings(v: &Value) -> Vec<String> {
 
 /// 도구 하나를 확장 명령으로 바꿔 실행합니다.
 fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
-    let req = |k: &str| a[k].as_str().map(str::to_string).ok_or(format!("{k} 값이 필요합니다."));
+    let req = |k: &str| a[k].as_str().map(str::to_string).ok_or_else(|| t!("{k} 값이 필요합니다.", "{k} is required.", "{k} が必要です。", "需要 {k}。"));
     let (cmd, argv): (&str, Vec<String>) = match name {
         "navigate" => (if a["new_tab"].as_bool() == Some(true) { "open" } else { "go" }, vec![req("url")?]),
         "snapshot" => ("snap", vec![]),
@@ -269,7 +269,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         } else if let Some(js) = a["js"].as_str() {
             format!("js={js}")
         } else {
-            req("text").map_err(|_| "ms, text, selector, url 중 하나가 필요합니다.".to_string())?
+            req("text").map_err(|_| t!("ms, text, selector, url 중 하나가 필요합니다.", "One of ms, text, selector, or url is required.", "ms、text、selector、url のいずれかが必要です。", "需要 ms、text、selector、url 之一。"))?
         }]),
         "dialog" => ("dialog", [req("action")?].into_iter().chain(a["text"].as_str().map(str::to_string)).collect()),
         "text" => ("text", a["target"].as_str().map(str::to_string).into_iter().collect()),
@@ -282,25 +282,25 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         "eval" => ("eval", vec![req("expression")?]),
         "tabs" => match a["action"].as_str().unwrap_or("list") {
             "list" => ("tabs", vec![]),
-            "use" => ("use", vec![a["tab"].as_u64().ok_or("use에는 tab 값이 필요합니다.")?.to_string()]),
+            "use" => ("use", vec![a["tab"].as_u64().ok_or_else(|| t!("use에는 tab 값이 필요합니다.", "use needs a tab value.", "use には tab の値が必要です。", "use 需要 tab 值。"))?.to_string()]),
             "close" => ("close", vec![]),
             "back" => ("back", vec![]),
             "forward" => ("forward", vec![]),
             "refresh" => ("refresh", vec![]),
-            other => return Err(format!("알 수 없는 action입니다: {other}")),
+            other => return Err(t!("알 수 없는 action입니다: {other}", "Unknown action: {other}", "不明な action です: {other}", "未知的 action：{other}")),
         },
         "handoff" => ("handoff", vec![]),
         "reclaim" => ("reclaim", vec![]),
         "network" => {
             let action = req("action")?;
             let extra = match action.as_str() {
-                "body" => Some(a["index"].as_u64().ok_or("body에는 index가 필요합니다.")?.to_string()),
+                "body" => Some(a["index"].as_u64().ok_or_else(|| t!("body에는 index가 필요합니다.", "body needs an index.", "body には index が必要です。", "body 需要 index。"))?.to_string()),
                 _ => a["filter"].as_str().map(str::to_string),
             };
             ("net", [action].into_iter().chain(extra).collect())
         }
         "mouse" => {
-            let at = format!("{},{}", a["x"].as_f64().ok_or("x가 필요합니다.")?, a["y"].as_f64().ok_or("y가 필요합니다.")?);
+            let at = format!("{},{}", a["x"].as_f64().ok_or_else(|| t!("x가 필요합니다.", "x is required.", "x が必要です。", "需要 x。"))?, a["y"].as_f64().ok_or_else(|| t!("y가 필요합니다.", "y is required.", "y が必要です。", "需要 y。"))?);
             let mut v = vec![req("action")?, at];
             if a["action"].as_str() == Some("wheel") {
                 v.push(a["dy"].as_f64().unwrap_or(100.0).to_string());
@@ -310,7 +310,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         }
         "key" => ("key", vec![req("action")?, req("key")?]),
         "cdp" => ("cdp", [req("method")?].into_iter().chain(a["params"].is_object().then(|| a["params"].to_string())).collect()),
-        _ => return Err(format!("알 수 없는 도구입니다: {name}")),
+        _ => return Err(t!("알 수 없는 도구입니다: {name}", "Unknown tool: {name}", "不明なツールです: {name}", "未知的工具：{name}")),
     };
     let mut args = json!({ "argv": argv, "space": SPACE.get() });
     for k in ["tab", "timeout", "limit", "scrolls", "max", "depth"] {
@@ -333,12 +333,12 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
     }
     let reply = crate::request(cmd, args)?;
     if reply["ok"].as_bool() != Some(true) {
-        return Err(reply["error"].as_str().unwrap_or("알 수 없는 오류입니다.").to_string());
+        return Err(reply["error"].as_str().map(str::to_string).unwrap_or_else(|| t!("알 수 없는 오류입니다.", "Unknown error.", "不明なエラーです。", "未知错误。")));
     }
     let r = &reply["result"];
     if let Some(pdf) = r["pdf"].as_str() {
         let path = crate::save_base64(pdf, a["path"].as_str().map(std::path::PathBuf::from), "pdf", "pdf")?;
-        return Ok(vec![text(format!("PDF를 저장했습니다: {}", path.display()))]);
+        return Ok(vec![{ let p = path.display(); text(t!("PDF를 저장했습니다: {p}", "Saved the PDF: {p}", "PDF を保存しました: {p}", "已保存 PDF：{p}")) }]);
     }
     Ok(vec![match r["png"].as_str() {
         Some(png) => json!({ "type": "image", "data": png, "mimeType": "image/png" }),

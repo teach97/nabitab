@@ -24,10 +24,12 @@ Nabitab drives the user's real Chrome profile, logins included, in a dedicated a
 
 ## User control
 
+Results come in the language the user chose for Nabitab (English, Korean, Japanese, or Chinese). The phrases below are shown in English with the Korean in parentheses.
+
 | Situation | Do this |
 |---|---|
-| Login page, CAPTCHA, or 2FA, including a result that contains `⚠ 인증 화면` | Do not type into it or bypass it. Run `handoff`, tell the user what to do, and stop. |
-| A tool returns `사용자가 쓰는 중입니다` ("the user is using it") | The user pressed Stop in the agent window, or the agent handed it off. Do not retry or wait. Read tools (`snapshot`, `text`, `extract`, `screenshot`) still work. If you need to act, ask the user whether they are done. |
+| Login page, CAPTCHA, or 2FA, including a result that contains `⚠ Verification page` (`⚠ 인증 화면`) | Do not type into it or bypass it. Run `handoff`, tell the user what to do, and stop. |
+| A tool returns `The user is using the … workspace` (`사용자가 쓰는 중입니다`) | The user pressed Stop in the agent window, or the agent handed it off. Do not retry or wait. Read tools (`snapshot`, `text`, `extract`, `screenshot`) still work. If you need to act, ask the user whether they are done. |
 | A click fails because user approval is needed (approval waited 25 s) | Tell the user which button needs approval and ask them to press Allow in the agent window or the Nabitab popup. After they say they did, retry the same click once. |
 | A tool says the user denied the action, or the site is blocked in settings | Do not retry or work around it. Tell the user and ask what to do. |
 | The user says they are done | Only then run `reclaim`, and start again from `snapshot`. Never `reclaim` just to clean up. If `reclaim` says it needs approval or was denied, tell the user to press Allow in the agent window; do not retry on your own. |
@@ -40,9 +42,9 @@ Nabitab drives the user's real Chrome profile, logins included, in a dedicated a
 
 ## Reading results
 
-- `페이지가 바뀌었습니다` ("the page changed") after a click or Enter means navigation already finished. Take a new `snapshot`; do not wait for it again.
-- `DOM 이벤트로 대체했습니다` ("fell back to DOM events") means the window was covered and real input was not used. If the site ignores the action, `handoff` and ask the user to make the window visible.
-- `대화상자가 열렸습니다` ("a dialog opened"): answer it with `dialog` (accept or dismiss), then continue.
+- `The page changed` (`페이지가 바뀌었습니다`) after a click or Enter means navigation already finished. Take a new `snapshot`; do not wait for it again.
+- `fell back to DOM events` (`DOM 이벤트로 대체했습니다`) means the window was covered and real input was not used. If the site ignores the action, `handoff` and ask the user to make the window visible.
+- `A dialog opened` (`대화상자가 열렸습니다`): answer it with `dialog` (accept or dismiss), then continue.
 
 ## Debugging tools
 

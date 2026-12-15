@@ -1,0 +1,74 @@
+Nabitab：用你真实的 Chrome 配置文件，在代理专用窗口中操作标签页。
+
+用法：nabitab <命令> [参数] [--tab <标签页编号>] [--space <工作区>] [--profile <Chrome 配置文件>]
+
+  status                  连接状态
+  tabs                    工作区的标签页列表（* 为当前标签页）
+  open <url>              在新标签页中打开
+  go <url>                在当前标签页中跳转
+  back | forward          后退、前进
+  refresh                 刷新当前标签页
+  use <标签页编号>        切换标签页
+  close                   关闭标签页
+  snap [--all]            列出可操作元素及引用（e12），包含 Shadow DOM 和 iframe（--all：包含屏幕外）
+  click <目标>            点击。等待目标出现并可操作（--timeout ms，默认 5000）
+  type [目标] <文本> [--clear]   输入（指定目标时先点击，--clear：删除原有内容）
+  paste [目标] <文本> [--html <HTML>]   粘贴（富文本编辑器用粘贴事件，其他用普通输入；不使用剪贴板）
+  press <按键>            按键（例：Enter、Escape、Control+a）
+  key down|up <按键>      按住或松开按键（修饰键会作用于期间的 click、press）
+  mouse move|down|up x,y [--button left|right|middle] | mouse wheel x,y [纵向] [横向]   分步鼠标操作
+  scroll [up|down|像素]   滚动
+  wait <条件> [--gone] [--timeout ms]   等待 ms、文本、选择器、url=网址片段、js=表达式 出现或为真（--gone：相反）
+  dialog accept [输入值] | dialog dismiss   处理打开的 alert、confirm、prompt
+  dblclick <目标>         双击
+  hover <目标>            仅悬停鼠标
+  drag <拖动对象> <放置目标>   拖放（同时支持 HTML5 拖放和鼠标拖动）
+  select <目标> <值...>   在 select 中按值、显示名称或 #序号选择（multiple 时可多选）
+  upload <目标> <文件...> 把文件放入文件输入框（即使隐藏）或打开文件选择框的按钮
+  downloads [--wait]      代理标签页下载的文件（默认下载文件夹\nabitab，--wait：等待完成）
+  inbox [all|clear]       用户通过右键菜单发送的页面、文字、链接、图片（默认：仅新内容）
+  text [目标] [--max N]   以文本读取正文（或目标元素）（标题 #、列表 -、链接 [文字](网址)，默认 20000 字）
+  extract <条目> [名称=子CSS[@属性]...] [--limit N]   把重复条目提取为 JSON 列表（默认 100 条）
+  collect <条目> [字段...] [--limit N] [--scrolls N]   向下滚动并去重收集（默认 50 条，10 次）
+  crawl <网址> [--depth N] [--limit N] [--max N] [--match 模式]   沿同一网站内的链接逐页读取正文（默认深度 2、20 页、每页 3000 字、120 秒）
+  shot [目标] [文件.png] [--restore]   保存截图（指定目标时只截该元素）并输出路径（--restore：暂时恢复最小化的窗口）
+  pdf [文件.pdf]          把当前标签页保存为 PDF 并输出路径
+  log start [--console] | log list [error|warning] [--limit N] | log clear | log stop
+                          记录和查看控制台、错误日志（默认：浏览器消息，--console：包括 console.* 和异常，可能被检测）
+  history [--limit N] [--space 名称]   Nabitab 收到的命令记录（默认最近 30 条，输入的文字只保留长度）
+  eval <JavaScript>       在页面中执行并输出结果
+  handoff                 把工作区窗口调到前台并交给用户
+  spaces [close <名称>]   工作区列表（* 为当前工作区）或关闭工作区
+  release                 关闭当前工作区的窗口（已交给用户的工作区不关闭）
+  reclaim                 收回已交给用户的工作区（用户按下停止或执行 handoff 后会移交）
+  net start [网址片段] [--all] | net list [网址片段] | net wait <网址片段> | net body <编号> [--max N] | net stop
+                          记录和查看网络响应（默认 XHR、fetch）。记录期间 Chrome 会一直显示调试提示栏
+  cdp <域.方法> [JSON]    向当前标签页发送原始 CDP 命令并输出结果（例：cdp Page.getLayoutMetrics）
+  pace [<网站> <最小>-<最大>|off] | pace reset   查看或修改写入操作之间的间隔（ms）规则
+  profiles [name <名称>]  已连接的 Chrome 配置文件列表，或给选中的配置文件命名（- 清除名称）
+  reload [--fresh]        重新加载扩展（--fresh：不传递工作区信息，按标签组名称重新查找）
+  mcp                     作为 stdio MCP 服务器运行
+  install                 注册本机宿主（首次一次）
+  agents                  代理列表及连接状态（Claude Code、Claude Desktop、Codex、Cursor、VS Code、Gemini CLI、Antigravity、OpenCode）
+  connect <代理|all>      向代理注册 Nabitab MCP 服务器（配置文件备份为 .nabitab.bak，并安装技能；不含 Claude Desktop 聊天）。all 连接所有已安装的代理
+  disconnect <代理>       取消注册
+  prompt                  粘贴给任意代理即可让其自行连接的提示词（用于列表中没有的代理）
+  skill                   输出使用说明技能（SKILL.md）
+
+目标：引用（e12）· 坐标（x,y）· text=文字（部分匹配）· text="文字"（完全匹配）
+      · role=button[name="名称"] · role=button[name*="名称片段"] · css=选择器
+      在选择器末尾加 >> nth=N 可选第 N 个（从 0 开始，-1 为最后一个）。
+      先在顶层文档中查找，找不到再到 iframe 中查找。
+
+字段：在每个条目内查找的 CSS 选择器。末尾加 @属性 取属性值（href、src 为绝对网址），
+      不加则取文字。不写选择器只写 @属性 时取条目自身的属性。
+      例：extract css=article 作者="header a" 网址="a[href*=/p/]@href" 时间=time@datetime
+
+工作区：每个工作区有自己的专用窗口，多个代理可以同时工作。
+      未指定 --space 时使用环境变量 NABITAB_SPACE，再没有则用 default。
+      MCP 服务器未指定时每个进程使用 mcp-<编号> 工作区，结束时 release。
+
+Chrome 配置文件：只连接了一个配置文件时就用它。连接了多个时，需用 --profile 或
+      NABITAB_PROFILE 指定 ID 或名称（以免误操作其他账号）。
+
+语言：消息跟随扩展的显示语言。可用 NABITAB_LANG=en|ko|ja|zh 指定 CLI 自身消息的语言。

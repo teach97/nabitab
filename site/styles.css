@@ -48,7 +48,7 @@ section { position: relative; padding: 120px 24px; }
 
 /* 첫 화면 */
 .hero { padding: 28px 24px 110px; text-align: center; overflow: hidden; }
-.hero .glow { position: absolute; left: 50%; top: -230px; width: 1500px; height: 1000px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(11, 42, 143, 1) 0%, rgba(20, 80, 230, .96) 24%, rgba(31, 102, 255, .8) 40%, rgba(50, 122, 255, .55) 55%, rgba(70, 140, 255, .3) 68%, rgba(90, 155, 255, .13) 80%, rgba(110, 165, 255, .04) 90%, rgba(110, 165, 255, 0) 100%); filter: blur(30px); pointer-events: none; }
+.hero .glow { position: absolute; left: 50%; top: -230px; width: 1500px; height: 1000px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(11, 42, 143, 1) 0%, rgba(20, 80, 230, .96) 24%, rgba(31, 102, 255, .8) 40%, rgba(50, 122, 255, .55) 55%, rgba(70, 140, 255, .3) 68%, rgba(90, 155, 255, .13) 80%, rgba(110, 165, 255, .04) 90%, rgba(110, 165, 255, 0) 100%); filter: blur(30px); pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, transparent 230px, #000 460px); mask-image: linear-gradient(to bottom, transparent 230px, #000 460px); }
 .hero-copy { position: relative; z-index: 2; }
 .eyebrow { display: inline-block; font-size: 13.5px; color: var(--ink-2); padding: 7px 15px; border-radius: 999px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line); }
 .hero h1 { font-size: clamp(40px, 6vw, 80px); line-height: 1.04; letter-spacing: -.045em; font-weight: 800; margin: 24px auto 20px; }

@@ -1,0 +1,74 @@
+Nabitab: drive tabs in an agent-only window of your real Chrome profile.
+
+Usage: nabitab <command> [args] [--tab <tab number>] [--space <workspace>] [--profile <Chrome profile>]
+
+  status                  Connection status
+  tabs                    Tabs in the workspace (* marks the active tab)
+  open <url>              Open in a new tab
+  go <url>                Go to a URL in the current tab
+  back | forward          Go back or forward
+  refresh                 Reload the current tab
+  use <tab number>        Switch to a tab
+  close                   Close the tab
+  snap [--all]            List actionable elements with refs (e12), including Shadow DOM and iframes (--all: include off-screen)
+  click <target>          Click. Waits until the target appears and can be clicked (--timeout ms, default 5000)
+  type [target] <text> [--clear]   Type (clicks the target first if given, --clear: delete existing text)
+  paste [target] <text> [--html <HTML>]   Paste (a paste event for rich editors, normal input elsewhere; the clipboard is not used)
+  press <key>             Press a key (e.g. Enter, Escape, Control+a)
+  key down|up <key>       Hold or release a key (modifiers apply to click and press in between)
+  mouse move|down|up x,y [--button left|right|middle] | mouse wheel x,y [dy] [dx]   Step-by-step mouse control
+  scroll [up|down|pixels] Scroll
+  wait <condition> [--gone] [--timeout ms]   Wait for ms, text, a selector, url=part of the URL, or js=expression to appear or be true (--gone: the opposite)
+  dialog accept [input] | dialog dismiss   Handle an open alert, confirm, or prompt
+  dblclick <target>       Double-click
+  hover <target>          Move the mouse over a target
+  drag <source> <target>  Drag and drop (both HTML5 drag-and-drop and mouse dragging)
+  select <target> <value...>   Choose in a select by value, visible label, or #index (several if multiple)
+  upload <target> <file...>    Put files into a file input (even hidden) or a button that opens a file picker
+  downloads [--wait]      Files downloaded by agent tabs (default Downloads folder\nabitab, --wait: wait until done)
+  inbox [all|clear]       Pages, text, links, and images the user sent from the right-click menu (default: new items only)
+  text [target] [--max N] Read the page (or a target element) as text (headings #, lists -, links [text](url), default 20000 characters)
+  extract <items> [name=child CSS[@attribute]...] [--limit N]   Extract repeated items as a JSON list (default 100)
+  collect <items> [fields...] [--limit N] [--scrolls N]   Scroll down and collect without duplicates (default 50 items, 10 scrolls)
+  crawl <url> [--depth N] [--limit N] [--max N] [--match pattern]   Follow links within the same site and read each page (default depth 2, 20 pages, 3000 characters per page, 120 s)
+  shot [target] [file.png] [--restore]   Save a screenshot (only the target if given) and print the path (--restore: briefly restore a minimized window)
+  pdf [file.pdf]          Save the current tab as PDF and print the path
+  log start [--console] | log list [error|warning] [--limit N] | log clear | log stop
+                          Record and list console and error logs (default: browser messages, --console: also console.* and exceptions, may be detectable)
+  history [--limit N] [--space name]   Commands Nabitab received (default last 30; typed text keeps only its length)
+  eval <JavaScript>       Run in the page and print the result
+  handoff                 Bring the workspace window to the front and hand it to the user
+  spaces [close <name>]   List workspaces (* marks the current one) or close one
+  release                 Close the current workspace's window (not if it was handed to the user)
+  reclaim                 Take back a workspace handed to the user (it is handed over when the user presses Stop or after handoff)
+  net start [part of URL] [--all] | net list [part of URL] | net wait <part of URL> | net body <number> [--max N] | net stop
+                          Record and list network responses (default XHR and fetch). Chrome shows its debugging bar while recording
+  cdp <Domain.method> [JSON]   Send a raw CDP command to the current tab and print the result (e.g. cdp Page.getLayoutMetrics)
+  pace [<site> <min>-<max>|off] | pace reset   Show or change the delay (ms) between write actions
+  profiles [name <name>]  List connected Chrome profiles, or name the selected profile (- clears the name)
+  reload [--fresh]        Reload the extension (--fresh: do not pass workspace info; find windows again by tab group name)
+  mcp                     Run as a stdio MCP server
+  install                 Register the native host (once)
+  agents                  Agents and their connection status (Claude Code, Claude Desktop, Codex, Cursor, VS Code, Gemini CLI, Antigravity, OpenCode)
+  connect <agent|all>     Register the Nabitab MCP server with an agent (backs up config files as .nabitab.bak and installs the skill; not Claude Desktop chat). all connects every installed agent
+  disconnect <agent>      Unregister
+  prompt                  A prompt you can paste into any agent so it connects itself (for agents not in the list)
+  skill                   Print the usage skill (SKILL.md)
+
+Targets: ref (e12) · coordinates (x,y) · text=words (partial match) · text="words" (exact match)
+      · role=button[name="name"] · role=button[name*="part of name"] · css=selector
+      Add >> nth=N to a selector to pick the Nth match (from 0, -1 for the last).
+      The top-level document is searched first, then iframes.
+
+Fields: CSS selectors searched inside each item. End with @attribute to get the attribute value (href and src as absolute URLs),
+      otherwise the text. Use @attribute alone for the item's own attribute.
+      e.g. extract css=article author="header a" url="a[href*=/p/]@href" time=time@datetime
+
+Workspaces: each workspace has its own window, so several agents can work at once.
+      Without --space, the NABITAB_SPACE environment variable is used, or default.
+      Unless set, the MCP server uses an mcp-<number> workspace per process and releases it when it ends.
+
+Chrome profiles: if only one profile is connected, it is used. With several, choose one by ID or name
+      with --profile or NABITAB_PROFILE (so another account is never driven by mistake).
+
+Language: messages follow the extension's display language. NABITAB_LANG=en|ko|ja|zh sets the language of the CLI's own messages.
