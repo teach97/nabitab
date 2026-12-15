@@ -4,7 +4,7 @@ Nabitab is released under the MIT License (see `LICENSE`). The following parts c
 
 | Component | Where | License |
 |---|---|---|
-| React Bits (Counter, DecryptedText, GradientASCII, SpotlightCard, Specular Button) | `ui/src/reactbits/`, the status pill glow in `extension/overlay.js` | MIT + Commons Clause (`ui/src/reactbits/LICENSE.md`). These components may be used as part of Nabitab but may not be sold or redistributed on their own. |
+| React Bits (Counter, DecryptedText, GradientASCII, SpotlightCard, Specular Button, Neon Glyphs) | `ui/src/reactbits/`, the status pill glow in `extension/overlay.js`, the intro site butterfly in `site/neon.js` | MIT + Commons Clause (`ui/src/reactbits/LICENSE.md`). These components may be used as part of Nabitab but may not be sold or redistributed on their own. |
 | Lobe Icons | agent logos in `ui/src/agentIcons.ts` | MIT |
 | VS Code Codicons | VS Code logo in `ui/src/agentIcons.ts` | CC BY 4.0, © Microsoft Corporation |
 | Pretendard | UI font | SIL Open Font License 1.1 |

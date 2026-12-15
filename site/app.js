@@ -180,10 +180,18 @@ function countUp(b) {
   requestAnimationFrame(step);
 }
 
-// ── 나비: 아이콘을 글자 입자로 다시 그린 멈춘 그림입니다 ──
+// ── 나비: 네온 글자로 된 나비입니다(neon.js). WebGL2를 못 쓰면 아이콘을 글자로 다시 그린 멈춘 그림을 보여 줍니다 ──
 (function butterfly() {
   const cv = document.getElementById('butterfly');
   if (!cv) return;
+  if (window.neonGlyphs && document.createElement('canvas').getContext('webgl2')) {
+    cv.parentElement.classList.add('neon');
+    neonGlyphs(cv.parentElement, {
+      density: 0, maskDensity: 0.7, maskBoost: 0.6, cellSize: innerWidth < 640 ? 8 : 13,
+      colors: ['#a6f3fa', '#6fd6f7', '#5aaef0', '#3a86ff', '#7fb2ff', '#ea6fe0'],
+    });
+    return;
+  }
   const g = cv.getContext('2d'), RAMP = ' .:-=+*#%@', BODY_X = 0.445, BODY_Y = 0.52, N = 96;
   const img = new Image();
   img.src = '/img/icon-512.png';
