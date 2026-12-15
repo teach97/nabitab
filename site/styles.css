@@ -56,8 +56,7 @@ section { position: relative; padding: 120px 24px; }
 .ctas { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 34px; }
 .note { font-size: 13px; color: var(--ink-2); margin-top: 16px; }
 .fly-wrap { position: relative; z-index: 1; margin: 0 auto; width: min(1100px, 100%); }
-#butterfly { display: block; width: 100%; aspect-ratio: 1.75; cursor: crosshair; touch-action: pan-y; }
-.fly-hint { font-size: 13px; color: rgba(255, 255, 255, .75); margin: -34px 0 30px; position: relative; }
+#butterfly { display: block; width: 100%; aspect-ratio: 1.75; }
 
 /* 세 단계 */
 .how { background: var(--paper); text-align: center; }
