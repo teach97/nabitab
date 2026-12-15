@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<title>이전 측정 대비 변화 — Nabitab benchmark</title>
+<style>
+  :root { color-scheme: only light; --ink: #0f172a; --sub: #64748b; --line: #e5e7eb; --card: #fff; --bg: #f3f5f9; --accent: #2563eb; --accent2: #0ea5e9; --mebg: #eff6ff; --good-bg: #ecfdf5; --good: #047857; --bad-bg: #fef2f2; --bad: #b91c1c; --flat-bg: #f1f5f9; --warn-bg: #fffbeb; --warn: #b45309; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Segoe UI Variable Display', 'Segoe UI', 'Malgun Gothic', system-ui, sans-serif; }
+  #compare { width: 1480px; background: var(--bg); padding: 32px 36px 26px; }
+  .eyebrow { font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  h2 { font-size: 30px; margin: 4px 0 4px; letter-spacing: -.01em; }
+  .lead { color: var(--sub); font-size: 15px; margin: 0 0 18px; line-height: 1.5; }
+  .highlights { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .hi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .hi .k { font-size: 12px; font-weight: 700; color: var(--sub); letter-spacing: .02em; }
+  .hi .v { font-size: 21px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .hi .v .from { color: var(--sub); font-weight: 600; font-size: 15px; }
+  .hi .d { font-size: 13px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .hi.good .d { color: var(--good); }
+  .hi.bad .d { color: var(--bad); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 4px 18px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  th, td { border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+  thead th { font-size: 15px; font-weight: 700; color: #334155; padding: 14px 8px 10px; }
+  .me { background: var(--mebg); }
+  th.row { text-align: left; width: 300px; padding: 12px 8px; }
+  .name { font-size: 16px; font-weight: 700; }
+  .desc { font-size: 12px; color: var(--sub); font-weight: 400; margin-top: 3px; line-height: 1.4; }
+  td { padding: 10px 8px; }
+  .logo { width: 26px; height: 26px; object-fit: contain; border-radius: 6px; display: block; margin: 0 auto 5px; }
+  .thead-name { line-height: 1.2; }
+  .thead-sub { display: block; font-size: 11px; color: var(--sub); font-weight: 400; margin-top: 3px; }
+  .pair { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 3px 6px; }
+  .old { color: var(--sub); font-size: 14px; font-weight: 500; }
+  .arrow { color: #94a3b8; font-size: 13px; }
+  .new { color: var(--ink); font-size: 18px; font-weight: 800; }
+  .delta { display: inline-block; margin-top: 5px; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--flat-bg); color: var(--sub); }
+  .delta.good { background: var(--good-bg); color: var(--good); }
+  .delta.bad { background: var(--bad-bg); color: var(--bad); }
+  .delta.warn { background: var(--warn-bg); color: var(--warn); }
+  .notes { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; font-size: 12.5px; color: #475569; line-height: 1.55; }
+  .notes b { color: var(--ink); font-weight: 700; }
+  .caption { color: var(--sub); font-size: 12px; line-height: 1.6; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="compare">
+  <div class="eyebrow">Run-over-run comparison</div>
+  <h2>이전 측정 → 이번 측정</h2>
+  <p class="lead">2026-12-15 같은 날 같은 PC에서 다섯 도구를 다시 측정했습니다. Nabitab 0.20.1(11:19 UTC) → 0.20.3(14:35 UTC), 다른 도구는 같은 버전입니다. 화살표는 이전 → 이번 값입니다.</p>
+
+  <div class="highlights">
+    <div class="hi good"><div class="k">Nabitab · 작업 시간</div><div class="v"><span class="from">5.34초 →</span> 4.21초</div><div class="d">−1.13초 (다섯 도구 중 가장 큰 감소)</div></div>
+    <div class="hi good"><div class="k">Nabitab · Reddit 스냅샷</div><div class="v"><span class="from">2,166자 →</span> 1,147자</div><div class="d">−1,019자 (−47%)</div></div>
+    <div class="hi good"><div class="k">Aside · Reddit 댓글</div><div class="v"><span class="from">37/94 →</span> 94/94</div><div class="d">+57개, 종합 12/16 → 13/16</div></div>
+    <div class="hi bad"><div class="k">Aside · 작업 시간</div><div class="v"><span class="from">35.65초 →</span> 51.25초</div><div class="d">+15.60초 (첫 실행 21.77 → 36.86초)</div></div>
+  </div>
+
+  <div class="card"><table>
+    <thead><tr><th class="row">항목</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+
+  <div class="notes">
+    <div><b>작업 시간</b> = 첫 실행 + 폼 입력 + 무한 스크롤 60개 + Reddit 읽기(댓글을 읽은 경우만). 초록 델타는 개선, 빨간 델타는 악화입니다.</div>
+    <div><b>Nabitab</b>: 0.20.2·0.20.3은 화면·출력 언어만 바꿨고 속도 코드는 0.20.1과 같습니다. 그런데도 Reddit 스냅샷은 2,166→1,147자, Reddit 읽기는 3.44→2.58초로 줄었고, 첫 실행(99→122ms)과 X 피드(0.73→1.07초)는 늘었습니다.</div>
+    <div><b>ego lite</b>: 작업 시간 8.68→8.28초, Reddit 읽기 3.46→3.00초로 줄었지만 스냅샷은 5,644→6,281자로 늘었습니다.</div>
+    <div><b>Aside</b>: 이전 Reddit 읽기 1.93초는 댓글 37개만 읽었을 때 값이라, 94개를 읽은 이번 2.35초와 직접 비교할 수 없습니다.</div>
+    <div><b>Playwright CLI·agent-browser</b>: 통과(10/16·8/16)와 Reddit 차단, 봇 차단 3/5, 탐지 플래그는 그대로입니다. 전면 창 전환은 Playwright 7→0, agent-browser 13→0으로 줄었습니다.</div>
+    <div><b>포커스</b>: 도구가 만든 창이 포커스를 가져간 횟수는 이전·이번 모두 다섯 도구 0회입니다. 전면 창 전환(사용자 전환 포함)은 Nabitab 0→4, Playwright 7→0, agent-browser 13→0, ego lite 6→2, Aside 0→0입니다.</div>
+  </div>
+
+  <div class="caption">자료: bench/results/2026-12-15T11-19-28-741Z.json → bench/results/2026-12-15T14-35-03-361Z.json. 이전 측정은 Nabitab 0.20.1, 이번 측정은 Nabitab 0.20.3이며, 각 회차는 한 번씩 실행한 값입니다.</div>
+</div>
+<script>
+const TOOLS = [
+  { name: 'Nabitab', sub: '0.20.1 → 0.20.3', logo: 'logos/nabitab.png', me: true },
+  { name: 'Playwright CLI', sub: '0.1.22', logo: 'logos/playwright.svg' },
+  { name: 'agent-browser', sub: '0.38.2', logo: 'logos/agent-browser.png' },
+  { name: 'ego lite', sub: '0.6.4', logo: 'logos/ego-lite.svg' },
+  { name: 'Aside', sub: '2.0 (CLI 2.26)', logo: 'logos/aside.png' },
+];
+
+const ROWS = [
+  ['종합 통과', '16항목: 로그인 3 + 봇 차단 5 + Reddit 1 + 정확도 7', [
+    { o: '16/16', n: '16/16', d: '변화 없음' },
+    { o: '10/16', n: '10/16', d: '변화 없음' },
+    { o: '8/16', n: '8/16', d: '변화 없음' },
+    { o: '15/16', n: '15/16', d: '변화 없음' },
+    { o: '12/16', n: '13/16', d: '+1', cls: 'good' },
+  ]],
+  ['작업 시간', '낮을수록 좋음', [
+    { o: '5.34초', n: '4.21초', d: '−1.13초', cls: 'good' },
+    { o: '7.59초', n: '7.43초', d: '−0.16초', cls: 'good' },
+    { o: '4.67초', n: '4.39초', d: '−0.28초', cls: 'good' },
+    { o: '8.68초', n: '8.28초', d: '−0.40초', cls: 'good' },
+    { o: '35.65초', n: '51.25초', d: '+15.60초', cls: 'bad' },
+  ]],
+  ['첫 실행', '창 또는 브라우저 준비', [
+    { o: '99ms', n: '122ms', d: '+23ms', cls: 'bad' },
+    { o: '1,286ms', n: '1,134ms', d: '−152ms', cls: 'good' },
+    { o: '820ms', n: '809ms', d: '−11ms', cls: 'good' },
+    { o: '437ms', n: '507ms', d: '+70ms', cls: 'bad' },
+    { o: '21,771ms', n: '36,862ms', d: '+15,091ms', cls: 'bad' },
+  ]],
+  ['폼 입력', '입력·체크·제출, 5회 중앙값', [
+    { o: '126ms', n: '117ms', d: '−9ms', cls: 'good' },
+    { o: '1,930ms', n: '1,915ms', d: '−15ms', cls: 'good' },
+    { o: '155ms', n: '131ms', d: '−24ms', cls: 'good' },
+    { o: '461ms', n: '435ms', d: '−26ms', cls: 'good' },
+    { o: '583ms', n: '579ms', d: '−4ms', cls: 'good' },
+  ]],
+  ['무한 스크롤 60개', '중복 없이 수집', [
+    { o: '1.67초', n: '1.40초', d: '−0.27초', cls: 'good' },
+    { o: '4.37초', n: '4.38초', d: '+0.01초', cls: 'bad' },
+    { o: '3.69초', n: '3.45초', d: '−0.24초', cls: 'good' },
+    { o: '4.32초', n: '4.34초', d: '+0.02초', cls: 'bad' },
+    { o: '11.37초', n: '11.46초', d: '+0.09초', cls: 'bad' },
+  ]],
+  ['Reddit 댓글', '제목 + 댓글 94개', [
+    { o: '94/94', n: '94/94', d: '변화 없음' },
+    { o: '차단', n: '차단', d: '0개 유지' },
+    { o: '차단', n: '차단', d: '0개 유지' },
+    { o: '94/94', n: '94/94', d: '변화 없음' },
+    { o: '37/94', n: '94/94', d: '+57개', cls: 'good' },
+  ]],
+  ['Reddit 읽기 시간', '제목 + 댓글 전체 읽기', [
+    { o: '3.44초', n: '2.58초', d: '−0.86초', cls: 'good' },
+    { o: '차단', n: '차단', d: '0개 유지' },
+    { o: '차단', n: '차단', d: '0개 유지' },
+    { o: '3.46초', n: '3.00초', d: '−0.46초', cls: 'good' },
+    { o: '1.93초', n: '2.35초', d: '37개 → 94개', cls: 'warn' },
+  ]],
+  ['Reddit 기본 스냅샷', '토큰 비용, 낮을수록 좋음', [
+    { o: '2,166자', n: '1,147자', d: '−1,019자', cls: 'good' },
+    { o: '차단', n: '차단', d: '변화 없음' },
+    { o: '차단', n: '차단', d: '변화 없음' },
+    { o: '5,644자', n: '6,281자', d: '+637자', cls: 'bad' },
+    { o: '13,987자', n: '14,020자', d: '+33자', cls: 'bad' },
+  ]],
+  ['X 피드 10개', '로그인 필요', [
+    { o: '0.73초', n: '1.07초', d: '+0.34초', cls: 'bad' },
+    { o: 'N/A', n: 'N/A', d: '변화 없음' },
+    { o: 'N/A', n: 'N/A', d: '변화 없음' },
+    { o: '2.04초', n: '2.00초', d: '−0.04초', cls: 'good' },
+    { o: '실패 10.01초', n: '실패 19.99초', d: '0개 유지', cls: 'warn' },
+  ]],
+  ['스냅샷 1회', '평균 응답 시간', [
+    { o: '34ms', n: '37ms', d: '+3ms', cls: 'bad' },
+    { o: '434ms', n: '440ms', d: '+6ms', cls: 'bad' },
+    { o: '56ms', n: '53ms', d: '−3ms', cls: 'good' },
+    { o: '166ms', n: '169ms', d: '+3ms', cls: 'bad' },
+    { o: '16ms', n: '14ms', d: '−2ms', cls: 'good' },
+  ]],
+  ['봇 차단 5곳 · 탐지 플래그', '통과 사이트 · sannysoft 실패 수', [
+    { o: '5/5 · 0', n: '5/5 · 0', d: '변화 없음' },
+    { o: '3/5 · 3', n: '3/5 · 3', d: '변화 없음' },
+    { o: '3/5 · 4', n: '3/5 · 4', d: '변화 없음' },
+    { o: '5/5 · 0', n: '5/5 · 0', d: '변화 없음' },
+    { o: '5/5 · 0', n: '5/5 · 0', d: '변화 없음' },
+  ]],
+  ['정확도 7항목', 'iframe, Shadow DOM, 대화상자, 업로드, 자동 대기 등', [
+    { o: '7/7', n: '7/7', d: '변화 없음' },
+    { o: '7/7', n: '7/7', d: '변화 없음' },
+    { o: '5/7', n: '5/7', d: '변화 없음' },
+    { o: '6/7', n: '6/7', d: '변화 없음' },
+    { o: '6/7', n: '6/7', d: '변화 없음' },
+  ]],
+];
+
+const head = document.querySelector('#compare thead tr');
+head.insertAdjacentHTML('beforeend', TOOLS.map((t) =>
+  `<th class="${t.me ? 'me' : ''}"><img class="logo" src="${t.logo}" alt=""><div class="thead-name">${t.name}</div><span class="thead-sub">${t.sub}</span></th>`).join(''));
+
+const tbody = document.querySelector('#compare tbody');
+for (const [name, desc, cells] of ROWS) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<th class="row"><div class="name">${name}</div><div class="desc">${desc}</div></th>` + cells.map((c, i) =>
+    `<td class="${TOOLS[i].me ? 'me' : ''}"><div class="pair"><span class="old">${c.o}</span><span class="arrow">→</span><span class="new">${c.n}</span></div><div class="delta ${c.cls || ''}">${c.d}</div></td>`).join('');
+  tbody.append(tr);
+}
+</script>
+</body>
+</html>
