@@ -1,11 +1,11 @@
 /* 페이지 위 패널: 둥근 모서리, 반투명 배경, 뒤 페이지 블러. */
 .nb-root {
   font-family: 'Pretendard Variable', Pretendard, 'Segoe UI Variable Text', 'Segoe UI', 'Malgun Gothic', system-ui, sans-serif;
-  background: transparent; width: 360px; font-size: 13px; line-height: normal; text-align: left;
+  background: transparent; width: var(--nb-w, 360px); font-size: 13px; line-height: normal; text-align: left;
 }
 .stage { overflow: visible; animation: nb-in .16s ease-out; }
 .glass {
-  border-radius: 26px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  border-radius: 26px; max-height: min(var(--nb-maxh, 100vh), calc(100vh - 24px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
   background: rgba(32, 34, 39, .58);
   backdrop-filter: blur(28px) saturate(1.5); -webkit-backdrop-filter: blur(28px) saturate(1.5);
   border: .5px solid rgba(255, 255, 255, .16);
@@ -14,4 +14,9 @@
 }
 @keyframes nb-in { from { opacity: 0; transform: translateY(-10px) scale(.96); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 .stage { transform-origin: top right; }
+/* 왼쪽 아래 모서리를 끌어 패널의 너비와 최대 높이를 바꿉니다. 두 번 누르면 처음 크기로 돌아갑니다 */
+.nb-resize { position: absolute; left: 2px; bottom: 2px; z-index: 2; width: 22px; height: 22px; cursor: nesw-resize; border-radius: 0 0 0 24px; opacity: .45; transition: opacity .15s; touch-action: none; }
+.nb-resize::before { content: ''; position: absolute; left: 8px; bottom: 8px; width: 9px; height: 9px; border-left: 1.5px solid #fff; border-bottom: 1.5px solid #fff; border-bottom-left-radius: 4px; }
+.nb-resize:hover, .nb-resize.on { opacity: 1; }
+.resizing .glass { transition: none; }
 @media (prefers-reduced-motion: reduce) { .stage { animation: none; } .glass { transition: none; } }

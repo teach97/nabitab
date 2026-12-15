@@ -22,6 +22,25 @@ const I18N = {
     'hero.sub': "Nabitab lets your agent use the Chrome you're already signed in to — in its own window, with a Stop button always in reach.",
     'hero.note': 'Windows 10/11 · macOS (beta) · Free and open source (MIT)', 'shell.mac': 'Terminal',
     'film.cap': 'An agent fills a form in its own window, you press Stop to take over, then the side chat summarizes the page you are reading.',
+    'show.prev': 'Previous',
+    'show.next': 'Next',
+    'cmp.title': 'What each tool can do',
+    'cmp.sub': 'From our measurement (2026-12-15) and each tool’s public documentation.',
+    'cmp.legend': '✓ supported · △ possible in a separate mode (Playwright MCP extension mode can attach to your Chrome) · ✕ not supported · ? not confirmed in public docs',
+    'cmp.d1': 'Chrome extension + local host',
+    'cmp.d2': 'AI browser',
+    'cmp.d3': 'Browser CLI',
+    'cmp.r1': 'Works with any agent (Claude Code, Codex, …)',
+    'cmp.r2': 'Uses your live Chrome logins as-is',
+    'cmp.r3': 'No new browser: your Chrome and extensions',
+    'cmp.r4': 'Usable as your everyday browser',
+    'cmp.r5': 'Zero automation flags (sannysoft)',
+    'cmp.r6': 'Passes all 5 bot-protected sites',
+    'cmp.r7': 'Automatic CAPTCHA detection',
+    'cmp.r8': 'Hand off to the user and take back',
+    'cmp.r9': 'Social account protection (auto pacing)',
+    'cmp.r10': 'Smallest default snapshot (fewer tokens)',
+    'cmp.r11': 'Built-in scraping (text, lists, infinite scroll)',
     'how.title': 'Three steps, then just ask.',
     'how.1t': 'Add the extension', 'how.1d': 'Install Nabitab from the Chrome Web Store. It works in the Chrome profile you already use.',
     'how.2t': 'Paste one line', 'how.2d': 'Paste <code>{cmd}</code> into {shell}. It installs the helper, connects Chrome to your computer, and connects your AI agents.',
@@ -62,6 +81,25 @@ const I18N = {
     'hero.sub': 'Nabitab은 에이전트가 이미 로그인된 내 크롬을 쓰게 합니다. 에이전트는 자기 창에서 일하고, 정지 버튼은 언제나 손 닿는 곳에 있습니다.',
     'hero.note': 'Windows 10/11 · macOS(베타) · 무료 오픈소스(MIT)', 'shell.mac': '터미널',
     'film.cap': '에이전트가 전용 창에서 양식을 채우고, 정지를 눌러 넘겨받은 뒤, 사이드 채팅이 보고 있는 페이지를 요약합니다.',
+    'show.prev': '이전',
+    'show.next': '다음',
+    'cmp.title': '도구별 기능 비교',
+    'cmp.sub': '직접 측정한 결과(2026-12-15)와 각 도구의 공개 문서를 기준으로 했습니다.',
+    'cmp.legend': '✓ 지원 · △ 별도 모드로 가능(Playwright MCP 확장 모드는 내 크롬에 붙을 수 있음) · ✕ 미지원 · ? 공개 문서로 확인 못 함',
+    'cmp.d1': '크롬 확장 + 로컬 호스트',
+    'cmp.d2': 'AI 브라우저',
+    'cmp.d3': '브라우저 CLI',
+    'cmp.r1': '모든 에이전트와 연결(Claude Code, Codex 등)',
+    'cmp.r2': '크롬 로그인을 실시간 그대로 사용',
+    'cmp.r3': '새 브라우저 없이 내 크롬과 확장 그대로',
+    'cmp.r4': '평소 브라우저로 사용 가능',
+    'cmp.r5': '자동화 흔적 0개(sannysoft)',
+    'cmp.r6': '봇 차단 사이트 5곳 모두 통과',
+    'cmp.r7': 'CAPTCHA 자동 감지',
+    'cmp.r8': '사용자에게 넘기고 다시 받아 오기',
+    'cmp.r9': 'SNS 계정 보호(동작 간격 자동 조절)',
+    'cmp.r10': '가장 작은 기본 스냅샷(토큰 절약)',
+    'cmp.r11': '내장 스크래핑(글, 목록, 무한 스크롤)',
     'how.title': '세 단계면 됩니다. 그다음엔 말만 하세요.',
     'how.1t': '확장 추가', 'how.1d': '크롬 웹스토어에서 Nabitab을 설치합니다. 지금 쓰는 크롬 프로필에서 그대로 작동합니다.',
     'how.2t': '한 줄 붙여넣기', 'how.2d': '{shell}에 <code>{cmd}</code>를 붙여 넣으세요. 도우미를 설치하고 크롬과 내 컴퓨터, AI 에이전트를 연결합니다.',
@@ -102,6 +140,25 @@ const I18N = {
     'hero.sub': 'Nabitab は、ログイン済みの Chrome をエージェントが使えるようにします。エージェントは専用ウィンドウで動き、停止ボタンはいつでも手の届く所にあります。',
     'hero.note': 'Windows 10/11 · macOS(ベータ)· 無料のオープンソース(MIT)', 'shell.mac': 'ターミナル',
     'film.cap': 'エージェントが専用ウィンドウでフォームに入力し、停止を押して操作を引き継いだあと、サイドチャットが見ているページを要約します。',
+    'show.prev': '前へ',
+    'show.next': '次へ',
+    'cmp.title': 'ツールごとの機能比較',
+    'cmp.sub': '実測(2026-12-15)と各ツールの公開ドキュメントに基づきます。',
+    'cmp.legend': '✓ 対応 · △ 別モードで可能(Playwright MCP の拡張機能モードは手元の Chrome に接続できます) · ✕ 非対応 · ? 公開ドキュメントで確認できず',
+    'cmp.d1': 'Chrome 拡張機能 + ローカルホスト',
+    'cmp.d2': 'AI ブラウザ',
+    'cmp.d3': 'ブラウザ CLI',
+    'cmp.r1': 'どのエージェントでも使える(Claude Code、Codex など)',
+    'cmp.r2': 'Chrome のログインをそのまま使う',
+    'cmp.r3': '新しいブラウザ不要: いつもの Chrome と拡張機能',
+    'cmp.r4': '普段使いのブラウザとして使える',
+    'cmp.r5': '自動化フラグ 0 件(sannysoft)',
+    'cmp.r6': 'ボット対策サイト 5 つすべて通過',
+    'cmp.r7': 'CAPTCHA の自動検出',
+    'cmp.r8': 'ユーザーに渡して取り戻す',
+    'cmp.r9': 'SNS アカウント保護(操作間隔の自動調整)',
+    'cmp.r10': '最小の標準スナップショット(トークン節約)',
+    'cmp.r11': '組み込みスクレイピング(テキスト、リスト、無限スクロール)',
     'how.title': '3 ステップで準備完了。あとは頼むだけ。',
     'how.1t': '拡張機能を追加', 'how.1d': 'Chrome ウェブストアから Nabitab をインストールします。いつもの Chrome プロファイルでそのまま動きます。',
     'how.2t': '1 行を貼り付ける', 'how.2d': '{shell} に <code>{cmd}</code> を貼り付けてください。ヘルパーをインストールし、Chrome とパソコン、AI エージェントをつなぎます。',
@@ -142,6 +199,25 @@ const I18N = {
     'hero.sub': 'Nabitab 让代理使用你已经登录的 Chrome。代理在自己的窗口里工作，停止按钮始终触手可及。',
     'hero.note': 'Windows 10/11 · macOS(测试版)· 免费开源(MIT)', 'shell.mac': '终端',
     'film.cap': '代理在专属窗口中填写表单，按下停止即可接管，随后侧边栏聊天总结你正在阅读的页面。',
+    'show.prev': '上一个',
+    'show.next': '下一个',
+    'cmp.title': '各工具功能对比',
+    'cmp.sub': '依据我们的实测(2026-12-15)和各工具的公开文档。',
+    'cmp.legend': '✓ 支持 · △ 需另外模式(Playwright MCP 扩展模式可连接你的 Chrome) · ✕ 不支持 · ? 公开文档中未确认',
+    'cmp.d1': 'Chrome 扩展 + 本地宿主',
+    'cmp.d2': 'AI 浏览器',
+    'cmp.d3': '浏览器 CLI',
+    'cmp.r1': '适配任何代理(Claude Code、Codex 等)',
+    'cmp.r2': '直接使用 Chrome 中的实时登录状态',
+    'cmp.r3': '无需新浏览器:就用你的 Chrome 和扩展',
+    'cmp.r4': '可作为日常浏览器使用',
+    'cmp.r5': '零自动化痕迹(sannysoft)',
+    'cmp.r6': '通过全部 5 个反机器人网站',
+    'cmp.r7': '自动检测 CAPTCHA',
+    'cmp.r8': '交给用户并收回控制',
+    'cmp.r9': '社交账号保护(自动控制操作间隔)',
+    'cmp.r10': '默认快照最小(更省 token)',
+    'cmp.r11': '内置抓取(文本、列表、无限滚动)',
     'how.title': '三步即可，然后只管开口。',
     'how.1t': '添加扩展', 'how.1d': '从 Chrome 应用商店安装 Nabitab。它就在你现在使用的 Chrome 配置文件中运行。',
     'how.2t': '粘贴一行命令', 'how.2d': '把 <code>{cmd}</code> 粘贴到{shell}中运行。它会安装助手程序，并把 Chrome 与你的电脑和 AI 代理连接起来。',
@@ -210,6 +286,8 @@ function applyLang() {
   if (langSel) langSel.value = lang;
   applyOs();
   demo?.relabel();
+  window.nbShow?.relabel();
+  window.nbCmp?.();
 }
 langSel?.addEventListener('change', () => { lang = langSel.value; localStorage.setItem('lang', lang); applyLang(); });
 
@@ -347,6 +425,47 @@ const demo = (function () {
   // 화면에 보일 때만 돌립니다.
   new IntersectionObserver(([e]) => { if (e.isIntersecting && !user) { run++; loop(run); } else if (!e.isIntersecting) run++; }, { threshold: 0.3 }).observe(win);
   return { relabel };
+})();
+
+// ── 기능 슬라이드: 카드 한 장과 그 내용에 맞는 화면이 함께 넘어갑니다. 위의 칩, 화살표, 스와이프, 키보드 ←→로 넘깁니다 ──
+(function show() {
+  const box = document.querySelector('[data-show]');
+  if (!box) return;
+  const track = box.querySelector('.show-track'), slides = [...track.children], tabs = box.querySelector('.show-tabs'), count = box.querySelector('.show-count');
+  let cur = 0, raf = 0;
+  const mark = () => {
+    count.textContent = `${cur + 1} / ${slides.length}`;
+    tabs.querySelectorAll('.show-tab').forEach((b, i) => { b.classList.toggle('on', i === cur); b.setAttribute('aria-selected', i === cur); });
+    const on = tabs.children[cur];
+    if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollTo({ left: on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+  };
+  const go = (i) => { cur = (i + slides.length) % slides.length; track.scrollTo({ left: cur * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); mark(); };
+  track.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== cur) { cur = i; mark(); } }); });
+  box.querySelectorAll('.show-btn').forEach((b) => b.addEventListener('click', () => go(cur + Number(b.dataset.dir))));
+  tabs.addEventListener('click', (e) => { const b = e.target.closest('.show-tab'); if (b) go(Number(b.dataset.i)); });
+  track.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); } });
+  addEventListener('resize', () => track.scrollTo({ left: cur * track.clientWidth }));
+  window.nbShow = { relabel() { tabs.innerHTML = slides.map((s, i) => `<button type="button" role="tab" class="show-tab" data-i="${i}">${s.querySelector('h3').textContent}</button>`).join(''); mark(); } };
+})();
+
+// ── 기능 비교표(벤치마크 보고서의 기능 비교와 같은 내용): 1 지원, 2 별도 모드로 가능, 0 미지원, null 확인 못 함 ──
+(function cmp() {
+  const table = document.querySelector('.cmp-table');
+  if (!table) return;
+  const TOOLS = [['Nabitab', '/img/icon-128.png', 'cmp.d1'], ['ego lite', '/logos/tools/ego-lite.svg', 'cmp.d2'], ['Aside', '/logos/tools/aside.png', 'cmp.d2'], ['Playwright CLI', '/logos/tools/playwright.svg', 'cmp.d3'], ['agent-browser', '/logos/tools/agent-browser.png', 'cmp.d3']];
+  const V = [[1, 1, 1, 1, 1], [1, 0, 0, 2, 0], [1, 0, 0, 2, 0], [1, 1, 1, 0, 0], [1, 1, 1, 0, 0], [1, 1, 1, 0, 0], [1, null, null, 0, 0], [1, 1, null, 0, 0], [1, 0, null, 0, 0], [1, 0, 0, 0, 0], [1, null, null, 0, 0]];
+  const cell = (v) => (v === 1 ? '<span class="cmp-ck">✓</span>' : v === 2 ? '<span class="cmp-part">△</span>' : v === 0 ? '<span class="cmp-x">✕</span>' : '<span class="cmp-no">?</span>');
+  window.nbCmp = () => {
+    table.innerHTML = `<thead><tr><th></th>${TOOLS.map(([n, img, d], i) => `<th class="${i ? '' : 'me'}"><img src="${img}" alt="">${n}<small>${t(d)}</small></th>`).join('')}</tr></thead><tbody>${V.map((row, r) => `<tr><th>${t('cmp.r' + (r + 1))}</th>${row.map((v, i) => `<td class="${i ? '' : 'me'}">${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  };
+})();
+
+// ── 반짝임: 구역 뒤의 흐린 네온 글자 별빛과 작은 네온 나비. 화면 밖에서는 neon.js가 스스로 멈춥니다. 모바일·움직임 줄이기에서는 그리지 않습니다 ──
+(function sparkles() {
+  if (!window.neonGlyphs || innerWidth < 720 || matchMedia('(prefers-reduced-motion: reduce)').matches || !document.createElement('canvas').getContext('webgl2')) return;
+  const colors = ['#a6f3fa', '#6fd6f7', '#5aaef0', '#3a86ff', '#7fb2ff', '#ea6fe0'];
+  document.querySelectorAll('.sparkle').forEach((el) => neonGlyphs(el, { density: 0.035, maskDensity: 0, maskBoost: 0, cellSize: 15, speed: 0.08, intro: false, mouseInteraction: false, burstOnClick: false, colors }));
+  document.querySelectorAll('.mini-fly').forEach((el) => neonGlyphs(el, { density: 0, maskDensity: 0.75, maskBoost: 0.7, cellSize: 6, burstOnClick: false, colors }));
 })();
 
 applyLang();

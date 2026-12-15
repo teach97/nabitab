@@ -20,7 +20,7 @@ html:lang(zh-CN) body { font-family: 'Noto Sans SC', 'Microsoft YaHei', 'PingFan
 code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
 h2 { font-size: clamp(32px, 4.2vw, 54px); line-height: 1.12; letter-spacing: -.035em; font-weight: 700; text-wrap: balance; }
 h3 { font-size: 20px; letter-spacing: -.02em; font-weight: 700; }
-section { position: relative; padding: 120px 24px; }
+section { position: relative; padding: 92px 24px; }
 
 /* 상단 바 */
 .nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 28px; background: rgba(238, 240, 244, .72); backdrop-filter: blur(14px); border-bottom: 1px solid transparent; transition: border-color .2s; }
@@ -56,7 +56,7 @@ section { position: relative; padding: 120px 24px; }
 .os-switch.dark button[aria-pressed="true"] { background: #fff; color: #0d1530; }
 
 /* 첫 화면 */
-.hero { padding: 28px 24px 110px; text-align: center; overflow: hidden; }
+.hero { padding: 28px 24px 44px; text-align: center; overflow: hidden; }
 .hero .glow { position: absolute; left: 50%; top: -230px; width: 1500px; height: 1000px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(11, 42, 143, 1) 0%, rgba(20, 80, 230, .96) 24%, rgba(31, 102, 255, .8) 40%, rgba(50, 122, 255, .55) 55%, rgba(70, 140, 255, .3) 68%, rgba(90, 155, 255, .13) 80%, rgba(110, 165, 255, .04) 90%, rgba(110, 165, 255, 0) 100%); filter: blur(30px); pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, transparent 230px, #000 460px); mask-image: linear-gradient(to bottom, transparent 230px, #000 460px); }
 .hero-copy { position: relative; z-index: 2; }
 .eyebrow { display: inline-block; font-size: 13.5px; color: var(--ink-2); padding: 7px 15px; border-radius: 999px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line); }
@@ -71,10 +71,55 @@ section { position: relative; padding: 120px 24px; }
 .fly-wrap.neon #butterfly { visibility: hidden; }
 
 /* 세 단계 */
-.film { background: var(--paper); padding: 8px 24px 24px; text-align: center; }
+.film { background: var(--paper); padding: 0 24px 8px; text-align: center; }
 .film-v { display: block; width: 100%; max-width: 1120px; margin: 0 auto; border-radius: 18px; box-shadow: 0 30px 80px rgba(10, 22, 56, .18); background: #0b0d12; aspect-ratio: 1280 / 822; }
 .film-cap { max-width: 760px; margin: 18px auto 0; color: var(--ink-2); font-size: 15px; }
 .how { background: var(--paper); text-align: center; }
+/* 반짝임: 구역 뒤 네온 글자 별빛(가장자리로 갈수록 흐려짐)과 작은 네온 나비 */
+.sparkle { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .5; -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, #000 20%, transparent 80%); mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, #000 20%, transparent 80%); }
+.mini-fly { position: absolute; z-index: 0; top: 34px; width: 230px; height: 150px; pointer-events: none; }
+.mini-fly.left { left: max(16px, calc(50% - 640px)); }
+.mini-fly.right { right: max(16px, calc(50% - 640px)); transform: scaleX(-1); }
+.sparkle .neon-glyphs-canvas, .mini-fly .neon-glyphs-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+section:has(> .sparkle) > :not(.sparkle):not(.mini-fly) { position: relative; z-index: 1; }
+/* 기능 슬라이드 */
+.show { max-width: 1180px; margin: 40px auto 0; text-align: left; }
+.show-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 2px 18px; scrollbar-width: none; }
+.show-tabs::-webkit-scrollbar { display: none; }
+.show-tab { all: unset; cursor: pointer; font-size: 13.5px; padding: 8px 15px; border-radius: 999px; color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap; transition: background .2s, color .2s, border-color .2s; }
+.show-tab:hover { color: var(--ink); }
+.show-tab.on { background: var(--ink); color: var(--paper); border-color: transparent; }
+.show-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 26px; outline: none; }
+.show-track::-webkit-scrollbar { display: none; }
+.show-track:focus-visible { box-shadow: 0 0 0 2px var(--blue); }
+.show-slide { flex: 0 0 100%; scroll-snap-align: start; display: grid; grid-template-columns: 330px minmax(0, 1fr); background: #fff; border: 1px solid var(--line); border-radius: 26px; overflow: hidden; }
+.show-card { padding: 40px 34px; display: flex; flex-direction: column; justify-content: center; }
+.show-card h3 { font-size: 25px; letter-spacing: -.02em; margin: 16px 0 10px; }
+.show-card p { margin: 0; color: var(--ink-2); font-size: 15.5px; line-height: 1.7; }
+.show-img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; }
+.show-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 18px; }
+.show-btn { all: unset; cursor: pointer; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: #fff; border: 1px solid var(--line); transition: transform .15s; }
+.show-btn:hover { transform: scale(1.07); }
+.show-count { min-width: 56px; text-align: center; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* 기능 비교표 */
+.cmp { max-width: 1120px; margin: 48px auto 0; text-align: left; background: #fff; border-radius: 24px; padding: 32px 32px 22px; border: 1px solid var(--line); }
+.cmp h3 { margin: 0 0 6px; font-size: 20px; }
+.cmp-wrap { overflow-x: auto; margin: 16px 0 6px; }
+.cmp-table { width: 100%; min-width: 780px; border-collapse: collapse; font-size: 14.5px; }
+.cmp-table th, .cmp-table td { padding: 13px 10px; border-bottom: 1px solid var(--line); text-align: center; }
+.cmp-table tbody th { text-align: left; font-weight: 500; width: 34%; }
+/* 좁은 화면에서는 항목 열을 왼쪽에 고정하고 도구 열만 옆으로 넘깁니다 */
+.cmp-table tr > :first-child { position: sticky; left: 0; z-index: 1; background: #fff; }
+.cmp-table tbody tr:last-child > * { border-bottom: 0; }
+.cmp-table thead th { vertical-align: bottom; font-weight: 700; font-size: 14px; }
+.cmp-table thead img { display: block; width: 28px; height: 28px; margin: 0 auto 8px; object-fit: contain; border-radius: 7px; }
+.cmp-table thead small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.cmp-table .me { background: rgba(31, 102, 255, .07); }
+.cmp-ck { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(13, 21, 48, .07); color: var(--ink-2); font-size: 13px; font-weight: 700; }
+.me .cmp-ck { background: var(--blue); color: #fff; box-shadow: 0 0 14px rgba(31, 102, 255, .45); }
+.cmp-part { color: #d97706; font-weight: 700; }
+.cmp-no { color: var(--ink-2); opacity: .7; }
+.cmp-x { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(220, 38, 38, .1); color: #dc2626; font-size: 12px; font-weight: 800; }
 .steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1120px; margin: 56px auto 0; text-align: left; }
 .steps li { background: #fff; border-radius: 24px; padding: 32px; border: 1px solid var(--line); }
 .num { font: 400 34px/1 var(--pix); color: var(--blue); }
@@ -194,10 +239,16 @@ section { position: relative; padding: 120px 24px; }
   .links, .nav .btn-sm { display: none; }
   .nav { padding: 12px 18px; }
   .steps, .grid { grid-template-columns: 1fr; }
+  .show-slide { grid-template-columns: 1fr; }
+  .show-card { padding: 26px 24px 18px; }
+  .show-tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; }
+  .cmp { padding: 24px 18px 16px; }
+  .cmp-table { min-width: 620px; font-size: 13px; }
+  .cmp-table tbody th { width: 150px; min-width: 150px; }
   .demo { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .bar { grid-template-columns: 100px 1fr 76px; font-size: 13.5px; }
   .win-body { height: 400px; padding: 24px; }
-  section { padding: 84px 20px; }
+  section { padding: 64px 20px; }
 }
 /* 어두운 테마: 운영체제(Windows·macOS)가 어두운 모드이면 자동으로 적용합니다. 밝은 테마는 위의 기본값 그대로입니다. */
 @media (prefers-color-scheme: dark) {
@@ -212,6 +263,12 @@ section { position: relative; padding: 120px 24px; }
   .steps li, .bars { background: var(--card); }
   .steps code { background: var(--card-2); }
   .card { background: var(--card); }
+  .show-slide, .show-btn, .cmp { background: var(--card); }
+  .cmp-ck { background: rgba(255, 255, 255, .08); }
+  .cmp-x { background: rgba(248, 113, 113, .14); color: #f87171; }
+  .cmp-table .me { background: rgba(31, 102, 255, .13); }
+  .cmp-table tr > :first-child { background: var(--card); }
+  .sparkle { opacity: .75; }
   .card:hover { background: var(--card-2); }
   .track { background: var(--card-2); }
   .track i { background: #3a4565; }

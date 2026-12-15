@@ -31,7 +31,12 @@ function open() {
   style.textContent = [baseCss, counterCss, spotlightCss, sectionsCss, popupCss, panelCss].join('\n');
   const mount = document.createElement('div');
   mount.className = 'nb-root';
-  shadow.append(style, mount);
+  const grip = document.createElement('div');
+  grip.className = 'nb-resize';
+  grip.setAttribute('role', 'separator');
+  grip.title = 'Drag to resize · double-click to reset';
+  shadow.append(style, mount, grip);
+  resizable(host, mount, grip);
   document.documentElement.append(host);
   const root = createRoot(mount);
 
@@ -54,6 +59,40 @@ function open() {
   addEventListener('keydown', onKey, true);
   window.__nabitabPanel = { close };
   root.render(<StrictMode><PopupView panel onClose={close} /></StrictMode>);
+}
+
+// 크기 조절: 패널은 오른쪽 위에 붙어 있으므로 왼쪽으로 끌면 넓어지고 아래로 끌면 최대 높이가 늘어납니다.
+// 정한 크기는 chrome.storage.local(panelSize)에 남겨 다음에 열 때도 씁니다.
+const MIN_W = 320, MAX_W = 720, MIN_H = 260;
+function resizable(host: HTMLElement, mount: HTMLElement, grip: HTMLElement) {
+  const apply = (w?: number, h?: number) => {
+    const width = w ? Math.round(Math.min(Math.max(w, MIN_W), MAX_W, innerWidth - 24)) : 360;
+    host.style.setProperty('width', width + 'px', 'important');
+    mount.style.setProperty('--nb-w', width + 'px');
+    if (h) mount.style.setProperty('--nb-maxh', Math.round(Math.max(h, MIN_H)) + 'px');
+    else mount.style.removeProperty('--nb-maxh');
+  };
+  chrome.storage?.local.get('panelSize').then((r) => { const s = r.panelSize as { w?: number; h?: number } | undefined; if (s) apply(s.w, s.h); }, () => {});
+  grip.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const glass = mount.querySelector<HTMLElement>('.glass');
+    const x0 = e.clientX, y0 = e.clientY, w0 = host.getBoundingClientRect().width, h0 = glass?.getBoundingClientRect().height || 400;
+    let w = w0, h = h0;
+    grip.setPointerCapture(e.pointerId);
+    grip.classList.add('on');
+    mount.classList.add('resizing');
+    const move = (m: PointerEvent) => { w = w0 + (x0 - m.clientX); h = h0 + (m.clientY - y0); apply(w, h); };
+    const up = () => {
+      grip.removeEventListener('pointermove', move);
+      grip.classList.remove('on');
+      mount.classList.remove('resizing');
+      chrome.storage?.local.set({ panelSize: { w: Math.round(w), h: Math.round(h) } }).catch(() => {});
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up, { once: true });
+    grip.addEventListener('pointercancel', up, { once: true });
+  });
+  grip.addEventListener('dblclick', () => { apply(); chrome.storage?.local.remove('panelSize').catch(() => {}); });
 }
 
 if (window.__nabitabPanel) window.__nabitabPanel.close();

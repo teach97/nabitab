@@ -54,7 +54,7 @@
   #features thead small { display: block; font-size: 12px; color: var(--sub); font-weight: 400; margin-top: 2px; }
   .ck { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 99px; background: #e2e8f0; color: #475569; font-size: 17px; font-weight: 800; }
   .me .ck { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
-  .no { color: #cbd5e1; font-size: 22px; }
+  .no { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 99px; background: #fee2e2; color: #dc2626; font-size: 15px; font-weight: 800; }
   .unk { color: #94a3b8; font-size: 16px; font-weight: 600; }
   .part { color: #b45309; font-size: 18px; font-weight: 700; }
 </style>
@@ -82,7 +82,7 @@
   <h2>What each tool can do</h2>
   <p class="lead">From this measurement and each tool's public documentation.</p>
   <div class="card"><table><thead><tr><th class="row"></th></tr></thead><tbody></tbody></table></div>
-  <div class="caption">✓ supported · △ possible in a separate mode (Playwright MCP extension mode can attach to your Chrome, but the default CLI run in this comparison launches a fresh browser) · – not supported · ? not confirmed in public docs. Measured rows come from bench/REPORT.md (2026-12-15).</div>
+  <div class="caption">✓ supported · △ possible in a separate mode (Playwright MCP extension mode can attach to your Chrome, but the default CLI run in this comparison launches a fresh browser) · ✕ not supported · ? not confirmed in public docs. Measured rows come from bench/REPORT.md (2026-12-15).</div>
 </div>
 
 <script>
@@ -108,7 +108,7 @@ document.querySelector('#features thead tr').insertAdjacentHTML('beforeend', FTO
 const ftbody = document.querySelector('#features tbody');
 for (const [name, vals] of FEATURES) {
   ftbody.insertAdjacentHTML('beforeend', '<tr><th class="row">' + name + '</th>' + vals.map((v, i) =>
-    `<td class="${i === 0 ? 'me' : ''}">${v === 1 ? '<span class="ck">✓</span>' : v === 2 ? '<span class="part">△</span>' : v === 0 ? '<span class="no">–</span>' : '<span class="unk">?</span>'}</td>`).join('') + '</tr>');
+    `<td class="${i === 0 ? 'me' : ''}">${v === 1 ? '<span class="ck">✓</span>' : v === 2 ? '<span class="part">△</span>' : v === 0 ? '<span class="no">✕</span>' : '<span class="unk">?</span>'}</td>`).join('') + '</tr>');
 }
 
 const TOOLS = ['Nabitab', 'Playwright', 'agent-browser', 'ego lite', 'Aside'];

@@ -61,6 +61,8 @@
 </section>
 
 <section class="how" id="how">
+  <div class="sparkle" aria-hidden="true"></div>
+  <div class="mini-fly left" aria-hidden="true"></div>
   <h2 data-blur data-i18n="how.title">Three steps, then just ask.</h2>
   <ol class="steps">
     <li class="reveal"><span class="num">01</span><h3 data-i18n="how.1t">Add the extension</h3><p data-i18n="how.1d">Install Nabitab from the Chrome Web Store. It works in the Chrome profile you already use.</p></li>
@@ -95,22 +97,28 @@
 </section>
 
 <section class="features" id="features">
+  <div class="sparkle" aria-hidden="true"></div>
   <h2 data-blur data-i18n="feat.title">Built for the browser you actually use.</h2>
-  <div class="grid">
-    <div class="card reveal"><h3 data-i18n="feat.1t">Your real logins</h3><p data-i18n="feat.1d">Gmail, Instagram, X, your company tools. No new browser, no signing in again.</p></div>
-    <div class="card reveal"><h3 data-i18n="feat.2t">Its own window</h3><p data-i18n="feat.2d">The agent never touches your tabs and never steals focus while you work.</p></div>
-    <div class="card reveal"><h3 data-i18n="feat.3t">Stop anytime</h3><p data-i18n="feat.3d">One click takes the window back. The agent can only read until you return it.</p></div>
-    <div class="card reveal"><h3 data-i18n="feat.4t">Any MCP agent</h3><p data-i18n="feat.4d">One-click setup for Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Cursor and VS Code.</p></div>
-    <div class="card reveal"><h3 data-i18n="feat.5t">Send a page by right-click</h3><p data-i18n="feat.5d">Share the page, text, link or image you're looking at. Nothing else is visible to the agent.</p></div>
-    <div class="card reveal"><h3 data-i18n="feat.7t">Chat in the side panel</h3><p data-i18n="feat.7d"></p></div>
-    <div class="card reveal"><h3 data-i18n="feat.8t">Ask before it acts</h3><p data-i18n="feat.8d"></p></div>
-    <div class="card reveal"><h3 data-i18n="feat.9t">Many agents at once</h3><p data-i18n="feat.9d"></p></div>
-    <div class="card reveal"><h3 data-i18n="feat.6t">Local only</h3><p data-i18n="feat.6d">No servers, no analytics. Data goes from Chrome to the agent on your computer and nowhere else.</p></div>
+  <div class="show reveal" data-show>
+    <div class="show-tabs" role="tablist"></div>
+    <div class="show-track" tabindex="0">
+      <article class="show-slide"><div class="show-card"><span class="num">01</span><h3 data-i18n="feat.1t"></h3><p data-i18n="feat.1d"></p></div><img class="show-img" src="/img/slides/agent-en.webp" data-lang-src="/img/slides/agent-{lang}.webp" alt="" width="1280" height="800" loading="eager"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">02</span><h3 data-i18n="feat.2t"></h3><p data-i18n="feat.2d"></p></div><img class="show-img" src="/img/slides/window-en.webp" data-lang-src="/img/slides/window-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">03</span><h3 data-i18n="feat.3t"></h3><p data-i18n="feat.3d"></p></div><img class="show-img" src="/img/slides/stop-en.webp" data-lang-src="/img/slides/stop-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">04</span><h3 data-i18n="feat.4t"></h3><p data-i18n="feat.4d"></p></div><img class="show-img" src="/img/slides/agents-en.webp" data-lang-src="/img/slides/agents-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">05</span><h3 data-i18n="feat.5t"></h3><p data-i18n="feat.5d"></p></div><img class="show-img" src="/img/slides/sent-en.webp" data-lang-src="/img/slides/sent-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">06</span><h3 data-i18n="feat.7t"></h3><p data-i18n="feat.7d"></p></div><img class="show-img" src="/img/slides/chat-en.webp" data-lang-src="/img/slides/chat-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">07</span><h3 data-i18n="feat.8t"></h3><p data-i18n="feat.8d"></p></div><img class="show-img" src="/img/slides/approve-en.webp" data-lang-src="/img/slides/approve-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">08</span><h3 data-i18n="feat.9t"></h3><p data-i18n="feat.9d"></p></div><img class="show-img" src="/img/slides/panel-en.webp" data-lang-src="/img/slides/panel-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">09</span><h3 data-i18n="feat.6t"></h3><p data-i18n="feat.6d"></p></div><img class="show-img" src="/img/slides/log-en.webp" data-lang-src="/img/slides/log-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+    </div>
+    <div class="show-nav"><button class="show-btn" type="button" data-dir="-1" data-i18n-title="show.prev"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></button><span class="show-count">1 / 9</span><button class="show-btn" type="button" data-dir="1" data-i18n-title="show.next"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg></button></div>
   </div>
-  <img class="shot reveal" src="/img/panel-en.png" data-lang-src="/img/panel-{lang}.png" alt="Nabitab panel and agent window" loading="lazy">
 </section>
 
 <section class="bench" id="benchmarks">
+  <div class="sparkle" aria-hidden="true"></div>
+  <div class="mini-fly right" aria-hidden="true"></div>
   <h2 data-blur data-i18n="bench.title">Faster, lighter, and it finishes the job.</h2>
   <p class="lead reveal" data-i18n="bench.sub">An agent ran 20 real web tasks end to end with each tool.</p>
   <div class="stats">
@@ -154,9 +162,16 @@
     <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="1100"></i></span><span class="val">1,100 MB</span></div>
     <p class="fine" data-i18n="bench.memNote">Nabitab adds one tab to the Chrome you already run. The others start a whole browser. Measured on Windows 11 with extensions off.</p>
   </div>
+  <div class="cmp reveal">
+    <h3 data-i18n="cmp.title"></h3>
+    <p class="fine" data-i18n="cmp.sub"></p>
+    <div class="cmp-wrap"><table class="cmp-table"></table></div>
+    <p class="fine" data-i18n="cmp.legend"></p>
+  </div>
 </section>
 
 <section class="agents">
+  <div class="sparkle" aria-hidden="true"></div>
   <p class="reveal" data-i18n="agents.title">Works with the agents you already use</p>
   <div class="logos reveal">
     <span><img src="/logos/claudecode.svg" alt="">Claude Code</span>
