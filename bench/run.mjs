@@ -310,11 +310,15 @@ function asideAdapter() {
 function startFgWatch(file) {
   return spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(HERE, 'fgwatch.ps1'), file], { stdio: 'ignore', windowsHide: true });
 }
+// switches: 전면 창이 다른 창으로 바뀐 횟수(사용자가 다른 앱을 쓴 것도 들어갑니다).
+// transient: 그중 측정 중에 생겼다가 정리 뒤 사라진 창으로 바뀐 횟수(도구가 만든 창이 포커스를 가져간 경우)입니다.
 function fgSummary(file) {
-  if (!existsSync(file)) return { switches: 0 };
-  const rows = readFileSync(file, 'utf8').replace(/^﻿/, '').trim().split(/\r?\n/).map((l) => l.slice(l.indexOf('|') + 1));
-  // 창 제목은 사용자의 다른 작업이 드러나므로 기록하지 않고, 전환 횟수만 남깁니다.
-  return { switches: Math.max(0, rows.length - 1) };
+  if (!existsSync(file)) return { switches: 0, transient: 0 };
+  const rows = readFileSync(file, 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/).map((l) => l.split('|')).filter((r) => r.length >= 2);
+  const later = rows.slice(1);
+  const handles = [...new Set(later.map((r) => r[1]))];
+  const alive = new Set(handles.length ? spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(HERE, 'fgalive.ps1'), ...handles], { encoding: 'utf8', windowsHide: true }).stdout.split(/\r?\n/).map((x) => x.trim()).filter(Boolean) : []);
+  return { switches: later.length, transient: later.filter((r) => !alive.has(r[1])).length };
 }
 
 async function bench(a, base, file) {
