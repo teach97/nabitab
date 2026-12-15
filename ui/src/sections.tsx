@@ -108,6 +108,9 @@ function Safety({ t, s, save }: { t: Dict; s: Settings; save: (p: Partial<Settin
         <Item title={t.approvalTitle} desc={t.approvalDesc}>
           <Seg value={s.approval} onChange={(approval) => save({ approval })} options={[['off', t.approvalOff], ['sns', t.approvalSns], ['all', t.approvalAll]]} />
         </Item>
+        <Item title={t.reclaimTitle} desc={t.reclaimDesc}>
+          <Seg value={s.reclaim || 'auto'} onChange={(reclaim) => save({ reclaim })} options={[['auto', t.reclaimAuto], ['ask', t.reclaimAsk]]} />
+        </Item>
       </div>
       <div className="group">
         <div className="item-title">{t.blockedTitle}</div>

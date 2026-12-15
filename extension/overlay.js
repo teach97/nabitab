@@ -8,11 +8,13 @@
     return;
   }
   const TEXT = {
-    en: { idle: 'Nabitab agent', busy: 'Nabitab agent is working', owned: 'You are in control', stop: 'Stop', resume: 'Resume agent', ask: 'Agent wants to click', allow: 'Allow', deny: 'Deny', drag: 'Drag to move · double-click to reset' },
-    ko: { idle: 'Nabitab 에이전트', busy: 'Nabitab 에이전트 작업 중', owned: '사용자가 조작 중', stop: '정지', resume: '에이전트에게 돌려주기', ask: '에이전트가 누르려고 합니다', allow: '허용', deny: '거부', drag: '끌어서 옮기기 · 두 번 눌러 제자리' },
-    ja: { idle: 'Nabitab エージェント', busy: 'Nabitab エージェント作業中', owned: 'ユーザーが操作中', stop: '停止', resume: 'エージェントに戻す', ask: 'エージェントがクリックしようとしています', allow: '許可', deny: '拒否', drag: 'ドラッグで移動 · ダブルクリックで元に戻す' },
-    zh: { idle: 'Nabitab 代理', busy: 'Nabitab 代理工作中', owned: '由你控制', stop: '停止', resume: '交还代理', ask: '代理想要点击', allow: '允许', deny: '拒绝', drag: '拖动以移动 · 双击复位' },
+    en: { use: 'Nabitab agent in use', owned: 'You are in control', stop: 'Stop', resume: 'Resume agent', ask: 'Agent wants to click', askReclaim: 'Agent wants to take the window back', allow: 'Allow', deny: 'Deny', drag: 'Drag to move · double-click to reset' },
+    ko: { use: 'Nabitab 에이전트 사용 중', owned: '사용자가 조작 중', stop: '정지', resume: '에이전트에게 돌려주기', ask: '에이전트가 누르려고 합니다', askReclaim: '에이전트가 창을 돌려받으려고 합니다', allow: '허용', deny: '거부', drag: '끌어서 옮기기 · 두 번 눌러 제자리' },
+    ja: { use: 'Nabitab エージェント使用中', owned: 'ユーザーが操作中', stop: '停止', resume: 'エージェントに戻す', ask: 'エージェントがクリックしようとしています', askReclaim: 'エージェントがウィンドウを戻してほしいと求めています', allow: '許可', deny: '拒否', drag: 'ドラッグで移動 · ダブルクリックで元に戻す' },
+    zh: { use: 'Nabitab 代理使用中', owned: '由你控制', stop: '停止', resume: '交还代理', ask: '代理想要点击', askReclaim: '代理想要取回窗口', allow: '允许', deny: '拒绝', drag: '拖动以移动 · 双击复位' },
   };
+  // 확장을 다시 불러오거나 업데이트하면 예전 스크립트가 넣은 표시가 페이지에 남습니다. 새 표시와 겹치지 않도록 먼저 지웁니다.
+  for (const old of document.querySelectorAll('nabitab-ui')) old.remove();
   const host = document.createElement('nabitab-ui');
   host.style.cssText = 'all: initial; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; display: block;';
   const root = host.attachShadow({ mode: 'closed' });
@@ -47,19 +49,25 @@
     /* 나비 아이콘: 일하는 동안 날갯짓하고, 사용자가 멈추면 색이 빠지고 멈춥니다. */
     .fly { width: 20px; height: 20px; flex: none; display: inline-flex; transform-origin: 46% 58%; transition: filter .3s, opacity .3s; }
     .fly canvas { width: 100%; height: 100%; }
-    .working .fly { animation: flap .46s ease-in-out infinite; }
+    .working .fly { animation: flap 2.4s infinite; }
     .owned .fly { filter: grayscale(1) brightness(.85); opacity: .7; animation: none; }
     .owned .rim { filter: grayscale(1); opacity: .6; }
-    @keyframes flap { 0%, 100% { transform: scaleX(1) translateY(0); } 50% { transform: scaleX(.28) translateY(-1.5px); } }
+    /* 실제 나비처럼: 날개를 빠르게 내리치고(접힘) 천천히 펴며 살짝 떠오르기를 두 번 한 뒤, 날개를 편 채 잠깐 미끄러지듯 납니다. */
+    @keyframes flap {
+      0%   { transform: translateY(0) rotate(-3deg) scaleX(1); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+      8%   { transform: translateY(.8px) rotate(-1deg) scaleX(.38); animation-timing-function: cubic-bezier(.2, .5, .4, 1); }
+      22%  { transform: translateY(-1.6px) rotate(2deg) scaleX(1); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+      30%  { transform: translateY(-.6px) rotate(0) scaleX(.42); animation-timing-function: cubic-bezier(.2, .5, .4, 1); }
+      46%  { transform: translateY(-2.2px) rotate(3deg) scaleX(1); animation-timing-function: ease-in-out; }
+      75%  { transform: translateY(-.8px) rotate(-1deg) scaleX(.93); animation-timing-function: ease-in-out; }
+      100% { transform: translateY(0) rotate(-3deg) scaleX(1); }
+    }
     @media (prefers-reduced-motion: reduce) { .working .fly { animation: none; } }
     button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; background: #e5484d; color: #fff; font: 600 12px/1 'Segoe UI', system-ui, sans-serif; white-space: nowrap; }
-    /* Stop 버튼 글로우: 붉은 빛이 은은하게 번지고, 작업 중에는 천천히 숨쉬듯 밝아졌다 어두워집니다. */
+    /* Stop 버튼 글로우: 붉은 빛이 은은하게 번집니다. */
     .toggle { box-shadow: 0 0 10px 1px rgba(229,72,77,.55), 0 0 22px 4px rgba(229,72,77,.22), inset 0 .5px 0 rgba(255,255,255,.35); transition: box-shadow .25s, filter .15s; }
     .toggle:hover { box-shadow: 0 0 14px 2px rgba(229,72,77,.75), 0 0 30px 8px rgba(229,72,77,.32), inset 0 .5px 0 rgba(255,255,255,.4); }
-    .working .toggle { animation: stop-glow 1.8s ease-in-out infinite; }
-    @keyframes stop-glow { 50% { box-shadow: 0 0 14px 2px rgba(229,72,77,.8), 0 0 30px 8px rgba(229,72,77,.34), inset 0 .5px 0 rgba(255,255,255,.35); } }
-    .owned .pill button { background: rgba(255,255,255,.9); color: #111; box-shadow: 0 0 12px 1px rgba(255,255,255,.28); animation: none; }
-    @media (prefers-reduced-motion: reduce) { .working .toggle { animation: none; } }
+    .owned .pill button { background: rgba(255,255,255,.9); color: #111; box-shadow: 0 0 12px 1px rgba(255,255,255,.28); }
     .allow { background: #fff; color: #111; }
     .deny { background: rgba(255,255,255,.14); }
     button:hover { filter: brightness(1.1); }
@@ -70,7 +78,7 @@
   const $ = (s) => root.querySelector(s);
   const wrap = $('.wrap');
   const rim = specular($('.pill'));
-  let state = { busy: false, input: false, owned: false, hidden: false, approval: null, glow: true, pillPos: 'bottom', lang: 'en' };
+  let state = { approvalKind: 'click', busy: false, input: false, owned: false, hidden: false, approval: null, glow: true, pillPos: 'bottom', lang: 'en' };
   // busy는 명령 하나가 도는 동안만 켜지므로 명령 사이마다 꺼집니다. 글자·빛·숨쉬기 표시가 명령마다 바뀌어 깜빡이지 않도록,
   // 화면에는 마지막 명령이 끝나고 3초가 지날 때까지 "작업 중"으로 보여 줍니다. 클릭 통과(.input)는 마우스 명령 동안만입니다.
   const LINGER = 3000;
@@ -93,11 +101,13 @@
     wrap.classList.toggle('asking', !!state.approval);
     wrap.classList.toggle('noglow', !state.glow);
     wrap.classList.toggle('top', state.pillPos === 'top');
-    $('.label').textContent = state.owned ? t.owned : working ? t.busy : t.idle;
+    // 쉬는 중과 작업 중은 글자로 나누지 않고, 나비 날갯짓과 테두리 빛으로만 활동을 보여 줍니다.
+    $('.label').textContent = state.owned ? t.owned : t.use;
     $('.toggle').textContent = state.owned ? t.resume : t.stop;
-    $('.q').textContent = t.ask;
-    $('.what').textContent = state.approval || '';
-    $('.what').title = state.approval || '';
+    const reclaimAsk = state.approvalKind === 'reclaim';
+    $('.q').textContent = reclaimAsk ? t.askReclaim : t.ask;
+    $('.what').textContent = reclaimAsk ? '' : state.approval || '';
+    $('.what').title = reclaimAsk ? '' : state.approval || '';
     $('.allow').textContent = t.allow;
     $('.deny').textContent = t.deny;
     $('.pill').title = t.drag;

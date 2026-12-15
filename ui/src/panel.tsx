@@ -22,6 +22,8 @@ function open() {
     const face = new FontFace('Bitcount Single', `url(${bitcountUrl})`);
     face.load().then((f) => document.fonts.add(f), () => {});
   }
+  // 확장을 다시 불러오기 전에 열어 둔 패널이 남아 있으면 지웁니다(예전 스크립트는 더 이상 닫을 수 없습니다).
+  for (const old of document.querySelectorAll('nabitab-panel')) old.remove();
   const host = document.createElement('nabitab-panel');
   host.setAttribute('style', 'all: initial !important; position: fixed !important; top: 12px !important; right: 12px !important; z-index: 2147483647 !important; width: 360px !important; display: block !important;');
   const shadow = host.attachShadow({ mode: 'closed' });

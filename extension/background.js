@@ -40,6 +40,7 @@ function hostRequest(op, agent) {
 const DEFAULT_SETTINGS = {
   blocked: [], // 에이전트가 손대지 못할 사이트(도메인)
   approval: 'sns', // 보내기·게시·결제 같은 버튼을 누르기 전 승인: off · sns(SNS에서만) · all
+  reclaim: 'auto', // 사용자에게 넘어간 작업 공간을 에이전트가 되찾을 때: auto(바로) · ask(사용자 승인)
   glow: true, // 에이전트 창 가장자리 빛
   pillPos: 'bottom', // 상태 표시 위치: bottom · top
   placement: 'auto', // 새 에이전트 창: auto(다른 모니터 우선) · minimized
@@ -324,7 +325,7 @@ const UI_SKIP = /^(chrome|edge|about|devtools|chrome-extension|view-source):|^ht
 function uiState(name) {
   const s = spaces.get(name);
   const set = settingsCache || DEFAULT_SETTINGS;
-  return { owned: s?.userOwned || false, busy: !!s?.busy, input: !!s?.pointer, approval: s?.approval?.desc || null, glow: set.glow, pillPos: set.pillPos, lang: uiLang(set) };
+  return { owned: s?.userOwned || false, busy: !!s?.busy, input: !!s?.pointer, approval: s?.approval?.desc || null, approvalKind: s?.approval?.kind || 'click', glow: set.glow, pillPos: set.pillPos, lang: uiLang(set) };
 }
 // 대화상자가 열린 페이지나 멈춘 페이지는 답하지 않으므로, 표시 때문에 명령이 늦어지지 않게 짧게만 기다립니다.
 const UI_WAIT_MS = 300;
@@ -453,7 +454,7 @@ async function spaceSummary() {
   for (const [name, s] of spaces) {
     const tabs = await spaceTabs(name).catch(() => []);
     const cur = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.active);
-    out.push({ name, tabs: tabs.length, title: cur?.title || '', url: cur?.url || '', busy: !!s.busy, owned: s.userOwned || false, approval: s.approval?.desc || null, lastUsed: s.lastUsed || null });
+    out.push({ name, tabs: tabs.length, title: cur?.title || '', url: cur?.url || '', busy: !!s.busy, owned: s.userOwned || false, approval: s.approval?.desc || null, approvalKind: s.approval?.kind || 'click', lastUsed: s.lastUsed || null });
   }
   return out;
 }
@@ -2464,6 +2465,27 @@ const COMMANDS = {
     const s = spaces.get(a.space);
     if (!s) throw new Error(`${a.space} 작업 공간이 없습니다.`);
     if (!s.userOwned) return `${a.space} 작업 공간은 이미 에이전트가 쓰고 있습니다.`;
+    // 설정 > 안전에서 '되찾기 전에 묻기'를 고르면, 에이전트 창과 패널에 허용·거부를 띄우고 사용자의 답을 기다립니다.
+    const set = await settings();
+    if (set.reclaim === 'ask') {
+      const tabId = s.currentTab;
+      const key = `${tabId}|reclaim`;
+      if (grants.get(key) > Date.now()) grants.delete(key);
+      else {
+        if (s.approval?.waiting) throw new Error(`이 작업 공간에서 다른 동작(${s.approval.desc})이 사용자 승인을 기다리고 있습니다. 그 결과를 받은 뒤에 다시 시도하십시오.`);
+        const ok = await new Promise((resolve) => {
+          s.approval = { desc: 'reclaim', kind: 'reclaim', tabId, key, resolve, waiting: true };
+          setTimeout(() => resolve(null), APPROVAL_WAIT_MS);
+          refreshSpaceUi(a.space);
+          if (set.notifyApproval) notify(`approval:${a.space}`, 'Nabitab', `에이전트가 ${a.space} 작업 공간을 돌려받으려고 합니다. 허용할지 에이전트 창에서 골라 주십시오.`);
+        });
+        if (ok === null) {
+          s.approval.waiting = false; // 표시는 남겨 두고, 나중에 허용하면 다시 시도할 때 통과합니다.
+          throw new Error('작업 공간을 되찾으려면 사용자 승인이 필요한데 25초 안에 답이 없었습니다. 사용자에게 에이전트 창(또는 Nabitab 패널)에서 허용해 달라고 말한 뒤 다시 시도하십시오.');
+        }
+        if (!ok) throw new Error('사용자가 작업 공간을 돌려주는 것을 거부했습니다. 사용자가 끝났다고 말하기 전에는 다시 시도하지 마십시오.');
+      }
+    }
     s.userOwned = false;
     await saveSpaces();
     await refreshSpaceUi(a.space);
