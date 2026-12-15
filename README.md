@@ -161,12 +161,12 @@ Also: forms and files (`select`, `upload`, `drag`, `hover`, `dblclick`, download
 
 | | Nabitab | ego lite | Aside | Playwright CLI | agent-browser |
 |---|:---:|:---:|:---:|:---:|:---:|
-| Uses your live Chrome logins as-is | ✓ | — | — | △ | — |
-| No new browser: your Chrome and extensions | ✓ | — | — | △ | — |
-| Passes all 5 bot-protected sites | ✓ | ✓ | ✓ | — | — |
-| Zero automation flags (sannysoft) | ✓ | ✓ | ✓ | — | — |
-| Hand off to you and take back | ✓ | ✓ | ? | — | — |
-| Smallest default snapshot | ✓ | — | — | — | — |
+| Uses your live Chrome logins as-is | ✓ | ❌ | ❌ | △ | ❌ |
+| No new browser: your Chrome and extensions | ✓ | ❌ | ❌ | △ | ❌ |
+| Passes all 5 bot-protected sites | ✓ | ✓ | ✓ | ❌ | ❌ |
+| Zero automation flags (sannysoft) | ✓ | ✓ | ✓ | ❌ | ❌ |
+| Hand off to you and take back | ✓ | ✓ | ? | ❌ | ❌ |
+| Smallest default snapshot | ✓ | ❌ | ❌ | ❌ | ❌ |
 
 △ possible in a separate mode (Playwright MCP extension mode can attach to your Chrome; the default CLI launches a fresh browser). ? not confirmed in public docs.
 
