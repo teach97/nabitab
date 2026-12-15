@@ -7,6 +7,7 @@
 
 mod agents;
 mod chat;
+mod plat;
 mod mcp;
 
 use base64::Engine;
@@ -99,7 +100,7 @@ Nabitab: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
 ";
 
 pub fn state_dir() -> PathBuf {
-    PathBuf::from(std::env::var("USERPROFILE").expect("USERPROFILE이 없습니다.")).join(".nabitab")
+    plat::home().join(".nabitab")
 }
 
 /// 크롬 프로필마다 호스트가 따로 실행되므로 연결 정보도 프로필마다 따로 둡니다: sessions/<프로필 ID>.json
@@ -562,9 +563,9 @@ fn install() -> Result<(), String> {
             let _ = std::fs::remove_file(entry.path()); // 실행 중인 파일은 삭제되지 않고 남습니다.
         }
     }
-    let exe = dir.join("nabitab.exe");
+    let exe = dir.join(plat::exe("nabitab"));
     let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
-    let old = dir.join(format!("nabitab.old-{ms}.exe"));
+    let old = dir.join(format!("nabitab.old-{ms}{}", std::env::consts::EXE_SUFFIX));
     if exe.exists() {
         std::fs::rename(&exe, &old).map_err(|e| format!("기존 실행 파일을 교체할 수 없습니다: {e}"))?;
     }
@@ -581,16 +582,7 @@ fn install() -> Result<(), String> {
     });
     std::fs::write(&manifest, serde_json::to_string_pretty(&body).unwrap()).map_err(|e| e.to_string())?;
 
-    let key = format!(r"HKCU\Software\Google\Chrome\NativeMessagingHosts\{HOST_NAME}");
-    let status = std::process::Command::new("reg")
-        .args(["add", &key, "/ve", "/t", "REG_SZ", "/d"])
-        .arg(&manifest)
-        .arg("/f")
-        .status()
-        .map_err(|e| e.to_string())?;
-    if !status.success() {
-        return Err("레지스트리에 등록하지 못했습니다.".into());
-    }
+    plat::register_host(HOST_NAME, &manifest)?;
     println!("설치했습니다: {}", exe.display());
     println!("등록한 매니페스트: {}", manifest.display());
     Ok(())

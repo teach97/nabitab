@@ -32,32 +32,28 @@ fn running() -> &'static Mutex<HashMap<u64, u32>> {
     R.get_or_init(Default::default)
 }
 
+use crate::plat::{self, at, home};
+
 /// PATH와 기본 설치 위치에서 claude 실행 파일을 찾습니다.
 fn claude_exe() -> Option<PathBuf> {
-    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
-    if let Ok(h) = std::env::var("USERPROFILE") {
-        dirs.push(PathBuf::from(h).join(r".local\bin"));
-    }
-    dirs.into_iter().map(|d| d.join("claude.exe")).find(|p| p.is_file())
+    plat::which("claude")
 }
 
 /// Codex는 npm으로 설치되면 .cmd 실행기가 PATH에 있고 실제 실행 파일은 패키지 안에 있습니다.
 /// cmd.exe를 거치지 않도록 실제 codex.exe를 찾습니다.
 fn codex_exe() -> Option<PathBuf> {
-    let mut c = vec![];
-    if let Ok(a) = std::env::var("APPDATA") {
-        c.push(PathBuf::from(a).join(r"npm\node_modules\@openai\codex\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe"));
+    if cfg!(windows) {
+        let vendored = at(plat::app_data(), "npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe");
+        if vendored.is_file() {
+            return Some(vendored);
+        }
     }
-    if let Some(p) = std::env::var_os("PATH") {
-        c.extend(std::env::split_paths(&p).map(|d| d.join("codex.exe")));
-    }
-    c.into_iter().find(|p| p.is_file())
+    plat::which("codex")
 }
 
 /// Codex가 마지막으로 받아 둔 모델 목록(~/.codex/models_cache.json)입니다.
 fn codex_models() -> Vec<String> {
-    let Ok(h) = std::env::var("USERPROFILE") else { return vec![] };
-    let Ok(text) = std::fs::read_to_string(PathBuf::from(h).join(r".codex\models_cache.json")) else { return vec![] };
+    let Ok(text) = std::fs::read_to_string(at(home(), ".codex/models_cache.json")) else { return vec![] };
     let Ok(v) = serde_json::from_str::<Value>(&text) else { return vec![] };
     let list = if v.is_array() { &v } else { &v["models"] };
     list.as_array()
@@ -71,14 +67,15 @@ fn codex_models() -> Vec<String> {
 
 /// OpenCode는 데스크톱 앱 안에 명령줄 도구(opencode-cli.exe)가 들어 있고, 따로 설치하면 PATH에 opencode.exe가 있습니다.
 fn opencode_exe() -> Option<PathBuf> {
-    let mut c = vec![];
-    if let Ok(a) = std::env::var("LOCALAPPDATA") {
-        c.push(PathBuf::from(a).join(r"Programs\ai.opencode.desktop\resources\opencode-cli.exe"));
+    let app = if cfg!(windows) {
+        PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default()).join(r"Programs\ai.opencode.desktop\resources\opencode-cli.exe")
+    } else {
+        PathBuf::from("/Applications/OpenCode.app/Contents/MacOS/opencode-cli")
+    };
+    if app.is_file() {
+        return Some(app);
     }
-    if let Some(p) = std::env::var_os("PATH") {
-        c.extend(std::env::split_paths(&p).map(|d| d.join("opencode.exe")));
-    }
-    c.into_iter().find(|p| p.is_file())
+    plat::which("opencode")
 }
 
 /// OpenCode에서 쓸 수 있는 모델(제공자/모델)입니다. 명령을 한 번 실행해 얻고, 호스트가 떠 있는 동안 기억합니다.
@@ -87,12 +84,7 @@ fn opencode_models() -> Vec<String> {
     M.get_or_init(|| {
         let Some(exe) = opencode_exe() else { return vec![] };
         let mut cmd = Command::new(exe);
-        cmd.arg("models").stdin(Stdio::null()).stderr(Stdio::null());
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            cmd.creation_flags(0x0800_0000);
-        }
+        plat::hide(cmd.arg("models").stdin(Stdio::null()).stderr(Stdio::null()));
         let out = cmd.output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
         out.lines().map(str::trim).filter(|l| l.contains('/') && !l.contains(' ')).map(str::to_string).collect()
     })
@@ -362,11 +354,7 @@ fn run_codex(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, Strin
 
 /// 에이전트를 실행하고 표준 출력의 JSON 줄을 사건으로 바꿔 보냅니다.
 fn drive(req: u64, mut cmd: Command, text: String, name: &str, parse: &mut dyn FnMut(&Value) -> Vec<Value>, send: impl Fn(Value)) -> Result<Value, String> {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // 콘솔 창을 띄우지 않습니다.
-    }
+    plat::hide(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| format!("{name}를 실행하지 못했습니다: {e}"))?;
     running().lock().unwrap().insert(req, child.id());
     let mut stdin = child.stdin.take().unwrap();
@@ -410,14 +398,7 @@ fn drive(req: u64, mut cmd: Command, text: String, name: &str, parse: &mut dyn F
 /// 실행 중인 질문을 멈춥니다. Claude Code와 그 아래 MCP 서버까지 함께 끝냅니다.
 pub fn stop(req: u64) -> Result<Value, String> {
     let Some(pid) = running().lock().unwrap().remove(&req) else { return Ok(json!(false)) };
-    let mut kill = Command::new("taskkill");
-    kill.args(["/PID", &pid.to_string(), "/T", "/F"]).stdout(Stdio::null()).stderr(Stdio::null());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        kill.creation_flags(0x0800_0000);
-    }
-    kill.status().map_err(|e| e.to_string())?;
+    plat::kill_tree(pid).map_err(|e| e.to_string())?;
     Ok(json!(true))
 }
 
@@ -428,7 +409,7 @@ pub fn stop(req: u64) -> Result<Value, String> {
 const LIST_MAX: usize = 40;
 
 fn projects_dir() -> Option<PathBuf> {
-    std::env::var("USERPROFILE").ok().map(|h| PathBuf::from(h).join(r".claude\projects"))
+    Some(at(home(), ".claude/projects"))
 }
 
 /// 세션 ID는 영문·숫자·밑줄·하이픈만 받습니다(Claude Code·Codex는 UUID, OpenCode는 ses_로 시작).

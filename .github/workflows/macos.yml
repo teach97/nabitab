@@ -1,0 +1,50 @@
+# macOS용 nabitab 실행 파일을 만듭니다(Apple Silicon과 Intel을 합친 universal 바이너리).
+# - main에 푸시하거나 직접 실행하면 빌드하고 결과를 아티팩트로 남깁니다.
+# - 릴리스를 게시하면 그 릴리스에 nabitab-macos와 nabitab-macos.sha256을 붙입니다(install.sh가 받는 파일).
+name: macOS build
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "Cargo.toml", "Cargo.lock", "skills/**", ".github/workflows/macos.yml"]
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Build
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+      - name: Make a universal binary
+        run: |
+          mkdir -p dist
+          lipo -create -output dist/nabitab-macos \
+            target/aarch64-apple-darwin/release/nabitab \
+            target/x86_64-apple-darwin/release/nabitab
+          # 서명하지 않은 Apple Silicon 바이너리는 실행되지 않으므로 임시(ad-hoc) 서명을 합니다.
+          codesign --force --sign - dist/nabitab-macos
+          lipo -info dist/nabitab-macos
+          (cd dist && shasum -a 256 nabitab-macos > nabitab-macos.sha256)
+      - name: Smoke test
+        run: |
+          ./dist/nabitab-macos help | head -5
+          ./dist/nabitab-macos agents
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nabitab-macos
+          path: dist/
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/nabitab-macos dist/nabitab-macos.sha256 --clobber

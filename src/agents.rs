@@ -6,11 +6,7 @@
 
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
-use std::os::windows::process::CommandExt;
 use std::process::Command;
-
-/// 호스트는 창 없이 실행되므로, 자식 프로세스가 콘솔 창을 띄우지 않게 합니다.
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 const SERVER: &str = "nabitab";
 const SKILL: &str = include_str!("../skills/nabitab/SKILL.md");
@@ -34,21 +30,22 @@ struct Agent {
     path: PathBuf,
 }
 
-fn home() -> PathBuf {
-    PathBuf::from(std::env::var("USERPROFILE").unwrap_or_default())
-}
+use crate::plat::{self, at, home};
 
 fn appdata() -> PathBuf {
-    PathBuf::from(std::env::var("APPDATA").unwrap_or_default())
+    plat::app_data()
 }
 
 /// 스토어(MSIX)판 Claude Desktop은 AppData를 패키지 폴더로 옮겨 읽으므로 그 경로를 먼저 찾습니다.
 fn claude_desktop_dir() -> PathBuf {
+    if !cfg!(windows) {
+        return appdata().join("Claude");
+    }
     let packages = PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default()).join("Packages");
     if let Ok(entries) = std::fs::read_dir(&packages) {
         for e in entries.flatten() {
             if e.file_name().to_string_lossy().starts_with("Claude_") {
-                return e.path().join(r"LocalCache\Roaming\Claude");
+                return at(e.path(), "LocalCache/Roaming/Claude");
             }
         }
     }
@@ -57,7 +54,7 @@ fn claude_desktop_dir() -> PathBuf {
 
 /// OpenCode는 opencode.json과 opencode.jsonc를 모두 읽습니다. 주석 없는 opencode.json이 있으면 그것을, 없으면 jsonc를 씁니다.
 fn opencode_path() -> PathBuf {
-    let dir = home().join(r".config\opencode");
+    let dir = at(home(), ".config/opencode");
     let json = dir.join("opencode.json");
     let jsonc = dir.join("opencode.jsonc");
     if !json.exists() && jsonc.exists() { jsonc } else { json }
@@ -68,12 +65,12 @@ fn agents() -> Vec<Agent> {
     vec![
         Agent { id: "claude-code", name: "Claude Code", kind: Kind::ClaudeCode, path: h.join(".claude.json") },
         Agent { id: "claude-desktop", name: "Claude Desktop", kind: Kind::Json { key: "mcpServers", typed: false }, path: claude_desktop_dir().join("claude_desktop_config.json") },
-        Agent { id: "codex", name: "Codex", kind: Kind::Toml, path: h.join(r".codex\config.toml") },
-        Agent { id: "cursor", name: "Cursor", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".cursor\mcp.json") },
-        Agent { id: "vscode", name: "VS Code", kind: Kind::Json { key: "servers", typed: true }, path: appdata().join(r"Code\User\mcp.json") },
-        Agent { id: "gemini", name: "Gemini CLI", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".gemini\settings.json") },
+        Agent { id: "codex", name: "Codex", kind: Kind::Toml, path: at(&h, ".codex/config.toml") },
+        Agent { id: "cursor", name: "Cursor", kind: Kind::Json { key: "mcpServers", typed: false }, path: at(&h, ".cursor/mcp.json") },
+        Agent { id: "vscode", name: "VS Code", kind: Kind::Json { key: "servers", typed: true }, path: at(appdata(), "Code/User/mcp.json") },
+        Agent { id: "gemini", name: "Gemini CLI", kind: Kind::Json { key: "mcpServers", typed: false }, path: at(&h, ".gemini/settings.json") },
         // Antigravity(앱, IDE, CLI 공용)의 전역 MCP 설정입니다. Gemini CLI의 settings.json과는 따로입니다.
-        Agent { id: "antigravity", name: "Antigravity", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".gemini\config\mcp_config.json") },
+        Agent { id: "antigravity", name: "Antigravity", kind: Kind::Json { key: "mcpServers", typed: false }, path: at(&h, ".gemini/config/mcp_config.json") },
         Agent { id: "opencode", name: "OpenCode", kind: Kind::OpenCode, path: opencode_path() },
     ]
 }
@@ -95,7 +92,7 @@ pub fn setup_prompt() -> String {
 }
 
 fn exe_path() -> String {
-    crate::state_dir().join("nabitab.exe").to_string_lossy().into_owned()
+    crate::state_dir().join(plat::exe("nabitab")).to_string_lossy().into_owned()
 }
 
 fn installed(a: &Agent) -> bool {
@@ -168,18 +165,12 @@ fn toml_without_block(text: &str) -> String {
 // ---------------- Claude Code ----------------
 
 fn claude_cli() -> Option<PathBuf> {
-    let local = home().join(r".local\bin\claude.exe");
-    if local.exists() {
-        return Some(local);
-    }
-    let out = Command::new("where").arg("claude").creation_flags(CREATE_NO_WINDOW).output().ok()?;
-    let first = String::from_utf8_lossy(&out.stdout).lines().next()?.trim().to_string();
-    (!first.is_empty()).then(|| PathBuf::from(first))
+    plat::which("claude")
 }
 
 fn claude(args: &[&str]) -> Result<(), String> {
     let cli = claude_cli().ok_or("claude 명령을 찾지 못했습니다.")?;
-    let out = Command::new(cli).args(args).creation_flags(CREATE_NO_WINDOW).output().map_err(|e| e.to_string())?;
+    let out = plat::hide(Command::new(cli).args(args)).output().map_err(|e| e.to_string())?;
     if out.status.success() {
         Ok(())
     } else {
@@ -192,11 +183,11 @@ fn claude(args: &[&str]) -> Result<(), String> {
 /// VS Code는 공식 위치인 ~/.copilot/skills에도 둡니다. Claude Desktop 채팅은 로컬 폴더를 읽지 않습니다(설정에서 ZIP 업로드만 가능).
 fn skill_dirs(id: &str) -> Vec<PathBuf> {
     let h = home();
-    let shared = h.join(r".agents\skills").join(SERVER);
+    let shared = at(&h, ".agents/skills").join(SERVER);
     match id {
-        "claude-code" => vec![h.join(r".claude\skills").join(SERVER)],
+        "claude-code" => vec![at(&h, ".claude/skills").join(SERVER)],
         "claude-desktop" => vec![],
-        "vscode" => vec![h.join(r".copilot\skills").join(SERVER), shared],
+        "vscode" => vec![at(&h, ".copilot/skills").join(SERVER), shared],
         _ => vec![shared],
     }
 }

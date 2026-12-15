@@ -62,7 +62,12 @@ fn nabitab_alive(pid: u32) -> bool {
 
 #[cfg(not(windows))]
 fn nabitab_alive(pid: u32) -> bool {
-    std::path::Path::new(&format!("/proc/{pid}")).exists()
+    // ps로 그 pid의 실행 파일 이름을 봅니다(macOS에는 /proc이 없습니다).
+    std::process::Command::new("ps")
+        .args(["-p", &pid.to_string(), "-o", "comm="])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().rsplit('/').next().is_some_and(|f| f.starts_with("nabitab")))
+        .unwrap_or(false)
 }
 
 pub fn run(space: Option<String>) {
