@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nabitab — Your AI agent, in your own Chrome</title>
+<meta name="description" content="Nabitab lets AI agents like Claude Code, Codex and Gemini CLI use the Chrome you're already signed in to, in their own window, with a Stop button always in reach.">
+<meta property="og:title" content="Nabitab — Your AI agent, in your own Chrome">
+<meta property="og:description" content="Let your AI agents use the Chrome you're already signed in to.">
+<meta property="og:image" content="/img/og.png">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitcount+Single:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="/"><img src="/img/icon-128.png" alt="">Nabitab</a>
+  <nav class="links">
+    <a href="#how" data-i18n="nav.how">How it works</a>
+    <a href="#features" data-i18n="nav.features">Features</a>
+    <a href="#benchmarks" data-i18n="nav.bench">Benchmarks</a>
+    <a href="/privacy" data-i18n="nav.privacy">Privacy</a>
+  </nav>
+  <div class="nav-right">
+    <select class="lang" aria-label="Language">
+      <option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="zh">中文</option>
+    </select>
+    <a class="btn btn-dark btn-sm store-link" href="#install" data-i18n="cta.add">Add to Chrome</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="hero-copy">
+    <span class="eyebrow" data-i18n="hero.eyebrow">Works with Claude Code, Codex, Gemini CLI and more</span>
+    <h1 data-i18n="hero.title">Your AI agent,<br>in your own Chrome.</h1>
+    <p class="sub" data-i18n="hero.sub">Nabitab lets your agent use the Chrome you're already signed in to — in its own window, with a Stop button always in reach.</p>
+    <div class="ctas">
+      <a class="btn btn-dark store-link" href="#install"><span class="chrome" aria-hidden="true"></span><span data-i18n="cta.addFree">Add to Chrome — it's free</span></a>
+      <button class="cmd" data-copy="npx nabitab install"><code>npx nabitab install</code><span class="cmd-tip" data-i18n="copy">Copy</span></button>
+    </div>
+    <p class="note" data-i18n="hero.note">Windows 10/11 · Free and open source (MIT)</p>
+  </div>
+  <div class="fly-wrap">
+    <canvas id="butterfly" aria-label="Nabitab butterfly"></canvas>
+    <p class="fly-hint" data-i18n="hero.hint">Move your cursor over the butterfly</p>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <h2 data-i18n="how.title">Three steps, then just ask.</h2>
+  <ol class="steps">
+    <li class="reveal"><span class="num">01</span><h3 data-i18n="how.1t">Add the extension</h3><p data-i18n="how.1d">Install Nabitab from the Chrome Web Store. It works in the Chrome profile you already use.</p></li>
+    <li class="reveal"><span class="num">02</span><h3 data-i18n="how.2t">Run one command</h3><p data-i18n="how.2d"><code>npx nabitab install</code> connects Chrome to your computer. Or paste our setup prompt into your agent and let it do the rest.</p></li>
+    <li class="reveal"><span class="num">03</span><h3 data-i18n="how.3t">Ask your agent</h3><p data-i18n="how.3d">"Summarize today's unread email in my Gmail." Your agent opens its own window, signed in as you.</p></li>
+  </ol>
+</section>
+
+<section class="demo" id="demo">
+  <div class="demo-copy reveal">
+    <h2 data-i18n="demo.title">You can always see it. You can always stop it.</h2>
+    <p data-i18n="demo.sub">The agent works in its own window with a glowing edge, so your tabs and focus stay yours. Press Stop and the window is yours until you hand it back.</p>
+    <p class="hint" data-i18n="demo.hint">Try it: press Stop in the window.</p>
+  </div>
+  <div class="win reveal" id="win">
+    <div class="win-bar"><span class="tab" data-i18n="demo.yourTabs">Your tabs</span><span class="tab on"><img src="/img/icon-128.png" alt=""><span data-i18n="demo.agentTab">Agent window</span></span></div>
+    <div class="win-body">
+      <div class="form">
+        <div class="field"><label data-i18n="demo.to">To</label><div class="input" id="typeTo"></div></div>
+        <div class="field"><label data-i18n="demo.subject">Subject</label><div class="input" id="typeSubj"></div></div>
+        <div class="field big"><div class="input" id="typeBody"></div></div>
+        <div class="send" id="sendBtn" data-i18n="demo.send">Send</div>
+      </div>
+      <svg class="cursor" id="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 11-6.5 1.2L16 21l-3 1.4-3.4-6.8L4 20z"/></svg>
+      <div class="pill" id="pill">
+        <img src="/img/icon-128.png" alt="" class="pill-fly">
+        <span class="pill-text" data-i18n="demo.inUse">Nabitab agent in use</span>
+        <button class="pill-btn" id="stopBtn" data-i18n="demo.stop">Stop</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <h2 class="reveal" data-i18n="feat.title">Built for the browser you actually use.</h2>
+  <div class="grid">
+    <div class="card reveal"><h3 data-i18n="feat.1t">Your real logins</h3><p data-i18n="feat.1d">Gmail, Instagram, X, your company tools. No new browser, no signing in again.</p></div>
+    <div class="card reveal"><h3 data-i18n="feat.2t">Its own window</h3><p data-i18n="feat.2d">The agent never touches your tabs and never steals focus while you work.</p></div>
+    <div class="card reveal"><h3 data-i18n="feat.3t">Stop anytime</h3><p data-i18n="feat.3d">One click takes the window back. The agent can only read until you return it.</p></div>
+    <div class="card reveal"><h3 data-i18n="feat.4t">Any MCP agent</h3><p data-i18n="feat.4d">One-click setup for Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Cursor and VS Code.</p></div>
+    <div class="card reveal"><h3 data-i18n="feat.5t">Send a page by right-click</h3><p data-i18n="feat.5d">Share the page, text, link or image you're looking at. Nothing else is visible to the agent.</p></div>
+    <div class="card reveal"><h3 data-i18n="feat.6t">Local only</h3><p data-i18n="feat.6d">No servers, no analytics. Data goes from Chrome to the agent on your computer and nowhere else.</p></div>
+  </div>
+  <img class="shot reveal" src="/img/panel.png" alt="Nabitab panel and agent window" loading="lazy">
+</section>
+
+<section class="bench" id="benchmarks">
+  <h2 class="reveal" data-i18n="bench.title">Faster, lighter, and it finishes the job.</h2>
+  <p class="lead reveal" data-i18n="bench.sub">An agent ran 20 real web tasks end to end with each tool.</p>
+  <div class="stats">
+    <div class="stat reveal"><b data-count="100" data-suffix="%">0%</b><span data-i18n="bench.s1">Tasks fully completed</span></div>
+    <div class="stat reveal"><b data-count="9.8" data-suffix="s" data-dec="1">0s</b><span data-i18n="bench.s2">Average time per task</span></div>
+    <div class="stat reveal"><b data-count="0.0018" data-prefix="$" data-dec="4">$0</b><span data-i18n="bench.s3">Average cost per task</span></div>
+  </div>
+  <div class="bars reveal">
+    <h3 data-i18n="bench.mem">Extra memory to open one page</h3>
+    <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="160"></i></span><span class="val">160 MB</span></div>
+    <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="665"></i></span><span class="val">665 MB</span></div>
+    <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="770"></i></span><span class="val">770 MB</span></div>
+    <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="979"></i></span><span class="val">979 MB</span></div>
+    <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="1100"></i></span><span class="val">1,100 MB</span></div>
+    <p class="fine" data-i18n="bench.memNote">Nabitab adds one tab to the Chrome you already run. The others start a whole browser. Measured on Windows 11 with extensions off.</p>
+  </div>
+</section>
+
+<section class="agents">
+  <p class="reveal" data-i18n="agents.title">Works with the agents you already use</p>
+  <div class="logos reveal">
+    <span><img src="/logos/claudecode.svg" alt="">Claude Code</span>
+    <span><img src="/logos/codex.svg" alt="">Codex</span>
+    <span><img src="/logos/geminicli.svg" alt="">Gemini CLI</span>
+    <span><img src="/logos/antigravity.svg" alt="">Antigravity</span>
+    <span><img src="/logos/opencode.svg" alt="">OpenCode</span>
+    <span><img src="/logos/cursor.svg" alt="">Cursor</span>
+    <span><img src="/logos/vscode.svg" alt="">VS Code</span>
+    <span><img src="/logos/claude.svg" alt="">Claude Desktop</span>
+  </div>
+</section>
+
+<section class="install" id="install">
+  <div class="glow small" aria-hidden="true"></div>
+  <img class="install-icon reveal" src="/img/icon-512.png" alt="">
+  <h2 class="reveal" data-i18n="install.title">Give your agent your Chrome.</h2>
+  <div class="ctas reveal">
+    <a class="btn btn-light store-link" href="#install"><span class="chrome" aria-hidden="true"></span><span data-i18n="cta.add">Add to Chrome</span></a>
+    <button class="cmd dark" data-copy="npx nabitab install"><code>npx nabitab install</code><span class="cmd-tip" data-i18n="copy">Copy</span></button>
+  </div>
+  <p class="note store-soon" data-i18n="install.soon">The Chrome Web Store listing is under review.</p>
+</section>
+
+<footer class="foot">
+  <span>© 2026 Nabitab · <span data-i18n="foot.license">MIT License</span></span>
+  <a href="/privacy" data-i18n="nav.privacy">Privacy</a>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
