@@ -1,5 +1,6 @@
 // 툴바 팝업 화면: 지금 작업 중인 공간 수, 승인 요청, 작업 공간 목록과 정지·재개·닫기, 전체 정지, 설정 메뉴.
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { AnimatePresence, MotionConfig, motion, type Variants } from 'motion/react';
 import { call, type Agent, type Settings, type Space, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
@@ -17,6 +18,15 @@ const site = (url: string) => {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
 };
 
+// 화면 전환: 메뉴로 들어가면 오른쪽에서, 뒤로 나오면 왼쪽에서 밀려 들어옵니다.
+const slide: Variants = {
+  enter: (dir: number) => ({ x: dir * 28, opacity: 0 }),
+  center: { x: 0, opacity: 1, transition: { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] } },
+  exit: (dir: number) => ({ x: dir * -28, opacity: 0, transition: { duration: 0.12, ease: 'easeIn' } }),
+};
+const spring = { type: 'spring', stiffness: 520, damping: 38 } as const;
+const press = { whileTap: { scale: 0.94 }, transition: { type: 'spring', stiffness: 600, damping: 30 } } as const;
+
 // 팝업과 페이지 위 패널이 같이 쓰는 화면입니다. 메뉴를 누르면 그 설정을 이 화면 안에서 바로 바꿉니다.
 // onClose는 전체 설정 페이지를 연 뒤 화면을 닫습니다.
 export function PopupView({ onClose, panel = false }: { onClose: () => void; panel?: boolean }) {
@@ -24,7 +34,9 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
   const [linked, setLinked] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [section, setSection] = useState<Section | null>(null);
+  const [dir, setDir] = useState(1);
   const [saved, setSaved] = useState(false);
+  const [hover, setHover] = useState<Section | null>(null);
 
   const refresh = () => call<State>('state').then(setState, (e) => setError(String(e.message)));
   useEffect(() => {
@@ -34,9 +46,33 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
     return () => clearInterval(timer);
   }, []);
 
+  // 패널은 내용이 바뀔 때 높이가 부드럽게 늘고 줄게 합니다. 팝업 창은 크롬이 창 크기를 내용에 맞추므로 하지 않습니다.
+  const glassRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const glass = glassRef.current, inner = innerRef.current;
+    if (!panel || !glass || !inner) return;
+    const cs = getComputedStyle(glass);
+    const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const ro = new ResizeObserver(() => setHeight(inner.offsetHeight + pad));
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [panel]);
+
+  // 유리 면 위에 마우스를 따라다니는 은은한 빛을 둡니다.
+  const onMove = (e: PointerEvent) => {
+    const g = glassRef.current;
+    if (!g) return;
+    const r = g.getBoundingClientRect();
+    g.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    g.style.setProperty('--my', `${e.clientY - r.top + g.scrollTop}px`);
+  };
+
   const t = DICTS[state?.lang || 'en'];
   const act = (op: string, args = {}) => call(op, args).then(refresh, (e) => setError(String(e.message)));
   const openSection = (id: Section) => call('openSection', { id }).then(onClose, (e) => setError(String(e.message)));
+  const go = (id: Section | null) => { setError(''); setDir(id ? 1 : -1); setSection(id); setHover(null); };
   const save = async (patch: Partial<Settings>) => {
     if (!state) return;
     try {
@@ -53,31 +89,26 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
   const asking = spaces.filter((s) => s.approval);
   const stoppable = spaces.some((s) => !s.owned);
 
+  let view;
   if (section && state) {
     const nav = NAV.find((n) => n.id === section)!;
-    return (
-      <div className="stage">
-        {!panel && <div className="blob a" />}
-        {!panel && <div className="blob b" />}
-        <div className="glass sec-view">
-          <div className="sec-head">
-            <button className="icon-btn" aria-label={t.back} title={t.back} onClick={() => setSection(null)}><Icon name="back" size={14} /></button>
-            <span className="sec-title">{t[nav.key] as string}</span>
-            {saved && <span className="sec-saved">{t.saved}</span>}
-            <button className="icon-btn" aria-label={t.openFull} title={t.openFull} onClick={() => openSection(section)}><Icon name="external" size={14} /></button>
-          </div>
-          <SectionBody id={section} t={t} state={state} save={save} />
-          {error && <div className="err">{error}</div>}
+    view = (
+      <motion.div key={section} className="sec-view" custom={dir} variants={slide} initial="enter" animate="center" exit="exit">
+        <div className="sec-head">
+          <motion.button className="icon-btn" aria-label={t.back} title={t.back} onClick={() => go(null)} {...press}><Icon name="back" size={14} /></motion.button>
+          <span className="sec-title">{t[nav.key] as string}</span>
+          <AnimatePresence>
+            {saved && <motion.span className="sec-saved" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{t.saved}</motion.span>}
+          </AnimatePresence>
+          <motion.button className="icon-btn" aria-label={t.openFull} title={t.openFull} onClick={() => openSection(section)} {...press}><Icon name="external" size={14} /></motion.button>
         </div>
-      </div>
+        <SectionBody id={section} t={t} state={state} save={save} />
+        {error && <div className="err">{error}</div>}
+      </motion.div>
     );
-  }
-
-  return (
-    <div className="stage">
-      {!panel && <div className="blob a" />}
-      {!panel && <div className="blob b" />}
-      <div className="glass">
+  } else {
+    view = (
+      <motion.div key="main" custom={dir} variants={slide} initial="enter" animate="center" exit="exit">
         <div className="chip-row">
           <span className={`chip ${state && !state.connected ? 'bad' : ''}`}>
             {state && !state.connected ? t.hostOff : linked == null ? 'Nabitab' : t.agentsLinked(linked)}
@@ -85,7 +116,10 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
         </div>
         <div className="head-row">
           <div className="pill white brand">
-            <img src={iconUrl} alt="" width={16} height={16} />
+            {/* 에이전트가 일하는 동안 나비가 날갯짓하듯 흔들립니다. */}
+            <motion.img src={iconUrl} alt="" width={16} height={16}
+              animate={working.length ? { rotate: [0, -14, 0, 14, 0], scale: [1, 1.08, 1, 1.08, 1] } : { rotate: 0, scale: 1 }}
+              transition={working.length ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }} />
             Nabitab
           </div>
         </div>
@@ -102,49 +136,76 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
           </div>
         </div>
 
-        {asking.map((s) => (
-          <div className="ask" key={s.name}>
-            <div className="ask-text"><span className="muted">{s.name} · {t.wantsToClick}</span><b>{s.approval}</b></div>
-            <div className="ask-btns">
-              <button className="pill white sm" onClick={() => act('approve', { name: s.name, allow: true })}>{t.allow}</button>
-              <button className="pill ghost sm" onClick={() => act('approve', { name: s.name, allow: false })}>{t.deny}</button>
-            </div>
-          </div>
-        ))}
+        <AnimatePresence initial={false}>
+          {asking.map((s) => (
+            <motion.div className="ask" key={s.name} initial={{ opacity: 0, y: -8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }} transition={spring}>
+              <div className="ask-text"><span className="muted">{s.name} · {t.wantsToClick}</span><b>{s.approval}</b></div>
+              <div className="ask-btns">
+                <motion.button className="pill white sm" onClick={() => act('approve', { name: s.name, allow: true })} {...press}>{t.allow}</motion.button>
+                <motion.button className="pill ghost sm" onClick={() => act('approve', { name: s.name, allow: false })} {...press}>{t.deny}</motion.button>
+              </div>
+            </motion.div>
+          ))}
+        </AnimatePresence>
 
         <div className="list">
           <div className="list-title">{t.spaces}</div>
           {!spaces.length && <div className="empty">{t.noSpaces}</div>}
-          {spaces.map((s) => (
-            <div className="row" key={s.name}>
-              <button className="row-main" title={t.show} onClick={() => act('focus', { name: s.name })}>
-                <span className={`dot ${s.busy && !s.owned ? 'on' : ''} ${s.owned ? 'own' : ''}`} />
-                <span className="row-name">{s.name}</span>
-                <span className="row-site">{site(s.url)}</span>
-              </button>
-              <span className="row-state">{statusOf(s, t)}</span>
-              {s.owned
-                ? <button className="icon-btn" title={t.resume} aria-label={t.resume} onClick={() => act('resume', { name: s.name })}><Icon name="play" size={14} /></button>
-                : <button className="icon-btn" title={t.stop} aria-label={t.stop} onClick={() => act('stop', { name: s.name })}><Icon name="pause" size={14} /></button>}
-              <button className="icon-btn" title={t.close} aria-label={t.close} onClick={() => act('close', { name: s.name })}><Icon name="x" size={14} /></button>
-            </div>
-          ))}
+          <AnimatePresence initial={false}>
+            {spaces.map((s) => (
+              <motion.div className="row" key={s.name} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0, transition: { duration: 0.15 } }} transition={spring}>
+                <button className="row-main" title={t.show} onClick={() => act('focus', { name: s.name })}>
+                  <span className={`dot ${s.busy && !s.owned ? 'on' : ''} ${s.owned ? 'own' : ''}`} />
+                  <span className="row-name">{s.name}</span>
+                  <span className="row-site">{site(s.url)}</span>
+                </button>
+                <span className="row-state">{statusOf(s, t)}</span>
+                {s.owned
+                  ? <motion.button className="icon-btn" title={t.resume} aria-label={t.resume} onClick={() => act('resume', { name: s.name })} {...press}><Icon name="play" size={14} /></motion.button>
+                  : <motion.button className="icon-btn" title={t.stop} aria-label={t.stop} onClick={() => act('stop', { name: s.name })} {...press}><Icon name="pause" size={14} /></motion.button>}
+                <motion.button className="icon-btn" title={t.close} aria-label={t.close} onClick={() => act('close', { name: s.name })} {...press}><Icon name="x" size={14} /></motion.button>
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
 
-        {stoppable && <button className="pill white wide" onClick={() => act('stopAll')}>{t.stopAll}</button>}
+        {stoppable && <motion.button className="pill white wide" onClick={() => act('stopAll')} {...press}>{t.stopAll}</motion.button>}
         {error && <div className="err">{error}</div>}
-        <nav className="menu">
-          {NAV.map((n) => (
-            <button key={n.id} className="menu-item" onClick={() => { setError(''); setSection(n.id); }}>
-              <Icon name={n.icon} size={16} /> {t[n.key] as string}
-            </button>
+        <nav className="menu" onPointerLeave={() => setHover(null)}>
+          {NAV.map((n, i) => (
+            <motion.button key={n.id} className="menu-item" onClick={() => go(n.id)} onPointerEnter={() => setHover(n.id)} onFocus={() => setHover(n.id)}
+              initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.03 * i, duration: 0.2 } }} whileTap={{ scale: 0.98 }}>
+              {/* 마우스를 올린 메뉴로 배경이 미끄러지듯 따라옵니다. */}
+              {hover === n.id && <motion.span layoutId="menu-hl" className="menu-hl" transition={spring} />}
+              <span className="menu-ico"><Icon name={n.icon} size={16} /></span>
+              <span className="menu-label">{t[n.key] as string}</span>
+              <motion.span className="menu-go" initial={false} animate={{ opacity: hover === n.id ? 1 : 0, x: hover === n.id ? 0 : -6 }} transition={spring}>
+                <Icon name="arrow" size={14} />
+              </motion.span>
+            </motion.button>
           ))}
         </nav>
         <div className="foot">
           <span className={`host-dot ${state && !state.connected ? 'off' : ''}`} />
           <span>v{state?.version}</span>
         </div>
+      </motion.div>
+    );
+  }
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="stage">
+        {!panel && <div className="blob a" />}
+        {!panel && <div className="blob b" />}
+        <div className="glass" ref={glassRef} onPointerMove={onMove} style={panel && height ? { height } : undefined}>
+          <div className="glass-inner" ref={innerRef}>
+            <AnimatePresence mode="wait" initial={false} custom={dir}>{view}</AnimatePresence>
+          </div>
+        </div>
       </div>
-    </div>
+    </MotionConfig>
   );
 }

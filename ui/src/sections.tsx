@@ -1,5 +1,6 @@
 // 설정 메뉴(에이전트·안전·창·알림·기록·일반)의 내용입니다. 설정 페이지와 툴바 패널이 함께 씁니다.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { motion } from 'motion/react';
 import { call, type Agent, type Lang, type LogEntry, type Settings, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
@@ -7,17 +8,27 @@ import type { Section } from './nav';
 import SpotlightCard from './reactbits/SpotlightCard';
 import './sections.css';
 
+const knob = { type: 'spring', stiffness: 700, damping: 34 } as const;
+// 고른 칸의 흰 배경이 다른 칸으로 미끄러져 갑니다.
 function Seg<T extends string | number>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  const id = useId();
   return (
     <div className="seg" role="radiogroup">
       {options.map(([v, label]) => (
-        <button key={String(v)} role="radio" aria-checked={v === value} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{label}</button>
+        <button key={String(v)} role="radio" aria-checked={v === value} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>
+          {v === value && <motion.span layoutId={`seg-${id}`} className="seg-bg" transition={knob} />}
+          <span className="seg-label">{label}</span>
+        </button>
       ))}
     </div>
   );
 }
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return <button className={`toggle ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}><span /></button>;
+  return (
+    <button className={`toggle ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}>
+      <motion.span initial={false} animate={{ x: on ? 18 : 0 }} whileTap={{ scaleX: 1.2 }} transition={knob} />
+    </button>
+  );
 }
 function Item({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
