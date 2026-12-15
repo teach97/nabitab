@@ -4,7 +4,7 @@ import { AnimatePresence, MotionConfig, motion, type Variants } from 'motion/rea
 import { call, type Agent, type Settings, type Space, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
-import { AGENT_INSTALL_PROMPT, INSTALL_CMD, IS_MAC, NAV, REPO_URL, SUPPORT_URL, type Section } from './nav';
+import { AGENT_INSTALL_PROMPT, INSTALL_CMD, IS_MAC, NAV, REPO_URL, SITE_URL, SUPPORT_URL, type Section } from './nav';
 import Counter from './reactbits/Counter';
 import { SectionBody, saveSettings } from './sections';
 import iconUrl from '../../extension/icons/icon-32.png';
@@ -130,13 +130,10 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
           </span>
         </div>
         <div className="head-row">
-          <div className="pill white brand">
-            {/* 에이전트가 일하는 동안 나비가 날갯짓하듯 흔들립니다. */}
-            <motion.img src={iconUrl} alt="" width={16} height={16}
-              animate={working.length ? { rotate: [0, -14, 0, 14, 0], scale: [1, 1.08, 1, 1.08, 1] } : { rotate: 0, scale: 1 }}
-              transition={working.length ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }} />
+          <a className="pill white brand" href={SITE_URL} target="_blank" rel="noopener noreferrer">
+            <img src={iconUrl} alt="" width={16} height={16} />
             Nabitab
-          </div>
+          </a>
           <motion.button className="pill chat-open" onClick={openChat} {...press}><Icon name="arrow" size={13} />{t.openChat}</motion.button>
         </div>
 

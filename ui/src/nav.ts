@@ -4,6 +4,7 @@ import type { Dict } from './i18n';
 
 // 저장소와 후원 페이지입니다. 팝업과 설정 페이지 아래쪽에 함께 보여 줍니다.
 export const REPO_URL = 'https://github.com/teach97/nabitab';
+export const SITE_URL = 'https://nabitab.set-up.cloud';
 export const SUPPORT_URL = 'https://ko-fi.com/setup_cloud';
 // 도우미(nabitab.exe)가 없을 때 패널이 보여 주는 한 줄 설치 명령입니다. macOS에서는 터미널용 명령을 보여 줍니다.
 export const IS_MAC = /Mac/i.test(navigator.platform || navigator.userAgent);

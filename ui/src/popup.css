@@ -16,7 +16,7 @@ body { width: 360px; background: #141416; }
 .head-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
 .head-row .pill.white { height: 38px; padding: 0 18px; }
 .head-row .chat-open { height: 38px; padding: 0 14px; gap: 6px; }
-.pill.brand { cursor: default; filter: none; }
+.pill.brand { cursor: pointer; filter: none; text-decoration: none; }
 
 .now { background: rgba(255, 255, 255, .07); border-radius: 18px; padding: 12px 14px 10px; }
 .now-top { display: flex; justify-content: space-between; font-size: 12px; color: #b9bbc1; gap: 8px; }
