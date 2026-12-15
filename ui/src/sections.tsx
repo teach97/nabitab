@@ -57,11 +57,36 @@ function Agents({ t, connected }: { t: Dict; connected: boolean }) {
     setBusy('');
     load();
   };
+  // 설치되어 있고 아직 연결하지 않은 에이전트를 차례로 연결합니다. 실패한 것은 그 카드에 이유를 남깁니다.
+  const pending = (agents || []).filter((a) => a.installed && !a.connected);
+  const connectAll = async () => {
+    setBusy('*');
+    const failed: string[] = [];
+    let done = 0;
+    for (const a of pending) {
+      try {
+        await call<string>('connect', { agent: a.id });
+        done++;
+      } catch (e) {
+        failed.push(a.name);
+        setMsg({ id: a.id, text: (e as Error).message, bad: true });
+      }
+    }
+    if (!failed.length) setMsg({ id: '', text: t.connectAllDone(done) });
+    else setMsg({ id: '', text: (done ? t.connectAllDone(done) + ' ' : '') + t.connectAllFailed(failed.join(', ')), bad: true });
+    setBusy('');
+    load();
+  };
   return (
     <>
       <h1>{t.agentsTitle}</h1>
-      <p className="lead">{t.agentsDesc}</p>
-      {msg && !msg.id && <div className="banner bad">{msg.text}</div>}
+      <div className="lead-row">
+        <p className="lead">{t.agentsDesc}</p>
+        <button className="pill white sm" disabled={!!busy || !pending.length} title={pending.length ? '' : t.allConnected} onClick={connectAll}>
+          {busy === '*' ? t.working : t.connectAll}
+        </button>
+      </div>
+      {msg && !msg.id && <div className={`banner ${msg.bad ? 'bad' : 'ok'}`}>{msg.text}</div>}
       <div className="cards">
         {(agents || []).map((a) => (
           <SpotlightCard key={a.id} className={`agent ${a.connected ? 'linked' : ''} ${a.installed ? '' : 'absent'}`} spotlightColor="rgba(133, 183, 235, 0.22)" theme="dark">
@@ -71,7 +96,7 @@ function Agents({ t, connected }: { t: Dict; connected: boolean }) {
             </div>
             <div className="agent-state">{a.connected ? t.connected : a.installed ? t.available : t.missing}</div>
             {a.installed && (
-              <button className={`pill sm ${a.connected ? 'ghost' : 'white'}`} disabled={busy === a.id} onClick={() => run(a)}>
+              <button className={`pill sm ${a.connected ? 'ghost' : 'white'}`} disabled={busy === a.id || busy === '*'} onClick={() => run(a)}>
                 {busy === a.id ? t.working : a.connected ? t.disconnect : t.connect}
               </button>
             )}

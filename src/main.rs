@@ -73,7 +73,7 @@ Nabitab: 실제 크롬 프로필로 에이전트 전용 창의 탭을 조작합�
   reload [--fresh]        확장 프로그램 다시 불러오기 (--fresh: 작업 공간 정보를 넘기지 않고 탭 그룹 이름으로 다시 찾기)
   mcp                     stdio MCP 서버로 실행
   install                 네이티브 호스트 등록 (최초 1회)
-  agents                  에이전트 목록과 연결 상태 (Claude Code, Claude Desktop, Codex, Cursor, VS Code, Gemini CLI, Windsurf)
+  agents                  에이전트 목록과 연결 상태 (Claude Code, Claude Desktop, Codex, Cursor, VS Code, Gemini CLI, Antigravity, OpenCode)
   connect <에이전트>      에이전트에 Nabitab MCP 서버 등록 (설정 파일은 .nabitab.bak으로 백업, 스킬도 설치. Claude Desktop 채팅 제외)
   disconnect <에이전트>   등록 해제
 

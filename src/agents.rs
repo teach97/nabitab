@@ -22,6 +22,8 @@ enum Kind {
     Toml,
     /// `claude mcp add/remove`를 씁니다.
     ClaudeCode,
+    /// OpenCode의 opencode.json `mcp` 아래에 `{ type: "local", command: [...], enabled: true }`로 둡니다(V1 형식, V2에서도 읽음).
+    OpenCode,
 }
 
 struct Agent {
@@ -53,6 +55,14 @@ fn claude_desktop_dir() -> PathBuf {
     appdata().join("Claude")
 }
 
+/// OpenCode는 opencode.json과 opencode.jsonc를 모두 읽습니다. 주석 없는 opencode.json이 있으면 그것을, 없으면 jsonc를 씁니다.
+fn opencode_path() -> PathBuf {
+    let dir = home().join(r".config\opencode");
+    let json = dir.join("opencode.json");
+    let jsonc = dir.join("opencode.jsonc");
+    if !json.exists() && jsonc.exists() { jsonc } else { json }
+}
+
 fn agents() -> Vec<Agent> {
     let h = home();
     vec![
@@ -62,7 +72,9 @@ fn agents() -> Vec<Agent> {
         Agent { id: "cursor", name: "Cursor", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".cursor\mcp.json") },
         Agent { id: "vscode", name: "VS Code", kind: Kind::Json { key: "servers", typed: true }, path: appdata().join(r"Code\User\mcp.json") },
         Agent { id: "gemini", name: "Gemini CLI", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".gemini\settings.json") },
-        Agent { id: "windsurf", name: "Windsurf", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".codeium\windsurf\mcp_config.json") },
+        // Antigravity(앱, IDE, CLI 공용)의 전역 MCP 설정입니다. Gemini CLI의 settings.json과는 따로입니다.
+        Agent { id: "antigravity", name: "Antigravity", kind: Kind::Json { key: "mcpServers", typed: false }, path: h.join(r".gemini\config\mcp_config.json") },
+        Agent { id: "opencode", name: "OpenCode", kind: Kind::OpenCode, path: opencode_path() },
     ]
 }
 
@@ -160,7 +172,7 @@ fn claude(args: &[&str]) -> Result<(), String> {
 }
 
 /// 에이전트가 스킬(SKILL.md)을 읽는 사용자 폴더입니다.
-/// ~/.agents/skills는 Codex, Gemini CLI, Cursor, VS Code, Windsurf가 함께 읽는 공용 위치이고,
+/// ~/.agents/skills는 Codex, Gemini CLI, Antigravity, OpenCode, Cursor, VS Code가 함께 읽는 공용 위치이고,
 /// VS Code는 공식 위치인 ~/.copilot/skills에도 둡니다. Claude Desktop 채팅은 로컬 폴더를 읽지 않습니다(설정에서 ZIP 업로드만 가능).
 fn skill_dirs(id: &str) -> Vec<PathBuf> {
     let h = home();
@@ -198,6 +210,7 @@ fn connected(a: &Agent) -> bool {
         Kind::Json { key, .. } => read_json(&a.path).is_ok_and(|v| v[key][SERVER].is_object()),
         Kind::ClaudeCode => read_json(&a.path).is_ok_and(|v| v["mcpServers"][SERVER].is_object()),
         Kind::Toml => std::fs::read_to_string(&a.path).is_ok_and(|t| toml_block(&t).is_some()),
+        Kind::OpenCode => read_json(&a.path).is_ok_and(|v| v["mcp"][SERVER].is_object() || v["mcp"]["servers"][SERVER].is_object()),
     }
 }
 
@@ -241,6 +254,19 @@ pub fn connect(id: &str) -> Result<String, String> {
             servers.as_object_mut().ok_or("서버 목록의 형식이 예상과 다릅니다.")?.insert(SERVER.into(), Value::Object(server));
             write(&a.path, &(serde_json::to_string_pretty(&v).unwrap() + "\n"))?;
         }
+        Kind::OpenCode => {
+            let mut v = if a.path.exists() { read_json(&a.path)? } else { json!({ "$schema": "https://opencode.ai/config.json" }) };
+            if !v.is_object() {
+                return Err(format!("{}의 형식이 예상과 달라 건드리지 않았습니다.", a.path.display()));
+            }
+            let mcp = v.as_object_mut().unwrap().entry("mcp").or_insert_with(|| json!({}));
+            let mcp = mcp.as_object_mut().ok_or("mcp 항목의 형식이 예상과 다릅니다.")?;
+            if let Some(servers) = mcp.get_mut("servers").and_then(Value::as_object_mut) {
+                servers.remove(SERVER);
+            }
+            mcp.insert(SERVER.into(), json!({ "type": "local", "command": [exe, "mcp"], "enabled": true }));
+            write(&a.path, &(serde_json::to_string_pretty(&v).unwrap() + "\n"))?;
+        }
         Kind::Toml => {
             let text = std::fs::read_to_string(&a.path).unwrap_or_default();
             let mut body = toml_without_block(&text);
@@ -268,6 +294,19 @@ pub fn disconnect(id: &str) -> Result<String, String> {
                 return Ok(format!("{}에는 연결되어 있지 않습니다.", a.name));
             }
             v[key].as_object_mut().unwrap().remove(SERVER);
+            write(&a.path, &(serde_json::to_string_pretty(&v).unwrap() + "\n"))?;
+        }
+        Kind::OpenCode => {
+            let mut v = read_json(&a.path)?;
+            if !connected(&a) {
+                return Ok(format!("{}에는 연결되어 있지 않습니다.", a.name));
+            }
+            if let Some(mcp) = v["mcp"].as_object_mut() {
+                mcp.remove(SERVER);
+                if let Some(servers) = mcp.get_mut("servers").and_then(Value::as_object_mut) {
+                    servers.remove(SERVER);
+                }
+            }
             write(&a.path, &(serde_json::to_string_pretty(&v).unwrap() + "\n"))?;
         }
         Kind::Toml => {
