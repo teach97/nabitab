@@ -59,3 +59,4 @@ table.log td b { font-weight: 500; }
 table.log td.ok { color: var(--ok); white-space: nowrap; }
 table.log td.bad { color: #ffb4b6; white-space: nowrap; }
 .kv { display: flex; justify-content: space-between; max-width: 420px; padding: 6px 0; font-size: 13px; }
+.reset-actions { display: inline-flex; gap: 6px; flex: none; }

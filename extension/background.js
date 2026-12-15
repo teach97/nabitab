@@ -459,10 +459,10 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
 // 전달했다는 것을 사용자에게 바로 보여 줍니다. 그 페이지에 잠깐 확인 표시를 띄우고, 띄울 수 없는 페이지면 알림으로 대신합니다.
 const SENT_TEXT = {
-  en: { page: 'Page sent to Nabitab agent', selection: 'Selected text sent to Nabitab agent', link: 'Link sent to Nabitab agent', image: 'Image sent to Nabitab agent', hint: (n) => `${n} waiting · ask your agent to check what you sent`, partial: 'Only the address and title were sent (Chrome blocks reading this page).' },
-  ko: { page: '페이지를 Nabitab 에이전트에게 전달했습니다', selection: '선택한 글을 Nabitab 에이전트에게 전달했습니다', link: '링크를 Nabitab 에이전트에게 전달했습니다', image: '이미지를 Nabitab 에이전트에게 전달했습니다', hint: (n) => `${n}개 대기 중 · 에이전트에게 "보낸 거 봐줘"라고 말하세요`, partial: '이 페이지는 크롬이 읽기를 막아 주소와 제목만 전달했습니다.' },
-  ja: { page: 'ページを Nabitab エージェントに送りました', selection: '選択したテキストを Nabitab エージェントに送りました', link: 'リンクを Nabitab エージェントに送りました', image: '画像を Nabitab エージェントに送りました', hint: (n) => `${n} 件待機中 · エージェントに「送ったものを見て」と伝えてください`, partial: 'このページは Chrome が読み取りを禁止しているため、アドレスとタイトルだけを送りました。' },
-  zh: { page: '已将页面发送给 Nabitab 代理', selection: '已将选中文字发送给 Nabitab 代理', link: '已将链接发送给 Nabitab 代理', image: '已将图片发送给 Nabitab 代理', hint: (n) => `${n} 条待处理 · 告诉代理“看看我发的内容”`, partial: 'Chrome 禁止读取此页面,只发送了地址和标题。' },
+  en: { page: 'Page sent to Nabitab agent', selection: 'Selected text sent to Nabitab agent', link: 'Link sent to Nabitab agent', image: 'Image sent to Nabitab agent', hint: (n) => `${n} waiting · your agent will check them when you message it`, partial: 'Only the address and title were sent (Chrome blocks reading this page).' },
+  ko: { page: '페이지를 Nabitab 에이전트에게 전달했습니다', selection: '선택한 글을 Nabitab 에이전트에게 전달했습니다', link: '링크를 Nabitab 에이전트에게 전달했습니다', image: '이미지를 Nabitab 에이전트에게 전달했습니다', hint: (n) => `${n}개 대기 중 · 에이전트에게 메시지를 보내면 확인합니다`, partial: '이 페이지는 크롬이 읽기를 막아 주소와 제목만 전달했습니다.' },
+  ja: { page: 'ページを Nabitab エージェントに送りました', selection: '選択したテキストを Nabitab エージェントに送りました', link: 'リンクを Nabitab エージェントに送りました', image: '画像を Nabitab エージェントに送りました', hint: (n) => `${n} 件待機中 · エージェントにメッセージを送ると確認します`, partial: 'このページは Chrome が読み取りを禁止しているため、アドレスとタイトルだけを送りました。' },
+  zh: { page: '已将页面发送给 Nabitab 代理', selection: '已将选中文字发送给 Nabitab 代理', link: '已将链接发送给 Nabitab 代理', image: '已将图片发送给 Nabitab 代理', hint: (n) => `${n} 条待处理 · 给代理发消息后,它会查看`, partial: 'Chrome 禁止读取此页面,只发送了地址和标题。' },
 };
 async function confirmSent(tab, kind, unreadable, waiting) {
   const t = SENT_TEXT[uiLang(await settings())];
@@ -557,6 +557,14 @@ const API = {
   connect: ({ agent }) => hostRequest('connect', agent),
   disconnect: ({ agent }) => hostRequest('disconnect', agent),
   async getSettings() { return settings(); },
+  // 설정과 상태 표시 위치를 기본값으로 되돌립니다. 동작 기록, 받은 편지함, 작업 공간, 에이전트 연결은 그대로 둡니다.
+  async resetSettings() {
+    await chrome.storage.local.remove(['settings', 'pillDrag']);
+    settingsCache = null;
+    await setupMenus();
+    for (const name of spaces.keys()) refreshSpaceUi(name);
+    return settings();
+  },
   async setSettings({ patch }) {
     const next = { ...(await settings()), ...patch };
     await chrome.storage.local.set({ settings: next });

@@ -233,6 +233,13 @@ function Log({ t, s, save, lang }: { t: Dict; s: Settings; save: (p: Partial<Set
 }
 
 function General({ t, s, save, state }: { t: Dict; s: Settings; save: (p: Partial<Settings>) => void; state: State }) {
+  const [confirming, setConfirming] = useState(false);
+  // 설정을 기본값으로 되돌린 뒤, 언어(기본: 자동)를 저장하는 경로로 화면 상태 전체를 다시 불러옵니다.
+  const reset = async () => {
+    setConfirming(false);
+    await call('resetSettings');
+    save({ lang: '' });
+  };
   return (
     <>
       <h1>{t.navGeneral}</h1>
@@ -251,6 +258,18 @@ function General({ t, s, save, state }: { t: Dict; s: Settings; save: (p: Partia
         <div className="item-title">{t.about}</div>
         <div className="kv"><span className="muted">{t.version}</span><span>{state.version}</span></div>
         <div className="kv"><span className="muted">{t.profile}</span><span>{state.profile.name || state.profile.id}</span></div>
+      </div>
+      <div className="group">
+        <Item title={confirming ? t.resetConfirm : t.resetTitle} desc={t.resetDesc}>
+          {confirming ? (
+            <span className="reset-actions">
+              <button className="pill ghost sm" onClick={() => setConfirming(false)}>{t.resetCancel}</button>
+              <button className="pill red sm" onClick={reset}>{t.resetBtn}</button>
+            </span>
+          ) : (
+            <button className="pill ghost sm" onClick={() => setConfirming(true)}>{t.resetBtn}</button>
+          )}
+        </Item>
       </div>
     </>
   );
