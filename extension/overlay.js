@@ -114,7 +114,10 @@
     rim?.set(working, !state.hidden);
   }
 
-  const send = (what) => chrome.runtime.sendMessage({ nabitabUi: what }).catch(() => {});
+  // 확장을 다시 불러오거나 업데이트하면 이 페이지에 남은 예전 스크립트의 chrome API 호출이 'Extension context invalidated'를
+  // 동기적으로 던집니다(.catch로는 못 잡음). 그때는 조용히 무시합니다.
+  const ext = (call) => { try { call()?.catch?.(() => {}); } catch {} };
+  const send = (what) => ext(() => chrome.runtime.sendMessage({ nabitabUi: what }));
   const on = (sel, what) => $(sel).addEventListener('click', (e) => {
     e.stopPropagation();
     send(typeof what === 'function' ? what() : what);
@@ -184,7 +187,7 @@
         removeEventListener('pointermove', move, true);
         removeEventListener('pointerup', up, true);
         wrap.classList.remove('dragging');
-        if (moved) store?.set({ pillDrag: pos }).catch(() => {});
+        if (moved) ext(() => store?.set({ pillDrag: pos }));
       };
       addEventListener('pointermove', move, true);
       addEventListener('pointerup', up, true);
@@ -193,7 +196,7 @@
       if (e.target.closest('button')) return;
       pos = { x: 0, y: 0 };
       apply();
-      store?.remove('pillDrag').catch(() => {});
+      ext(() => store?.remove('pillDrag'));
     });
   }
 
