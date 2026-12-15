@@ -14,6 +14,10 @@
 
 [English](README.md) · **한국어** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
+<a href="https://nabitab.set-up.cloud/#film"><img src="assets/demo/demo-ko.webp" width="100%" alt="Nabitab 데모"></a>
+
+<sub>에이전트가 전용 창에서 양식을 채우고, 정지를 눌러 넘겨받은 뒤, 사이드 채팅이 보고 있는 페이지를 요약합니다. <a href="https://nabitab.set-up.cloud/#film">고화질로 보기</a></sub>
+
 </div>
 
 Nabitab은 사용자의 실제 크롬 프로필로 동작하는 AI 에이전트용 브라우저입니다. 에이전트는 전용 크롬 창에서, 사용자가 로그인한 계정 그대로 일합니다. 새 브라우저도, 복사한 프로필도, 다시 로그인할 일도 없습니다.

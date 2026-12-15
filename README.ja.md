@@ -14,6 +14,10 @@
 
 [English](README.md) · [한국어](README.ko.md) · **日本語** · [简体中文](README.zh-CN.md)
 
+<a href="https://nabitab.set-up.cloud/#film"><img src="assets/demo/demo-ja.webp" width="100%" alt="Nabitab のデモ"></a>
+
+<sub>エージェントが専用ウィンドウでフォームに入力し、停止を押して操作を引き継いだあと、サイドチャットが見ているページを要約します。 <a href="https://nabitab.set-up.cloud/#film">高画質で見る</a></sub>
+
 </div>
 
 Nabitab は、あなたの実際の Chrome プロファイルで動く AI エージェント向けブラウザです。エージェントは専用の Chrome ウィンドウで、あなたがログインしているアカウントのまま作業します。新しいブラウザも、プロファイルのコピーも、ログインし直す手間もいりません。

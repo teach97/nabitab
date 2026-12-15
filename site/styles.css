@@ -71,6 +71,9 @@ section { position: relative; padding: 120px 24px; }
 .fly-wrap.neon #butterfly { visibility: hidden; }
 
 /* 세 단계 */
+.film { background: var(--paper); padding: 8px 24px 24px; text-align: center; }
+.film-v { display: block; width: 100%; max-width: 1120px; margin: 0 auto; border-radius: 18px; box-shadow: 0 30px 80px rgba(10, 22, 56, .18); background: #0b0d12; aspect-ratio: 1280 / 822; }
+.film-cap { max-width: 760px; margin: 18px auto 0; color: var(--ink-2); font-size: 15px; }
 .how { background: var(--paper); text-align: center; }
 .steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1120px; margin: 56px auto 0; text-align: left; }
 .steps li { background: #fff; border-radius: 24px; padding: 32px; border: 1px solid var(--line); }

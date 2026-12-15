@@ -103,6 +103,12 @@
       activeTimer = setTimeout(render, ACTIVE_MS + 20);
     }
     wasBusy = busy;
+    // 새로 열린 페이지의 표시는 직전 명령을 모르므로, 작업 공간이 마지막으로 쓰인 시각(since: 경과 ms)으로 "사용 중"을 이어 갑니다.
+    if (!busy && state.since != null && Date.now() - state.since + ACTIVE_MS > activeUntil) {
+      activeUntil = Date.now() - state.since + ACTIVE_MS;
+      clearTimeout(activeTimer);
+      activeTimer = setTimeout(render, Math.max(0, activeUntil - Date.now()) + 20);
+    }
     const working = busy || (!state.owned && Date.now() < workingUntil);
     wrap.lang = state.lang;
     wrap.classList.toggle('input', !!state.input && !state.owned);

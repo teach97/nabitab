@@ -14,6 +14,10 @@
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · **简体中文**
 
+<a href="https://nabitab.set-up.cloud/#film"><img src="assets/demo/demo-zh.webp" width="100%" alt="Nabitab 演示"></a>
+
+<sub>代理在专属窗口中填写表单，按下停止即可接管，随后侧边栏聊天总结你正在阅读的页面。 <a href="https://nabitab.set-up.cloud/#film">观看高清版</a></sub>
+
 </div>
 
 Nabitab 是一款运行在你真实 Chrome 配置文件上的 AI 智能体浏览器。智能体在专属的 Chrome 窗口中工作,使用的就是你已登录的账号:无需新浏览器,无需复制配置文件,也无需重新登录。

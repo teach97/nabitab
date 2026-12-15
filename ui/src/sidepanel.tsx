@@ -112,18 +112,20 @@ function Markdown({ text }: { text: string }) {
   const blocks: ReactNode[] = [];
   const lines = text.split('\n');
   for (let i = 0; i < lines.length;) {
+    // 블록 key는 시작 줄 번호입니다. 끝 줄 번호를 쓰면 스트리밍 중 목록과 바로 다음 문단의 key가 겹쳐, React가 지난 목록을 남겨 두 번 보입니다.
+    const start = i;
     const l = lines[i];
     if (l.startsWith('```')) {
       const code: string[] = [];
       for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]);
       i++;
-      blocks.push(<pre key={i}>{code.join('\n')}</pre>);
+      blocks.push(<pre key={start}>{code.join('\n')}</pre>);
     } else if (/^\s*([-*]|\d+\.)\s/.test(l)) {
       const ordered = /^\s*\d+\./.test(l);
       const items: string[] = [];
       for (; i < lines.length && /^\s*([-*]|\d+\.)\s/.test(lines[i]); i++) items.push(lines[i].replace(/^\s*([-*]|\d+\.)\s/, ''));
       const Tag = ordered ? 'ol' : 'ul';
-      blocks.push(<Tag key={i}>{items.map((it, j) => <li key={j}>{inline(it)}</li>)}</Tag>);
+      blocks.push(<Tag key={start}>{items.map((it, j) => <li key={j}>{inline(it)}</li>)}</Tag>);
     } else if (/^\s*\|/.test(l) && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1] ?? '')) {
       // 표: 머리 줄, 구분 줄(|---|:--:|), 본문 줄
       const cells = (row: string) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
@@ -132,7 +134,7 @@ function Markdown({ text }: { text: string }) {
       const rows: string[][] = [];
       for (i += 2; i < lines.length && /^\s*\|/.test(lines[i]); i++) rows.push(cells(lines[i]));
       blocks.push(
-        <div key={i} className="md-table">
+        <div key={start} className="md-table">
           <table>
             <thead><tr>{head.map((c, j) => <th key={j} style={{ textAlign: align[j] }}>{inline(c)}</th>)}</tr></thead>
             <tbody>{rows.map((r, k) => <tr key={k}>{head.map((_, j) => <td key={j} style={{ textAlign: align[j] }}>{inline(r[j] ?? '')}</td>)}</tr>)}</tbody>
@@ -141,7 +143,7 @@ function Markdown({ text }: { text: string }) {
       );
     } else if (l.trim()) {
       const head = /^#{1,4}\s/.test(l);
-      blocks.push(head ? <p key={i} className="md-h">{inline(l.replace(/^#+\s/, ''))}</p> : <p key={i}>{inline(l)}</p>);
+      blocks.push(head ? <p key={start} className="md-h">{inline(l.replace(/^#+\s/, ''))}</p> : <p key={start}>{inline(l)}</p>);
       i++;
     } else i++;
   }

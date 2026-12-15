@@ -383,7 +383,7 @@ const UI_SKIP = /^(chrome|edge|about|devtools|chrome-extension|view-source):|^ht
 function uiState(name) {
   const s = spaces.get(name);
   const set = settingsCache || DEFAULT_SETTINGS;
-  return { owned: s?.userOwned || false, busy: !!s?.busy, input: !!s?.pointer, approval: s?.approval?.desc || null, approvalKind: s?.approval?.kind || 'click', glow: set.glow, pillPos: set.pillPos, lang: uiLang(set) };
+  return { owned: s?.userOwned || false, busy: !!s?.busy, since: s?.lastUsed ? Date.now() - s.lastUsed : null, input: !!s?.pointer, approval: s?.approval?.desc || null, approvalKind: s?.approval?.kind || 'click', glow: set.glow, pillPos: set.pillPos, lang: uiLang(set) };
 }
 // 대화상자가 열린 페이지나 멈춘 페이지는 답하지 않으므로, 표시 때문에 명령이 늦어지지 않게 짧게만 기다립니다.
 const UI_WAIT_MS = 300;
