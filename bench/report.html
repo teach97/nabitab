@@ -21,19 +21,26 @@
   thead th { font-size: 15px; font-weight: 700; color: #334155; padding: 16px 8px 12px; }
   .me { background: var(--mebg); }
 
-  /* Results table */
-  #table { width: 1640px; }
-  #table th.row { text-align: left; width: 400px; padding: 16px 8px; }
-  #table thead th:first-child { text-align: left; vertical-align: bottom; color: var(--sub); }
-  .name { font-size: 17px; font-weight: 700; }
-  .desc { font-size: 13px; color: var(--sub); font-weight: 400; margin-top: 4px; }
-  #table td { padding: 14px 8px; }
-  .v { font-size: 20px; font-weight: 600; color: #334155; }
-  .s { font-size: 13px; color: var(--sub); margin-top: 3px; min-height: 17px; }
-  td.win .v { color: var(--accent); font-weight: 800; }
-  td.win { box-shadow: inset 0 -3px 0 var(--accent); }
-  td.other .v { color: var(--ink); font-weight: 800; }
-  td.other { box-shadow: inset 0 -3px 0 #94a3b8; }
+  /* Results table: 검은 바탕 표. 1위 칸은 Nabitab이면 파랑, 다른 도구면 회색으로 채웁니다. */
+  #table { width: 1640px; background: #000; color: #fff; padding: 40px 44px 34px; }
+  #table .eyebrow { color: #6ea8ff; }
+  #table .lead, #table .caption { color: #8a8f98; }
+  #table .card { background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; margin-top: 8px; }
+  #table th, #table td { border-bottom: 1px solid #2a2a2a; text-align: left; vertical-align: top; }
+  #table tbody tr:last-child th, #table tbody tr:last-child td { border-bottom: 1px solid #2a2a2a; }
+  #table thead th { color: #fff; font-size: 16px; font-weight: 600; padding: 18px 16px 16px; vertical-align: middle; border-bottom: 1px solid #2a2a2a; }
+  #table thead th:first-child { color: #fff; }
+  #table .hl { display: inline-flex; align-items: center; gap: 9px; }
+  #table .hl img { width: 22px; height: 22px; object-fit: contain; border-radius: 5px; }
+  #table th.row { width: 380px; padding: 20px 16px; }
+  #table .name { font-size: 17px; font-weight: 600; color: #fff; }
+  #table .desc { font-size: 13px; color: #c9ccd2; font-style: italic; font-weight: 500; margin-top: 6px; }
+  #table td { padding: 20px 16px; }
+  #table .v { font-size: 18px; font-weight: 500; color: #fff; }
+  #table .s { font-size: 16px; font-style: italic; font-weight: 600; color: #fff; margin-top: 6px; min-height: 21px; }
+  #table td.win { background: #1b3d78; }
+  #table td.other { background: #333; }
+  #table td.win .v, #table td.other .v, #table td.win .s, #table td.other .s { font-weight: 700; }
 
   /* Scatter chart */
   #chart { width: 980px; }
@@ -59,7 +66,7 @@
   <h2>Same scenarios, five browser tools</h2>
   <p class="lead">Single run on 2026-12-15, Windows 11, Nabitab 0.20.3. Ordered by what users complain about most: logins, bot blocks, tokens, flaky actions, then speed.</p>
   <div class="card"><table><thead><tr><th>Check</th></tr></thead><tbody></tbody></table></div>
-  <div class="caption">Blue underline: Nabitab is best. Gray underline: another tool is best. Flags = failed checks on bot.sannysoft.com. Playwright and agent-browser run headless and were blocked by Reddit.</div>
+  <div class="caption">Blue: Nabitab is best. Gray: another tool is best. Ties fill every best cell. Flags = failed checks on bot.sannysoft.com. Playwright and agent-browser run headless and were blocked by Reddit.</div>
 </div>
 
 <div class="shot" id="chart">
@@ -105,14 +112,14 @@ for (const [name, vals] of FEATURES) {
 }
 
 const TOOLS = ['Nabitab', 'Playwright', 'agent-browser', 'ego lite', 'Aside'];
-document.querySelector('#table thead tr').insertAdjacentHTML('beforeend', TOOLS.map((t, i) => `<th class="${i === 0 ? 'me' : ''}">${head(t)}</th>`).join(''));
-// 각 행: [이름, 설명, 칸 5개([주 값, 보조 값]), 가장 좋은 칸 번호]
+document.querySelector('#table thead tr').insertAdjacentHTML('beforeend', TOOLS.map((t) => `<th><span class="hl"><img src="${LOGO[t]}" alt="">${t}</span></th>`).join(''));
+// 각 행: [이름, 설명, 칸 5개([주 값, 보조 값]), 가장 좋은 칸 번호(같은 결과면 여러 개)]
 const ROWS = [
   ['Logged-in accounts', 'Instagram, X, Gmail with your Chrome account', [['3/3', 'live Chrome'], ['0/3', '—'], ['0/3', '—'], ['3/3', 'separate profile'], ['1/3', 'Chrome copy expired']], 0],
-  ['Bot-protected sites passed', '5 sites: Cloudflare, DataDome, PerimeterX, …', [['5/5', '0 flags'], ['3/5', '3 flags'], ['3/5', '4 flags'], ['5/5', '0 flags'], ['5/5', '0 flags']], 0],
-  ['Reddit thread read', 'Public post title + 94 comments', [['94/94', '2.58s'], ['Blocked', '—'], ['Blocked', '—'], ['94/94', '3.00s'], ['94/94', '2.35s']], 4],
+  ['Bot-protected sites passed', '5 sites: Cloudflare, DataDome, PerimeterX, …', [['5/5', '0 flags'], ['3/5', '3 flags'], ['3/5', '4 flags'], ['5/5', '0 flags'], ['5/5', '0 flags']], [0, 3, 4]],
+  ['Reddit thread read', 'Public post title + 94 comments', [['94/94', '2.58s'], ['Blocked', '—'], ['Blocked', '—'], ['94/94', '3.00s'], ['94/94', '2.35s']], [0, 3, 4]],
   ['Default snapshot size', 'Token cost, lower is better (Reddit)', [['1,147 chars', '×1.0'], ['—', 'Blocked'], ['—', 'Blocked'], ['6,281 chars', '×5.5'], ['14,020 chars', '×12.2']], 0],
-  ['Accuracy', 'iframe, Shadow DOM, dialogs, upload, auto-wait, editors', [['7/7', '100%'], ['7/7', '100%'], ['5/7', '71%'], ['6/7', '86%'], ['6/7', '86%']], 0],
+  ['Accuracy', 'iframe, Shadow DOM, dialogs, upload, auto-wait, editors', [['7/7', '100%'], ['7/7', '100%'], ['5/7', '71%'], ['6/7', '86%'], ['6/7', '86%']], [0, 1]],
   ['Infinite scroll scraping', '60 items, no duplicates', [['60/60', '1.40s'], ['60/60', '4.38s'], ['60/60', '3.45s · 27 calls'], ['60/60', '4.34s'], ['60/60', '11.46s']], 0],
   ['X feed scraping', 'Login required, 10 posts', [['1.07s', '10 posts'], ['N/A', '—'], ['N/A', '—'], ['2.00s', '10 posts'], ['Failed', 'logged out']], 0],
   ['Form fill', 'Type, check, submit; median of 5', [['117ms', '3 calls'], ['1,915ms', '1 call'], ['131ms', '3 calls'], ['435ms', '1 call'], ['579ms', '1 call']], 0],
@@ -122,8 +129,9 @@ const ROWS = [
 const tbody = document.querySelector('#table tbody');
 for (const [name, desc, cells, best] of ROWS) {
   const tr = document.createElement('tr');
+  const top = [].concat(best);
   tr.innerHTML = `<th class="row"><div class="name">${name}</div><div class="desc">${desc}</div></th>` + cells.map(([v, s], i) =>
-    `<td class="${[i === 0 ? 'me' : '', i === best ? (i === 0 ? 'win' : 'other') : ''].join(' ')}"><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></td>`).join('');
+    `<td class="${top.includes(i) ? (i === 0 ? 'win' : 'other') : ''}"><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></td>`).join('');
   tbody.append(tr);
 }
 
