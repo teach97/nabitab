@@ -115,7 +115,7 @@ Run `nabitab help` for every command.
 | **CAPTCHA detection** | After navigation, reports reCAPTCHA, hCaptcha, Cloudflare, DataDome, PerimeterX, and Arkose screens and tells the agent to hand off to you. It never solves or bypasses them. |
 | **Account protection** | On Instagram, X, Facebook, and Threads, write actions are spaced 1 to 3 seconds apart automatically. |
 | **Approval and blocked sites** | Before the agent clicks Send, Post, Pay, Delete, Follow, or Like on social sites (or on every site, if you choose), the agent window asks you to allow or deny. Sites you block can't be opened, read, or touched. |
-| **Toolbar popup and settings** | See what each workspace is doing, stop everything at once, connect agents, and review the activity log. Available in English, Korean, Japanese, and Chinese. |
+| **Toolbar panel and settings** | Click the icon for a translucent panel over the page you are viewing. See what each workspace is doing, stop everything at once, connect agents, and review the activity log. Available in English, Korean, Japanese, and Chinese. |
 | **Many agents at once** | Each MCP server process, or each `--space`, gets its own window, so agent sessions never touch each other's tabs. Multiple Chrome profiles are supported, and Nabitab refuses to guess when more than one is connected. |
 
 Also: forms and files (`select`, `upload`, `drag`, `hover`, `dblclick`, downloads, JavaScript dialogs), console and error logs, PDF export, element screenshots, a command history, and raw CDP. The full reference is [docs/reference.md](docs/reference.md).

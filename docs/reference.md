@@ -215,7 +215,7 @@ To rerun the command-level benchmark: `node bench/run.mjs [nabitab] [playwright]
 
 ## Popup and settings
 
-Click the Nabitab icon in the Chrome toolbar for the popup: how many workspaces are working right now, pending approvals (Allow or Deny), each workspace with Stop, Resume, and Close (click a row to bring its window forward), and **Stop all**. **Settings** opens a full page with these sections:
+Click the Nabitab icon in the Chrome toolbar to open a rounded, translucent panel over the page you are viewing (the page shows through, blurred). It shows how many workspaces are working right now, pending approvals (Allow or Deny), each workspace with Stop, Resume, and Close (click a row to bring its window forward), **Stop all**, and the settings menu. Click the icon again, click outside, or press Esc to close it. On pages where an extension can't draw (`chrome://` pages, the new tab page, the Chrome Web Store) and in agent windows, the same content opens as a regular popup instead; agent windows are excluded so an agent can't press the panel's Allow button. The panel is drawn in a closed Shadow DOM, and no extension files are exposed to websites. Each menu item opens that section of the settings page:
 
 | Section | What you can set |
 |---|---|

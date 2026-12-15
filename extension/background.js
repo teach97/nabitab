@@ -402,8 +402,44 @@ function answerApproval(name, allow) {
   refreshSpaceUi(name);
 }
 
-// ---- 팝업·설정 페이지용 API ----
-// 확장 자신의 화면(ui/)에서 온 요청만 받습니다. 페이지에 넣은 표시(overlay.js)는 이 API를 쓸 수 없습니다.
+// ---- 툴바 아이콘: 페이지 위 패널 ----
+// 아이콘을 누르면 지금 보는 탭 위에 패널(ui/panel.js)을 띄웁니다. 다시 누르면 닫힙니다.
+// 패널을 넣을 수 없는 탭(chrome:// 페이지, 새 탭, 웹스토어 등)과 에이전트 창의 탭에서는 기존 팝업을 엽니다.
+// 에이전트 탭을 막는 것은 에이전트가 CDP 클릭으로 패널의 허용 버튼을 누르지 못하게 하려는 것입니다.
+const panelTabs = new Set(); // 패널을 넣은 탭(이 탭의 최상위 문서에서 온 API 요청만 받습니다)
+chrome.action.onClicked.addListener(async (tab) => {
+  if (tab.id == null) return;
+  if (!spaceOfWindow(tab.windowId) && /^https?:/.test(tab.url || '')) {
+    try {
+      panelTabs.add(tab.id);
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['ui/panel.js'] });
+      return;
+    } catch {
+      panelTabs.delete(tab.id);
+    }
+  }
+  try {
+    await chrome.action.setPopup({ tabId: tab.id, popup: 'ui/popup.html' });
+    await chrome.action.openPopup({ windowId: tab.windowId });
+  } catch {
+    await chrome.tabs.create({ url: chrome.runtime.getURL('ui/options.html') });
+  } finally {
+    chrome.action.setPopup({ tabId: tab.id, popup: '' }).catch(() => {});
+  }
+});
+// 다른 페이지로 넘어가면 패널도 사라지므로 권한을 거둡니다.
+chrome.tabs.onUpdated.addListener((id, info) => { if (info.status === 'loading') panelTabs.delete(id); });
+chrome.tabs.onRemoved.addListener((id) => panelTabs.delete(id));
+
+// ---- 팝업·설정 페이지·패널용 API ----
+// 확장 자신의 화면(ui/)과, 사용자가 아이콘을 눌러 패널을 넣은 탭의 최상위 문서에서 온 요청만 받습니다.
+// 에이전트 창에 넣은 표시(overlay.js)는 이 API를 쓸 수 없습니다.
+const SECTIONS = new Set(['agents', 'safety', 'window', 'notify', 'log', 'general']);
+function apiAllowed(sender) {
+  if (sender.id !== chrome.runtime.id) return false;
+  if (sender.url?.startsWith(chrome.runtime.getURL('ui/'))) return true;
+  return sender.tab?.id != null && sender.frameId === 0 && panelTabs.has(sender.tab.id) && !spaceOfWindow(sender.tab.windowId);
+}
 async function spaceSummary() {
   const out = [];
   for (const [name, s] of spaces) {
@@ -439,9 +475,19 @@ const API = {
   async resetPace() { await chrome.storage.local.remove('pace'); paceCache = null; return paceRules(); },
   async getLog() { if (logBuf) return logBuf; return (await chrome.storage.local.get('actionLog')).actionLog || []; },
   async clearLog() { logBuf = []; await chrome.storage.local.set({ actionLog: [] }); },
+  // 설정 페이지의 한 메뉴를 엽니다. 이미 열린 설정 탭이 있으면 그 탭에서 메뉴만 바꿉니다(탭이 쌓이지 않게).
+  async openSection({ id }) {
+    if (!SECTIONS.has(id)) throw new Error(`알 수 없는 메뉴입니다: ${id}`);
+    const base = chrome.runtime.getURL('ui/options.html');
+    const tab = (await chrome.tabs.query({})).find((t) => t.url?.startsWith(base));
+    if (tab) {
+      await chrome.tabs.update(tab.id, { url: `${base}#${id}`, active: true });
+      await chrome.windows.update(tab.windowId, { focused: true });
+    } else await chrome.tabs.create({ url: `${base}#${id}` });
+  },
 };
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
-  if (!m?.nabitabApi || sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL('ui/'))) return;
+  if (!m?.nabitabApi || !apiAllowed(sender)) return;
   const fn = API[m.nabitabApi];
   if (!fn) return void reply({ ok: false, error: `알 수 없는 요청입니다: ${m.nabitabApi}` });
   ready.then(() => fn(m.args || {})).then((result) => reply({ ok: true, result }), (e) => reply({ ok: false, error: String(e?.message || e) }));
