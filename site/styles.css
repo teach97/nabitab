@@ -182,6 +182,27 @@ section { position: relative; padding: 120px 24px; }
   .win-body { height: 400px; padding: 24px; }
   section { padding: 84px 20px; }
 }
+/* 어두운 테마: 운영체제(Windows·macOS)가 어두운 모드이면 자동으로 적용합니다. 밝은 테마는 위의 기본값 그대로입니다. */
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #f4f5f7; --ink-2: #8e94a3; --paper: #060708; --line: rgba(255, 255, 255, .08); --navy: #08090c; --bg-2: #0b0c0f; --card: #121419; --card-2: #1a1d24; --chip: rgba(255, 255, 255, .05); }
+  .nav { background: rgba(6, 7, 8, .72); }
+  .eyebrow { background: var(--chip); }
+  .cmd { background: var(--chip); }
+  .cmd:hover { background: var(--card-2); }
+  .btn-dark { background: #fff; color: #0a1638; box-shadow: 0 10px 30px rgba(31, 102, 255, .25); }
+  .hero .glow { opacity: .85; }
+  .features, .agents { background: var(--bg-2); }
+  .steps li, .bars { background: var(--card); }
+  .steps code { background: var(--card-2); }
+  .card { background: var(--card); }
+  .card:hover { background: var(--card-2); }
+  .track { background: var(--card-2); }
+  .track i { background: #3a4565; }
+  .shot { box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+  .logos img { filter: brightness(0) invert(1); opacity: .9; }
+  .icon-link:hover { background: rgba(255, 255, 255, .08); }
+  .doc p, .doc li { color: #c9cdd6; }
+}
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
   .pill-fly { animation: none; }
