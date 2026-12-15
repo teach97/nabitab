@@ -6,7 +6,7 @@ import './options.css';
 import { call, type Settings, type State } from './api';
 import { DICTS } from './i18n';
 import { Icon } from './icons';
-import { NAV, REPO_URL, SUPPORT_URL, type Section } from './nav';
+import { NAV, REPO_URL, SUPPORT_URL, feedbackUrl, type Section } from './nav';
 import DecryptedText from './reactbits/DecryptedText';
 import GradientASCII from './reactbits/GradientASCII';
 import { SectionBody, saveSettings } from './sections';
@@ -55,6 +55,7 @@ function Options() {
           <span className="ext-links">
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer" title={t.repo}><Icon name="github" size={13} />{t.repo}</a>
             <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" title={t.support}><Icon name="heart" size={13} />{t.support}</a>
+            <a href={feedbackUrl(state.connected ? state.version : undefined, state?.lang || 'en')} target="_blank" rel="noopener noreferrer" title={t.feedback}><Icon name="message" size={13} />{t.feedback}</a>
           </span>
         </nav>
         <main className="content">

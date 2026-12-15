@@ -1,0 +1,28 @@
+name: Feedback
+description: Report a bug, suggest an idea, or ask a question. Any language is fine.
+labels: [feedback]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type
+      options:
+        - Bug
+        - Idea
+        - Question
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened, or what would you like?
+      description: For a bug, include the steps and what you expected. Please do not paste passwords, tokens, or private page content.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Filled in by the Nabitab panel. Edit it if anything is wrong.
+      placeholder: Extension 0.20.3 · Host 0.20.3 · Windows · Chrome 143 · UI en
