@@ -254,8 +254,12 @@ fn serve_client(stream: TcpStream, out: &Mutex<io::Stdout>, pending: &Pending, t
             pending.lock().unwrap().remove(&id);
             json!({ "ok": false, "error": "확장 프로그램이 시간 안에 응답하지 않았습니다." })
         });
-        record_history(&req, &reply, started.elapsed().as_millis());
-        reply
+        // 응답을 먼저 돌려준 뒤 기록합니다(기록 파일 쓰기가 명령 왕복 시간에 들어가지 않게).
+        let ms = started.elapsed().as_millis();
+        let mut stream = stream;
+        let sent = stream.write_all(format!("{reply}\n").as_bytes());
+        record_history(&req, &reply, ms);
+        return sent;
     };
     let mut stream = stream;
     stream.write_all(format!("{reply}\n").as_bytes())

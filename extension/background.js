@@ -1404,6 +1404,16 @@ function pageFocusEditable(L, t) {
   el.focus({ preventScroll: true });
   const root = el.getRootNode();
   if (root.activeElement !== el && !el.contains(root.activeElement)) return { ok: false };
+  if (t.select && field) {
+    el.select();
+    return { ok: true, selected: true, plain: true };
+  }
+  if (t.select) {
+    let host = el;
+    while (host.parentElement?.isContentEditable) host = host.parentElement;
+    getSelection().selectAllChildren(host);
+    return { ok: true, selected: true };
+  }
   if (field) {
     try { el.setSelectionRange(el.value.length, el.value.length); } catch {} // number 등은 선택 범위를 지원하지 않습니다.
   } else {
@@ -1734,19 +1744,24 @@ const COORD = /^(-?[\d.]+),(-?[\d.]+)$/;
 // kind: click · double(더블클릭) · hover(마우스만 올림)
 async function mouseAt(tabId, x, y, kind) {
   const modifiers = st(tabId).mods; // key down Shift 뒤의 클릭은 Shift+클릭입니다.
-  await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, modifiers });
-  if (kind === 'hover') return;
-  for (let n = 1; n <= (kind === 'double' ? 2 : 1); n++) {
-    await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: n, modifiers });
-    await cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: n, modifiers });
+  // 같은 세션의 CDP 명령은 보낸 순서대로 처리되므로, 이동·누름·뗌을 연달아 보내고 응답은 한꺼번에 기다립니다(Puppeteer와 같은 방식).
+  const events = [cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, modifiers })];
+  if (kind !== 'hover') {
+    for (let n = 1; n <= (kind === 'double' ? 2 : 1); n++) {
+      events.push(cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: n, modifiers }));
+      events.push(cdp(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: n, modifiers }));
+    }
   }
+  await Promise.all(events);
 }
 
-async function focusTarget(tabId, target, timeout) {
+// select가 true면 포커스하면서 내용 전체를 선택하고, 그 결과를 st(tabId).preSelected에 남깁니다(type --clear가 왕복을 줄이려고 씁니다).
+async function focusTarget(tabId, target, timeout, select = false) {
   if (!COORD.exec(target)) {
     const loc = await locate(tabId, target, { timeout, hit: false });
-    const r = await evalIn(tabId, loc.frame, pageFocusEditable, tgt(target));
+    const r = await evalIn(tabId, loc.frame, pageFocusEditable, { ...tgt(target), select });
     if (r?.ok) {
+      st(tabId).preSelected = r.selected ? r : null;
       st(tabId).hidden = loc.hidden;
       st(tabId).focusFrameKey = loc.frame.key;
       return `${isRef(target) ? target : `${target}(${loc.desc})`}에 포커스했습니다.`;
@@ -2241,8 +2256,9 @@ const COMMANDS = {
     const argv = a.argv || [];
     let text = argv.join(' ');
     let note = '';
+    st(tabId).preSelected = null;
     if (argv.length > 1 && (a.has_target || isRef(argv[0]) || isSelector(argv[0]))) {
-      note = await focusTarget(tabId, argv[0], a.timeout);
+      note = await focusTarget(tabId, argv[0], a.timeout, !!a.clear);
       text = argv.slice(1).join(' ');
     }
     if (note ? st(tabId).hidden : await isHidden(tabId)) {
@@ -2255,7 +2271,7 @@ const COMMANDS = {
       return `${text.length}자를 입력했습니다.${HIDDEN_NOTE}`;
     }
     if (a.clear) {
-      const sel = await evalIn(tabId, await focusFrame(tabId), pageSelectAll);
+      const sel = st(tabId).preSelected || (await evalIn(tabId, await focusFrame(tabId), pageSelectAll));
       if (!sel?.ok) await pressKey(tabId, 'Control+a');
       if (!sel?.plain) await sleep(50); // 리치 편집기가 selectionchange를 반영할 시간을 줍니다(일반 입력란은 즉시 반영됩니다).
       // 선택한 내용은 새 글자를 넣으면 그 글자로 바뀌므로, 넣을 글자가 있으면 지우는 키를 따로 보내지 않습니다.
