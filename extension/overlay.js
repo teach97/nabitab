@@ -8,10 +8,10 @@
     return;
   }
   const TEXT = {
-    en: { idle: 'Nabitab agent', busy: 'Nabitab agent is working', owned: 'You are in control', stop: 'Stop', resume: 'Resume agent', ask: 'Agent wants to click', allow: 'Allow', deny: 'Deny' },
-    ko: { idle: 'Nabitab 에이전트', busy: 'Nabitab 에이전트 작업 중', owned: '사용자가 조작 중', stop: '정지', resume: '에이전트에게 돌려주기', ask: '에이전트가 누르려고 합니다', allow: '허용', deny: '거부' },
-    ja: { idle: 'Nabitab エージェント', busy: 'Nabitab エージェント作業中', owned: 'ユーザーが操作中', stop: '停止', resume: 'エージェントに戻す', ask: 'エージェントがクリックしようとしています', allow: '許可', deny: '拒否' },
-    zh: { idle: 'Nabitab 代理', busy: 'Nabitab 代理工作中', owned: '由你控制', stop: '停止', resume: '交还代理', ask: '代理想要点击', allow: '允许', deny: '拒绝' },
+    en: { idle: 'Nabitab agent', busy: 'Nabitab agent is working', owned: 'You are in control', stop: 'Stop', resume: 'Resume agent', ask: 'Agent wants to click', allow: 'Allow', deny: 'Deny', drag: 'Drag to move · double-click to reset' },
+    ko: { idle: 'Nabitab 에이전트', busy: 'Nabitab 에이전트 작업 중', owned: '사용자가 조작 중', stop: '정지', resume: '에이전트에게 돌려주기', ask: '에이전트가 누르려고 합니다', allow: '허용', deny: '거부', drag: '끌어서 옮기기 · 두 번 눌러 제자리' },
+    ja: { idle: 'Nabitab エージェント', busy: 'Nabitab エージェント作業中', owned: 'ユーザーが操作中', stop: '停止', resume: 'エージェントに戻す', ask: 'エージェントがクリックしようとしています', allow: '許可', deny: '拒否', drag: 'ドラッグで移動 · ダブルクリックで元に戻す' },
+    zh: { idle: 'Nabitab 代理', busy: 'Nabitab 代理工作中', owned: '由你控制', stop: '停止', resume: '交还代理', ask: '代理想要点击', allow: '允许', deny: '拒绝', drag: '拖动以移动 · 双击复位' },
   };
   const host = document.createElement('nabitab-ui');
   host.style.cssText = 'all: initial; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; display: block;';
@@ -26,39 +26,47 @@
     .owned .frame { opacity: .35; filter: grayscale(1); animation: none; }
     .asking .frame { opacity: 1; animation: none; box-shadow: inset 0 0 0 1px rgba(255,190,90,.5), inset 0 0 24px 2px rgba(255,170,60,.55), inset 0 0 90px 12px rgba(255,140,60,.2); }
     @keyframes breathe { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
-    .box { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    /* 끌어서 옮긴 거리(--dx, --dy)만큼 기본 위치(아래·위 가운데)에서 떨어뜨립니다. */
+    .box { position: fixed; left: 50%; bottom: 14px; transform: translate(calc(-50% + var(--dx, 0px)), var(--dy, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .top .box { bottom: auto; top: 14px; flex-direction: column-reverse; }
-    .pill, .ask { display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; border-radius: 999px;
-      background: rgba(18,22,28,.92); color: #f2f4f7; pointer-events: auto; user-select: none;
-      font: 600 13px/1.2 'Segoe UI', system-ui, sans-serif; box-shadow: 0 6px 24px rgba(0,0,0,.28); }
+    /* 툴바 패널과 같은 반투명 유리: 뒤 페이지가 흐리게 비칩니다. */
+    .pill, .ask { display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-radius: 999px;
+      background: rgba(32,34,39,.58); color: #f2f4f7; pointer-events: auto; user-select: none;
+      backdrop-filter: blur(28px) saturate(1.5); border: .5px solid rgba(255,255,255,.16);
+      font: 600 13px/1.2 'Segoe UI', system-ui, sans-serif; box-shadow: 0 12px 36px rgba(0,0,0,.3), inset 0 .5px 0 rgba(255,255,255,.12); }
     /* 상태 표시의 테두리 빛(Specular): 캔버스는 표시보다 사방 24px 크게 깔고, 글자와 버튼은 그 위에 둡니다. */
-    .pill { position: relative; isolation: isolate; background: rgba(14,16,22,.82); backdrop-filter: blur(14px); }
+    .pill { position: relative; isolation: isolate; cursor: grab; }
+    .dragging .pill { cursor: grabbing; }
     .pill > :not(canvas) { position: relative; z-index: 2; }
     .rim { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); z-index: 1; pointer-events: none; }
-    .busy .pill { pointer-events: none; }
+    .input .pill { pointer-events: none; }
     .ask { display: none; border-radius: 16px; padding: 10px 10px 10px 14px; max-width: min(560px, 90vw); }
     .asking .ask { display: flex; }
     .what { color: #ffcf8a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
     .label { white-space: nowrap; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #2f7cf6; flex: none; }
-    .working .dot { animation: pulse .8s ease-in-out infinite; }
-    .owned .dot { background: #9aa3ad; }
-    @keyframes pulse { 50% { opacity: .3; } }
+    /* 나비 아이콘: 일하는 동안 날갯짓하고, 사용자가 멈추면 색이 빠지고 멈춥니다. */
+    .fly { width: 20px; height: 20px; flex: none; display: inline-flex; transform-origin: 46% 58%; transition: filter .3s, opacity .3s; }
+    .fly canvas { width: 100%; height: 100%; }
+    .working .fly { animation: flap .46s ease-in-out infinite; }
+    .owned .fly { filter: grayscale(1) brightness(.85); opacity: .7; animation: none; }
+    .owned .rim { filter: grayscale(1); opacity: .6; }
+    @keyframes flap { 0%, 100% { transform: scaleX(1) translateY(0); } 50% { transform: scaleX(.28) translateY(-1.5px); } }
+    @media (prefers-reduced-motion: reduce) { .working .fly { animation: none; } }
     button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; background: #e5484d; color: #fff; font: 600 12px/1 'Segoe UI', system-ui, sans-serif; white-space: nowrap; }
-    .owned .pill button { background: #2f7cf6; }
+    .owned .pill button { background: rgba(255,255,255,.9); color: #111; }
     .allow { background: #fff; color: #111; }
     .deny { background: rgba(255,255,255,.14); }
     button:hover { filter: brightness(1.1); }
   </style><div class="wrap"><div class="frame"></div><div class="box">
     <div class="ask"><span class="q"></span><span class="what"></span><button class="allow"></button><button class="deny"></button></div>
-    <div class="pill"><span class="dot"></span><span class="label"></span><button class="toggle"></button></div>
+    <div class="pill"><span class="fly"><canvas width="40" height="40"></canvas></span><span class="label"></span><button class="toggle"></button></div>
   </div></div>`;
   const $ = (s) => root.querySelector(s);
   const wrap = $('.wrap');
   const rim = specular($('.pill'));
-  let state = { busy: false, owned: false, hidden: false, approval: null, glow: true, pillPos: 'bottom', lang: 'en' };
+  let state = { busy: false, input: false, owned: false, hidden: false, approval: null, glow: true, pillPos: 'bottom', lang: 'en' };
   // busy는 명령 하나가 도는 동안만 켜지므로 명령 사이마다 꺼집니다. 글자·빛·숨쉬기 표시가 명령마다 바뀌어 깜빡이지 않도록,
-  // 화면에는 마지막 명령이 끝나고 3초가 지날 때까지 "작업 중"으로 보여 줍니다. 클릭을 막는 것(.busy)은 실제 상태를 따릅니다.
+  // 화면에는 마지막 명령이 끝나고 3초가 지날 때까지 "작업 중"으로 보여 줍니다. 클릭 통과(.input)는 마우스 명령 동안만입니다.
   const LINGER = 3000;
   let workingUntil = 0, lingerTimer = 0, wasBusy = false;
 
@@ -73,7 +81,7 @@
     }
     wasBusy = busy;
     const working = busy || (!state.owned && Date.now() < workingUntil);
-    wrap.classList.toggle('busy', busy);
+    wrap.classList.toggle('input', !!state.input && !state.owned);
     wrap.classList.toggle('working', working);
     wrap.classList.toggle('owned', !!state.owned);
     wrap.classList.toggle('asking', !!state.approval);
@@ -86,6 +94,7 @@
     $('.what').title = state.approval || '';
     $('.allow').textContent = t.allow;
     $('.deny').textContent = t.deny;
+    $('.pill').title = t.drag;
     rim?.set(working, !state.hidden);
   }
 
@@ -97,6 +106,8 @@
   on('.toggle', () => (state.owned ? 'resume' : 'stop'));
   $('.toggle').addEventListener('pointerdown', () => rim?.press());
   on('.allow', 'allow');
+  drawIcon($('.fly canvas'));
+  draggable($('.box'), $('.pill'));
   on('.deny', 'deny');
   chrome.runtime.onMessage.addListener((m, _sender, reply) => {
     if (!m || !m.nabitabUi) return;
@@ -111,6 +122,64 @@
   render();
   document.documentElement.append(host);
   globalThis.__nabitabUi = { host };
+
+  // ---- 나비 아이콘: 확장 파일을 사이트에 열어 두지 않도록(web_accessible_resources 없음) 아이콘을 이 파일에 넣고,
+  // 페이지의 CSP와 상관없도록 이미지 주소 대신 캔버스에 그립니다.
+  function drawIcon(canvas) {
+    const bytes = Uint8Array.from(atob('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'), (c) => c.charCodeAt(0));
+    createImageBitmap(new Blob([bytes], { type: 'image/png' })).then((img) => canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height), () => {});
+  }
+
+  // ---- 상태 표시 끌어서 옮기기: 위치는 모든 에이전트 탭이 함께 쓰며(chrome.storage), 두 번 누르면 제자리로 돌아갑니다 ----
+  function draggable(box, handle) {
+    let pos = { x: 0, y: 0 };
+    const apply = () => {
+      box.style.setProperty('--dx', `${pos.x}px`);
+      box.style.setProperty('--dy', `${pos.y}px`);
+      // 창 밖으로 나가지 않게 붙잡습니다.
+      const r = box.getBoundingClientRect();
+      const fx = r.left < 4 ? 4 - r.left : r.right > innerWidth - 4 ? innerWidth - 4 - r.right : 0;
+      const fy = r.top < 4 ? 4 - r.top : r.bottom > innerHeight - 4 ? innerHeight - 4 - r.bottom : 0;
+      if (fx || fy) {
+        pos = { x: pos.x + fx, y: pos.y + fy };
+        box.style.setProperty('--dx', `${pos.x}px`);
+        box.style.setProperty('--dy', `${pos.y}px`);
+      }
+    };
+    const store = chrome.storage?.local;
+    store?.get('pillDrag').then((v) => { if (v.pillDrag) { pos = v.pillDrag; apply(); } }, () => {});
+    chrome.storage?.onChanged.addListener((c, area) => { if (area === 'local' && 'pillDrag' in c) { pos = c.pillDrag.newValue || { x: 0, y: 0 }; apply(); } });
+    addEventListener('resize', apply);
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('button')) return;
+      e.preventDefault();
+      const sx = e.clientX, sy = e.clientY, start = pos;
+      let moved = false;
+      // 끄는 도중에 에이전트의 마우스 명령이 오면 상태 표시가 클릭을 통과시키므로, 움직임은 창 전체에서 받습니다.
+      const move = (ev) => {
+        const dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (!moved && Math.hypot(dx, dy) < 3) return;
+        moved = true;
+        wrap.classList.add('dragging');
+        pos = { x: start.x + dx, y: start.y + dy };
+        apply();
+      };
+      const up = () => {
+        removeEventListener('pointermove', move, true);
+        removeEventListener('pointerup', up, true);
+        wrap.classList.remove('dragging');
+        if (moved) store?.set({ pillDrag: pos }).catch(() => {});
+      };
+      addEventListener('pointermove', move, true);
+      addEventListener('pointerup', up, true);
+    });
+    handle.addEventListener('dblclick', (e) => {
+      if (e.target.closest('button')) return;
+      pos = { x: 0, y: 0 };
+      apply();
+      store?.remove('pillDrag').catch(() => {});
+    });
+  }
 
   // ---- 테두리 빛: React Bits의 SpecularButton(MIT + Commons Clause, ui/src/reactbits/LICENSE.md)을 일반 JS로 옮긴 것입니다 ----
   // 설정값은 사용자가 고른 프리셋(pill, autoAnimate, followMouse 끔)입니다. 마우스를 따라가는 기능은 쓰지 않아 뺐습니다.

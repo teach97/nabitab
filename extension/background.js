@@ -152,6 +152,8 @@ let lastCommandAt = 0;
 // 작업 공간을 사용자가 쓰는 동안에도 쓸 수 있는 명령(읽기와 관리)입니다.
 // 탭을 보지 않는 명령입니다(막은 사이트 확인을 하지 않습니다).
 const NO_TAB = new Set(['status', 'tabs', 'spaces', 'release', 'reclaim', 'handoff', 'reload', 'profile', 'pace', 'downloads', 'log', 'net', 'close', 'use', 'open', 'go']);
+// 마우스 입력을 보낼 수 있는 명령: 도는 동안 창의 상태 표시가 클릭을 통과시켜, 에이전트의 클릭이 표시에 걸리지 않게 합니다.
+const POINTER = new Set(['click', 'dblclick', 'hover', 'drag', 'select', 'upload', 'type', 'paste', 'scroll', 'mouse', 'cdp']);
 const USER_OK = new Set(['status', 'tabs', 'spaces', 'snap', 'text', 'extract', 'shot', 'downloads', 'net', 'log', 'pdf', 'profile', 'pace', 'release', 'reclaim', 'handoff', 'reload']);
 const PACED = new Set(['click', 'dblclick', 'drag', 'type', 'paste', 'press', 'select', 'upload']);
 const DEFAULT_PACE = { 'instagram.com': [1000, 3000], 'x.com': [1000, 3000], 'facebook.com': [1000, 3000], 'threads.com': [1000, 3000] };
@@ -206,10 +208,12 @@ async function onMessage(msg) {
       const why = owned === 'user' ? '사용자가 창을 직접 조작하기 시작했습니다' : owned === 'stopped' ? '사용자가 창의 Stop 버튼으로 에이전트를 멈췄습니다' : 'handoff로 사용자에게 넘겼습니다';
       throw new Error(`${space} 작업 공간은 사용자가 쓰는 중입니다(${why}). 사용자가 끝났다고 하면 reclaim으로 되찾은 뒤 계속하십시오. 읽기 명령(snap, text, extract, shot, tabs)은 쓸 수 있습니다.`);
     }
-    // 조작 명령이 도는 동안에는 창 표시를 '작업 중'으로 바꿉니다. 그동안 Stop 버튼은 눌리지 않아 에이전트의 클릭이 버튼에 걸리지 않습니다.
+    // 조작 명령이 도는 동안에는 창 표시를 '작업 중'으로 바꿉니다. 마우스 입력을 보내는 명령 동안에만 상태 표시가 클릭을 통과시켜
+    // 에이전트의 클릭이 Stop 버튼에 걸리지 않게 하고, 나머지 시간에는 사용자가 표시를 누르거나 끌 수 있습니다.
     busySpace = !USER_OK.has(msg.cmd) && spaces.get(space);
     if (busySpace) {
       busySpace.busy = (busySpace.busy || 0) + 1;
+      if (POINTER.has(msg.cmd)) busySpace.pointer = (busySpace.pointer || 0) + 1;
       busyTab = busySpace.currentTab;
       await ensureUi(busyTab, space);
     }
@@ -231,7 +235,11 @@ async function onMessage(msg) {
   } catch (e) {
     reply = { id: msg.id, ok: false, error: String(e?.message || e) };
   }
-  if (busySpace && !--busySpace.busy) for (const t of new Set([busyTab, busySpace.currentTab])) if (t != null) pushUi(t, { busy: false });
+  if (busySpace) {
+    const pointerDone = POINTER.has(msg.cmd) && !--busySpace.pointer;
+    const idle = !--busySpace.busy;
+    if (idle || pointerDone) for (const t of new Set([busyTab, busySpace.currentTab])) if (t != null) pushUi(t, idle ? { busy: false, input: false } : { input: false });
+  }
   port?.postMessage(reply);
   logAction(msg, reply, Date.now() - started, ['open', 'go', 'crawl'].includes(msg.cmd) ? String(msg.args?.argv?.[0] || '') : msg.__url);
   if (--inflight === 0) idleTimer = setTimeout(detachAll, IDLE_DETACH_MS);
@@ -316,7 +324,7 @@ const UI_SKIP = /^(chrome|edge|about|devtools|chrome-extension|view-source):|^ht
 function uiState(name) {
   const s = spaces.get(name);
   const set = settingsCache || DEFAULT_SETTINGS;
-  return { owned: s?.userOwned || false, busy: !!s?.busy, approval: s?.approval?.desc || null, glow: set.glow, pillPos: set.pillPos, lang: uiLang(set) };
+  return { owned: s?.userOwned || false, busy: !!s?.busy, input: !!s?.pointer, approval: s?.approval?.desc || null, glow: set.glow, pillPos: set.pillPos, lang: uiLang(set) };
 }
 // 대화상자가 열린 페이지나 멈춘 페이지는 답하지 않으므로, 표시 때문에 명령이 늦어지지 않게 짧게만 기다립니다.
 const UI_WAIT_MS = 300;
