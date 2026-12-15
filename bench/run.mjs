@@ -311,11 +311,10 @@ function startFgWatch(file) {
   return spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(HERE, 'fgwatch.ps1'), file], { stdio: 'ignore', windowsHide: true });
 }
 function fgSummary(file) {
-  if (!existsSync(file)) return { switches: 0, titles: [] };
+  if (!existsSync(file)) return { switches: 0 };
   const rows = readFileSync(file, 'utf8').replace(/^﻿/, '').trim().split(/\r?\n/).map((l) => l.slice(l.indexOf('|') + 1));
-  const first = rows[0];
-  const away = rows.slice(1).filter((t) => t && t !== first);
-  return { switches: Math.max(0, rows.length - 1), titles: [...new Set(away)].slice(0, 8) };
+  // 창 제목은 사용자의 다른 작업이 드러나므로 기록하지 않고, 전환 횟수만 남깁니다.
+  return { switches: Math.max(0, rows.length - 1) };
 }
 
 async function bench(a, base, file) {
