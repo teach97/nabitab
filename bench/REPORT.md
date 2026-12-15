@@ -4,7 +4,7 @@
 
 > Results of an agent completing 20 real web tasks end to end (time per task, full success rate, and cost) are in [agent/README.md](agent/README.md). Nabitab ranks first on all three: 100%, 9.8 s, $0.0018.
 
-Nabitab 0.20.3, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, and Aside 2.0 (CLI 2.26) ran the same scenarios in one session on 2026-12-15. The previous runs (Nabitab 0.20.1 on 2026-12-15 and 0.13.0 on 2026-12-14) are kept in the raw data. The script is [run.mjs](run.mjs) and the raw data is in [results/](results/).
+Nabitab 0.20.3, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, and Aside 2.0 (CLI 2.26) ran the same scenarios in one session on 2026-12-15. Nabitab's extension was loaded from the repository folder, which already held unreleased UI changes made after 0.20.3 (idle label, Japanese and Chinese fonts, panel button link; commit 05e1302); the command-speed code is the same as 0.20.3. The previous runs (Nabitab 0.20.1 on 2026-12-15 and 0.13.0 on 2026-12-14) are kept in the raw data. The script is [run.mjs](run.mjs) and the raw data is in [results/](results/).
 
 ![Benchmark summary](agent/benchmark-hero.png)
 
@@ -132,8 +132,8 @@ Agents think for seconds between commands, so problems 1 to 4 decide whether a t
 | X feed scraping, 10 posts | **1,065 ms** | N/A | N/A | 1,998 ms | Failed (logged out) |
 
 - First-launch time varies between runs with the state of the PC (a plain `hostname.exe` took 21 to 37 ms that day, and Nabitab's first launch went from 99 ms in the 0.20.1 run to 122 ms in this one). Compare tools within this run, not against the previous one.
-- Aside's first launch includes starting its MCP server and opening the first tab; when the Aside browser is not already running, as in this run, it also includes starting the browser (36,862 ms). Aside has the fastest snapshot.
-- Checks that involve the network vary by hundreds of milliseconds between runs. The full Reddit read was 231 ms faster on Aside (2,345 ms) than on Nabitab (2,576 ms) this time.
+- Aside's first launch includes starting its MCP server and opening the first tab. In both 2026-12-15 runs it also included starting the Aside browser (21,771 ms and 36,862 ms); the version was the same, and the cause of the difference was not found. Aside has the fastest snapshot.
+- Checks that involve the network vary by hundreds of milliseconds between runs. Nabitab's full Reddit read took 3,441 ms in the previous run and 2,576 ms in this one with the same code, so the 231 ms gap to Aside (2,345 ms) is within run-to-run variance.
 
 ### 7. Memory (2026-12-15, Nabitab 0.18.0)
 
@@ -179,7 +179,7 @@ Extra memory (working set) used to open the same page, the English Wikipedia art
 - **Tokens**: Nabitab has the smallest default snapshot (on the same Reddit thread, about 1/5.5 of ego's and 1/12.2 of Aside's).
 - **Accuracy**: Nabitab and Playwright passed all 7 checks.
 - **Memory**: Nabitab adds about 160 MB to open a page. The other tools start a whole browser and use 4 to 7 times as much.
-- **Speed**: Nabitab is fastest at first launch, form fill, infinite-scroll scraping, and the X feed. Aside has the fastest snapshot and, in this run, the fastest full Reddit read (2,345 ms vs. Nabitab's 2,576 ms).
+- **Speed**: Nabitab is fastest at first launch, form fill, infinite-scroll scraping, and the X feed. Aside has the fastest snapshot. The full Reddit read of Nabitab, ego, and Aside (2.3 to 3.0 s) is within run-to-run variance.
 
 ## Limitations
 

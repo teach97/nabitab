@@ -4,7 +4,7 @@
 
 > 에이전트가 실제 웹 작업 20개를 끝까지 수행한 결과(작업당 시간·완전 성공률·비용)는 [agent/README.ko.md](agent/README.ko.md)에 있습니다. Nabitab 100%·9.8초·$0.0018로 세 지표 모두 1위입니다.
 
-Nabitab 0.20.3, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Aside 2.0(CLI 2.26)을 2026-12-15에 같은 시나리오로 한 번에 실행한 결과입니다. 이전 측정(2026-12-15 Nabitab 0.20.1, 2026-12-14 0.13.0)은 원자료에 남겨 두었습니다. 실행 스크립트는 [run.mjs](run.mjs), 원자료는 [results/](results/)에 있습니다.
+Nabitab 0.20.3, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Aside 2.0(CLI 2.26)을 2026-12-15에 같은 시나리오로 한 번에 실행한 결과입니다. Nabitab 확장은 저장소 폴더에서 불러왔고, 그 폴더에는 0.20.3 뒤의 미배포 UI 변경(대기 중 표시, 일본어·중국어 글꼴, 패널 버튼 링크, 커밋 05e1302)이 들어 있었습니다. 명령 속도 코드는 0.20.3과 같습니다. 이전 측정(2026-12-15 Nabitab 0.20.1, 2026-12-14 0.13.0)은 원자료에 남겨 두었습니다. 실행 스크립트는 [run.mjs](run.mjs), 원자료는 [results/](results/)에 있습니다.
 
 ![벤치마크 요약](agent/benchmark-hero.png)
 
@@ -132,8 +132,8 @@ Nabitab 0.20.3, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Asi
 | X 피드 수집 10개 | **1,065ms** | 불가 | 불가 | 1,998ms | 실패(로그아웃) |
 
 - 첫 실행 시간은 PC 상태에 따라 회차마다 달라집니다(이날 `hostname.exe` 하나에 21~37ms가 걸렸고, Nabitab의 첫 실행은 0.20.1 측정 99ms에서 이번 122ms가 되었습니다). 이전 측정과 견주지 말고 이번 측정 안에서 비교하십시오.
-- Aside의 첫 실행은 MCP 서버 시작과 첫 탭 열기를 합한 시간이며, Aside 브라우저가 꺼져 있으면 브라우저 시작 시간도 들어갑니다(이번 36,862ms). snapshot은 Aside가 가장 빠릅니다.
-- 네트워크가 끼는 항목은 실행마다 수백 ms 차이가 납니다. Reddit 전체 읽기는 이번에 Aside(2,345ms)가 Nabitab(2,576ms)보다 231ms 빨랐습니다.
+- Aside의 첫 실행은 MCP 서버 시작과 첫 탭 열기를 합한 시간입니다. 2026-12-15 두 회차 모두 Aside 브라우저 시작 시간도 들어갔고(21,771ms, 36,862ms), 버전이 같아 차이의 원인은 확인하지 못했습니다. snapshot은 Aside가 가장 빠릅니다.
+- 네트워크가 끼는 항목은 실행마다 수백 ms 차이가 납니다. 같은 코드의 Nabitab도 Reddit 전체 읽기가 이전 회차 3,441ms, 이번 2,576ms였으므로, Aside(2,345ms)와의 231ms 차이는 회차 간 편차 안입니다.
 
 ### 7. 메모리 (2026-12-15, Nabitab 0.18.0)
 
@@ -179,7 +179,7 @@ Nabitab 0.20.3, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, Asi
 - **토큰**: Nabitab의 기본 스냅샷이 가장 작습니다(같은 Reddit 스레드에서 ego의 약 1/5.5, Aside의 약 1/12.2).
 - **정확도**: Nabitab·Playwright가 7항목을 모두 통과했습니다.
 - **메모리**: Nabitab은 페이지 하나에 약 160MB를 더합니다. 다른 도구는 브라우저를 통째로 띄워 4~7배를 씁니다.
-- **속도**: Nabitab이 첫 실행, 폼 입력, 무한 스크롤 수집, X 피드에서 가장 빠릅니다. snapshot과 Reddit 전체 읽기는 이번에 Aside가 가장 빨랐습니다(Reddit 2,345ms, Nabitab 2,576ms).
+- **속도**: Nabitab이 첫 실행, 폼 입력, 무한 스크롤 수집, X 피드에서 가장 빠릅니다. snapshot은 Aside가 가장 빠릅니다. Reddit 전체 읽기는 Nabitab, ego, Aside(2.3~3.0초)가 회차 간 편차 안입니다.
 
 ## 한계
 
