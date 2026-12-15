@@ -134,7 +134,7 @@ Run `nabitab help` for every command.
 |---|---|
 | **Your live Chrome logins** | Uses your Chrome profile as it is, in real time. If you are signed in to Instagram, X, or Gmail in Chrome, the agent is too, and it stays in sync. |
 | **Gets past bot walls** | Runs in real Chrome without `Runtime.enable`. Passed all 5 bot-protected sites in our tests, with 0 flags on bot.sannysoft.com. |
-| **Small snapshots, fewer tokens** | 1,147 characters for a Reddit thread, versus 5,573 (ego lite) and 14,038 (Aside). |
+| **Small snapshots, fewer tokens** | 2,166 characters for a Reddit thread, versus 5,644 (ego lite) and 13,987 (Aside). |
 | **Never steals your focus** | Works in a separate window without taking focus, and agent tabs are muted. A soft glow marks the agent window; press **Stop** on it to take over. |
 | **Agent status pill** | Every agent window shows a translucent pill: a butterfly flaps its wings and a blue light runs around the edge while the agent works, and both turn gray when you press **Stop**. Drag it anywhere (double-click to reset). Under **Agent taking back control**, choose Automatic or Manual approval for when the agent wants the window back. |
 | **Side chat** | Press **Alt+Shift+N**, right-click and choose **Open Nabitab chat**, or click **Chat** in the toolbar panel. A chat opens in Chrome's side panel and runs Claude Code or Codex on your computer with your own sign-in, so no API key is needed. Pick the model and effort, share the tab you are looking at, browse past chats, and stop at any time. By default the agent may use only Nabitab's browser tools. Opening a Claude Code session from history follows it live, including thinking and tool steps. |
@@ -158,7 +158,7 @@ Also: forms and files (`select`, `upload`, `drag`, `hover`, `dblclick`, download
 |---|:---:|:---:|:---:|:---:|:---:|
 | Uses your live Chrome logins as-is | ✓ | — | — | △ | — |
 | No new browser: your Chrome and extensions | ✓ | — | — | △ | — |
-| Passes all 5 bot-protected sites | ✓ | — | — | — | — |
+| Passes all 5 bot-protected sites | ✓ | ✓ | ✓ | — | — |
 | Zero automation flags (sannysoft) | ✓ | ✓ | ✓ | — | — |
 | Hand off to you and take back | ✓ | ✓ | ? | — | — |
 | Smallest default snapshot | ✓ | — | — | — | — |

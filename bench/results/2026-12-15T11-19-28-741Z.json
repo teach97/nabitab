@@ -1,0 +1,302 @@
+[
+  {
+    "tool": "nabitab",
+    "startup_ms": 99,
+    "snap_avg_ms": 34,
+    "snap_max_ms": 81,
+    "form": {
+      "ok": true,
+      "ms": 126,
+      "min_ms": 119,
+      "max_ms": 144,
+      "calls": 3
+    },
+    "accuracy": {
+      "iframe": true,
+      "shadow": true,
+      "confirm": true,
+      "prompt": true,
+      "upload": true,
+      "late": true
+    },
+    "collect": {
+      "count": 60,
+      "ms": 1672,
+      "calls": 1
+    },
+    "reddit": {
+      "ms": 3441,
+      "title": "I’m doing my part…",
+      "comments": 94,
+      "out_chars": 22750,
+      "snap_chars": 2166
+    },
+    "lexical": true,
+    "login": {
+      "instagram": true,
+      "x": true,
+      "gmail": true
+    },
+    "xfeed": {
+      "count": 10,
+      "ms": 726
+    },
+    "protect": {
+      "nowsecure": true,
+      "g2": true,
+      "indeed": true,
+      "crunchbase": true,
+      "zillow": true
+    },
+    "detect": {
+      "failed": 0,
+      "passed": 31,
+      "webdriver": false,
+      "headless": false
+    },
+    "focus": {
+      "switches": 0,
+      "transient": 0
+    }
+  },
+  {
+    "tool": "playwright",
+    "startup_ms": 1286,
+    "snap_avg_ms": 434,
+    "snap_max_ms": 471,
+    "form": {
+      "ok": true,
+      "ms": 1930,
+      "min_ms": 1813,
+      "max_ms": 1985,
+      "calls": 1
+    },
+    "accuracy": {
+      "iframe": true,
+      "shadow": true,
+      "confirm": true,
+      "prompt": true,
+      "upload": true,
+      "late": true
+    },
+    "collect": {
+      "count": 60,
+      "ms": 4374,
+      "calls": 1
+    },
+    "reddit": {
+      "ms": 3373,
+      "title": null,
+      "comments": 0,
+      "out_chars": 331,
+      "snap_chars": 1384
+    },
+    "lexical": true,
+    "login": {
+      "instagram": false,
+      "x": false,
+      "gmail": false
+    },
+    "xfeed": {
+      "count": 0,
+      "ms": 9056
+    },
+    "protect": {
+      "nowsecure": true,
+      "g2": false,
+      "indeed": true,
+      "crunchbase": true,
+      "zillow": false
+    },
+    "detect": {
+      "failed": 3,
+      "passed": 28,
+      "webdriver": false,
+      "headless": true
+    },
+    "focus": {
+      "switches": 7,
+      "transient": 0
+    }
+  },
+  {
+    "tool": "agent-browser",
+    "startup_ms": 820,
+    "snap_avg_ms": 56,
+    "snap_max_ms": 69,
+    "form": {
+      "ok": true,
+      "ms": 155,
+      "min_ms": 148,
+      "max_ms": 194,
+      "calls": 3
+    },
+    "accuracy": {
+      "iframe": true,
+      "shadow": true,
+      "confirm": true,
+      "prompt": true,
+      "upload": true,
+      "late": false
+    },
+    "collect": {
+      "count": 60,
+      "ms": 3694,
+      "calls": 27
+    },
+    "reddit": {
+      "ms": 566,
+      "title": null,
+      "comments": 0,
+      "out_chars": 235,
+      "snap_chars": 34
+    },
+    "lexical": false,
+    "login": {
+      "instagram": false,
+      "x": false,
+      "gmail": false
+    },
+    "xfeed": {
+      "count": 0,
+      "ms": 3045
+    },
+    "protect": {
+      "nowsecure": true,
+      "g2": false,
+      "indeed": true,
+      "crunchbase": true,
+      "zillow": false
+    },
+    "detect": {
+      "failed": 4,
+      "passed": 27,
+      "webdriver": true,
+      "headless": true
+    },
+    "focus": {
+      "switches": 13,
+      "transient": 2
+    }
+  },
+  {
+    "tool": "ego",
+    "startup_ms": 437,
+    "snap_avg_ms": 166,
+    "snap_max_ms": 173,
+    "form": {
+      "ok": true,
+      "ms": 461,
+      "min_ms": 451,
+      "max_ms": 464,
+      "calls": 1
+    },
+    "accuracy": {
+      "iframe": true,
+      "shadow": true,
+      "confirm": true,
+      "prompt": true,
+      "upload": true,
+      "late": false
+    },
+    "collect": {
+      "count": 60,
+      "ms": 4321,
+      "calls": 1
+    },
+    "reddit": {
+      "ms": 3460,
+      "title": "I’m doing my part…",
+      "comments": 94,
+      "out_chars": 22723,
+      "snap_chars": 5644
+    },
+    "lexical": true,
+    "login": {
+      "instagram": true,
+      "x": true,
+      "gmail": true
+    },
+    "xfeed": {
+      "count": 10,
+      "ms": 2038
+    },
+    "protect": {
+      "nowsecure": true,
+      "g2": true,
+      "indeed": true,
+      "crunchbase": true,
+      "zillow": true
+    },
+    "detect": {
+      "failed": 0,
+      "passed": 31,
+      "webdriver": false,
+      "headless": false
+    },
+    "focus": {
+      "switches": 6,
+      "transient": 1
+    }
+  },
+  {
+    "tool": "aside",
+    "startup_ms": 21771,
+    "snap_avg_ms": 16,
+    "snap_max_ms": 30,
+    "form": {
+      "ok": true,
+      "ms": 583,
+      "min_ms": 571,
+      "max_ms": 594,
+      "calls": 1
+    },
+    "accuracy": {
+      "iframe": false,
+      "shadow": true,
+      "confirm": true,
+      "prompt": true,
+      "upload": true,
+      "late": true
+    },
+    "collect": {
+      "count": 60,
+      "ms": 11369,
+      "calls": 1
+    },
+    "reddit": {
+      "ms": 1925,
+      "title": "I’m doing my part…",
+      "comments": 37,
+      "out_chars": 6266,
+      "snap_chars": 13987
+    },
+    "lexical": true,
+    "login": {
+      "instagram": true,
+      "x": false,
+      "gmail": false
+    },
+    "xfeed": {
+      "count": 0,
+      "ms": 10009
+    },
+    "protect": {
+      "nowsecure": true,
+      "g2": true,
+      "indeed": true,
+      "crunchbase": true,
+      "zillow": true
+    },
+    "detect": {
+      "failed": 0,
+      "passed": 31,
+      "webdriver": false,
+      "headless": false
+    },
+    "focus": {
+      "switches": 0,
+      "transient": 0
+    }
+  }
+]
