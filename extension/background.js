@@ -607,25 +607,7 @@ const DEFAULT_SPACE = 'default';
 const spaces = new Map();
 const creating = new Map(); // 이름 -> 창을 만드는 중인 Promise(같은 공간의 창이 두 번 생기지 않게 합니다)
 
-// 0.8.1~0.10.0은 작업 공간 창의 탭을 "Tabhand · 이름" 탭 그룹으로 묶었습니다. 크롬이 탭 그룹을 자동으로 저장해
-// 창을 닫아도 저장된 탭 그룹 목록에 남으므로 더는 쓰지 않습니다. 남은 그룹은 풀고(풀면 크롬이 저장 목록에서도 지웁니다),
-// 에이전트 창이 아닌 곳에 열린 그룹(사용자가 저장 목록에서 연 이전 에이전트 탭)은 탭까지 닫습니다.
-const LEGACY_GROUP = 'Tabhand · ';
 const SPACE_NAME = /^[\w.-]{1,40}$/;
-
-async function dropLegacyGroup(g) {
-  if (!g.title?.startsWith(LEGACY_GROUP)) return;
-  const ids = (await chrome.tabs.query({ groupId: g.id })).map((t) => t.id);
-  if (!ids.length) return;
-  await chrome.tabs.ungroup(ids).catch(() => {});
-  if (!spaceOfWindow(g.windowId)) await chrome.tabs.remove(ids).catch(() => {});
-}
-for (const ev of [chrome.tabGroups.onCreated, chrome.tabGroups.onUpdated]) {
-  ev.addListener(async (g) => {
-    await ready;
-    await dropLegacyGroup(g);
-  });
-}
 
 // 브라우저를 다시 시작하면 작업 공간 정보(session 저장소)가 사라지고 창 번호도 바뀝니다. 그래서 작업 공간 창마다
 // 탭 주소 목록과 창 위치·크기를 local 저장소(spaceSig)에 남겨 두고, 세션 복원으로 되살아난 창 중 둘 다 같은 창이
@@ -699,7 +681,6 @@ const ready = (async () => {
   }
   await adoptRestored();
   await saveSpaces();
-  for (const g of await chrome.tabGroups.query({})) await dropLegacyGroup(g);
 })();
 
 async function saveSpaces() {

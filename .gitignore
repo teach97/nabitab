@@ -1,3 +1,5 @@
 /target
 /npm/nabitab.exe
 /npm/*.tgz
+/npm/LICENSE
+/store/dist/

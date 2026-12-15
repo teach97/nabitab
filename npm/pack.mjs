@@ -11,6 +11,7 @@ const version = readFileSync(join(root, 'Cargo.toml'), 'utf8').match(/^version\s
 
 execSync('cargo build --release', { cwd: root, stdio: 'inherit' });
 copyFileSync(join(root, 'target', 'release', 'nabitab.exe'), join(here, 'nabitab.exe'));
+copyFileSync(join(root, 'LICENSE'), join(here, 'LICENSE'));
 
 const pkgPath = join(here, 'package.json');
 const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));

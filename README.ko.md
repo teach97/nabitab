@@ -182,3 +182,7 @@ node bench/agent/run.mjs --reps 3                               # 에이전트 �
 - [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md): 에이전트용 스킬
 - [bench/agent/README.ko.md](bench/agent/README.ko.md): 에이전트 작업 벤치마크
 - [bench/REPORT.ko.md](bench/REPORT.ko.md): 명령 단위 벤치마크
+
+## 라이선스
+
+MIT입니다. 함께 들어 있는 일부 구성 요소는 각자의 라이선스를 따릅니다. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 참고하십시오.

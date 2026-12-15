@@ -182,3 +182,7 @@ node bench/agent/run.mjs --reps 3                               # エージェ�
 - [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md):エージェント用スキル
 - [bench/agent/README.md](bench/agent/README.md):エージェントタスクのベンチマーク
 - [bench/REPORT.md](bench/REPORT.md):コマンド単位のベンチマーク
+
+## ライセンス
+
+MIT です。同梱している一部のコンポーネントはそれぞれのライセンスに従います。[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。

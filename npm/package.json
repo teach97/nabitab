@@ -9,14 +9,15 @@
     "agent",
     "automation"
   ],
-  "license": "UNLICENSED",
+  "license": "MIT",
   "bin": {
     "nabitab": "bin/nabitab.js"
   },
   "files": [
     "bin",
     "nabitab.exe",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "os": [
     "win32"

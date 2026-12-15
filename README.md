@@ -182,3 +182,7 @@ node bench/agent/run.mjs --reps 3                               # agent task ben
 - [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md): the agent skill
 - [bench/agent/README.md](bench/agent/README.md): agent task benchmark
 - [bench/REPORT.md](bench/REPORT.md): command-level benchmark
+
+## License
+
+MIT. Some bundled components keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -182,3 +182,7 @@ node bench/agent/run.mjs --reps 3                               # 智能体任�
 - [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md):智能体技能
 - [bench/agent/README.md](bench/agent/README.md):智能体任务基准测试
 - [bench/REPORT.md](bench/REPORT.md):命令级基准测试
+
+## 许可证
+
+MIT。随附的部分组件遵循各自的许可证,详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
