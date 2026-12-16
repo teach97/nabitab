@@ -198,11 +198,51 @@
   <p class="note store-soon" data-i18n="install.soon">The Chrome Web Store listing is under review.</p>
 </section>
 
+<section class="contact" id="contact">
+  <div class="contact-grid">
+    <div class="contact-copy reveal">
+      <h2 data-blur data-i18n="contact.title">Send an inquiry</h2>
+      <p data-i18n="contact.lead"></p>
+    </div>
+    <form class="ask reveal" id="ask" novalidate aria-busy="false">
+      <div class="ask-field">
+        <label for="ask-email" data-i18n="contact.email">Email for our reply</label>
+        <input id="ask-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="255">
+        <p class="ask-err" id="ask-email-err" hidden></p>
+      </div>
+      <div class="ask-field">
+        <label for="ask-message" data-i18n="contact.message">Message</label>
+        <textarea id="ask-message" name="message" rows="6" required aria-describedby="ask-message-hint"></textarea>
+        <p class="ask-hint" id="ask-message-hint"><span data-i18n="contact.hint"></span><span class="ask-count" id="ask-count"></span></p>
+        <p class="ask-err" id="ask-message-err" hidden></p>
+      </div>
+      <div class="hp" aria-hidden="true"><label for="ask-website">Website</label><input id="ask-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+      <div class="ask-consent">
+        <input id="ask-consent" name="consent" type="checkbox" required>
+        <label for="ask-consent" data-i18n="contact.consent"></label>
+        <details>
+          <summary data-i18n="contact.more">View details</summary>
+          <dl>
+            <div><dt data-i18n="contact.itemsK"></dt><dd data-i18n="contact.itemsV"></dd></div>
+            <div><dt data-i18n="contact.purposeK"></dt><dd data-i18n="contact.purposeV"></dd></div>
+            <div><dt data-i18n="contact.keepK"></dt><dd data-i18n="contact.keepV"></dd></div>
+          </dl>
+          <p data-i18n="contact.decline"></p>
+        </details>
+        <p class="ask-err" id="ask-consent-err" hidden></p>
+      </div>
+      <p class="ask-status" id="ask-status" role="status"></p>
+      <button class="btn btn-dark ask-send" type="submit" data-i18n="contact.submit">Send inquiry</button>
+    </form>
+  </div>
+</section>
+
 <footer class="foot">
   <span>© 2026 Nabitab · <span data-i18n="foot.license">MIT License</span></span>
   <span class="foot-links">
     <a href="https://github.com/teach97/nabitab" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/></svg>GitHub</a>
     <a class="kofi" href="https://ko-fi.com/setup_cloud" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg><span data-i18n="foot.support">Support on Ko-fi</span></a>
+    <a href="#contact" data-i18n="contact.title">Send an inquiry</a>
     <a href="/privacy" data-i18n="nav.privacy">Privacy</a>
   </span>
 </footer>

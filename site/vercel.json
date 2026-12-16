@@ -1,5 +1,8 @@
 {
   "cleanUrls": true,
+  "rewrites": [
+    { "source": "/api/inquiry", "destination": "https://set-up.cloud/api/inquiry" }
+  ],
   "headers": [
     {
       "source": "/install.ps1",
