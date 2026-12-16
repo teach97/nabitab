@@ -73,7 +73,7 @@ section { position: relative; padding: 92px 24px; }
 .wordmark { position: absolute; left: 0; right: 0; top: .5%; z-index: 2; text-align: center; pointer-events: none; }
 .wordmark span { display: inline-block; pointer-events: auto; cursor: default; font-family: var(--pix); font-size: clamp(36px, 5vw, 66px); line-height: 1; letter-spacing: .06em; white-space: pre; background: linear-gradient(100deg, #9cc0ff 0%, #ffffff 25%, #9cc0ff 50%, #ffffff 75%, #9cc0ff 100%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(90, 150, 255, .6)) drop-shadow(0 0 2px rgba(255, 255, 255, .4)); animation: wm-shine 7s linear infinite; }
 @keyframes wm-shine { to { background-position: 200% 0; } }
-@media (prefers-reduced-motion: reduce) { .wordmark span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wordmark span, .demo::before { animation: none; } }
 
 /* 세 단계 */
 .how { background: var(--paper); text-align: center; }
@@ -131,7 +131,19 @@ section:has(> .sparkle) > :not(.sparkle):not(.mini-fly) { position: relative; z-
 
 /* 에이전트 창 데모 */
 .demo { background: var(--navy); color: #fff; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 680px); gap: 64px; justify-content: center; align-items: center; overflow: hidden; }
-.demo::before { content: ''; position: absolute; right: -200px; top: 50%; width: 900px; height: 900px; transform: translateY(-50%); background: radial-gradient(closest-side, rgba(31, 102, 255, .45), transparent); pointer-events: none; }
+/* 데모 배경: 파랑·보라·분홍·하늘색 덩어리를 크게 흐려 겹친 그라디언트입니다. 가장자리로 갈수록 완전히 투명해져 구역 경계에서 잘리지 않습니다 */
+.demo > * { position: relative; z-index: 1; }
+.demo::before { content: ''; position: absolute; inset: -15% -5%; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(34% 40% at 66% 50%, rgba(52, 104, 255, .85), transparent 70%),
+    radial-gradient(30% 34% at 90% 70%, rgba(138, 92, 255, .75), transparent 70%),
+    radial-gradient(26% 30% at 50% 74%, rgba(255, 105, 180, .55), transparent 70%),
+    radial-gradient(28% 30% at 82% 26%, rgba(64, 210, 255, .6), transparent 70%),
+    radial-gradient(22% 26% at 46% 30%, rgba(120, 110, 255, .45), transparent 70%);
+  filter: blur(56px);
+  -webkit-mask-image: radial-gradient(62% 50% at 66% 50%, #000 30%, transparent 72%); mask-image: radial-gradient(62% 50% at 66% 50%, #000 30%, transparent 72%);
+  animation: dreamy 18s ease-in-out infinite alternate; }
+@keyframes dreamy { to { transform: translate3d(-3%, 2%, 0) scale(1.06) rotate(4deg); } }
 .demo p { color: #b8c4e2; line-height: 1.7; font-size: 17px; margin-top: 20px; }
 .demo .hint { font-size: 15px; font-weight: 600; color: #7fb2ff; }
 .win { --ink: #0d1530; --ink-2: #4a5470; --paper: #eef0f4; --line: rgba(13, 21, 48, .1); position: relative; border-radius: 18px; background: #fff; color: var(--ink); overflow: hidden; box-shadow: 0 40px 100px rgba(0, 0, 0, .45); }
@@ -261,6 +273,7 @@ section:has(> .sparkle) > :not(.sparkle):not(.mini-fly) { position: relative; z-
   .cmd:hover { background: var(--card-2); }
   .btn-dark { background: #fff; color: #0a1638; box-shadow: 0 10px 30px rgba(31, 102, 255, .25); }
   .hero .glow { opacity: .85; }
+  .demo { background: var(--paper); }
   .features, .agents { background: var(--bg-2); }
   .steps li, .bars { background: var(--card); }
   .steps code { background: var(--card-2); }
