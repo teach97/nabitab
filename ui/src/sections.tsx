@@ -31,20 +31,27 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
     </button>
   );
 }
-// 긴 설명은 ? 아이콘 뒤에 둡니다. 마우스를 올리면 보이고, 누르면 고정됩니다.
+// 긴 설명은 ? 아이콘 뒤에 두고, 마우스를 올린 동안에만 보입니다.
+// 줄마다 하나의 항목이며, "이름: 설명" 형식이면 이름을 굵게 나눠 보여 줍니다.
 function Help({ text }: { text: string }) {
-  const [hover, setHover] = useState(false);
-  const [pinned, setPinned] = useState(false);
+  const [open, setOpen] = useState(false);
   const [top, setTop] = useState(0);
   const id = useId();
-  const open = hover || pinned;
-  const place = (el: HTMLElement) => setTop(el.offsetTop + el.offsetHeight + 6);
   return (
     <>
-      <button type="button" className={`help ${open ? 'on' : ''}`} aria-label="?" aria-expanded={open} aria-describedby={open ? id : undefined}
-        onMouseEnter={(e) => { place(e.currentTarget); setHover(true); }} onMouseLeave={() => setHover(false)}
-        onClick={(e) => { place(e.currentTarget); setPinned(!pinned); }}>?</button>
-      {open && <div className="help-tip" role="tooltip" id={id} style={{ top }}>{text}</div>}
+      <span className={`help ${open ? 'on' : ''}`} role="img" aria-label="?" aria-describedby={open ? id : undefined}
+        onMouseEnter={(e) => { setTop(e.currentTarget.offsetTop + e.currentTarget.offsetHeight + 6); setOpen(true); }}
+        onMouseLeave={() => setOpen(false)}>?</span>
+      {open && (
+        <div className="help-tip" role="tooltip" id={id} style={{ top }}>
+          {text.split('\n').map((line, i) => {
+            const m = line.match(/^([^:：]{1,12})[:：]\s*(.+)$/);
+            return m
+              ? <div className="help-row" key={i}><span className="help-key">{m[1]}</span><span>{m[2]}</span></div>
+              : <div className="help-row plain" key={i}>{line}</div>;
+          })}
+        </div>
+      )}
     </>
   );
 }
