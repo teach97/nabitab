@@ -31,10 +31,32 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
     </button>
   );
 }
-function Item({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
+// 긴 설명은 ? 아이콘 뒤에 둡니다. 마우스를 올리면 보이고, 누르면 고정됩니다.
+function Help({ text }: { text: string }) {
+  const [hover, setHover] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [top, setTop] = useState(0);
+  const id = useId();
+  const open = hover || pinned;
+  const place = (el: HTMLElement) => setTop(el.offsetTop + el.offsetHeight + 6);
+  return (
+    <>
+      <button type="button" className={`help ${open ? 'on' : ''}`} aria-label="?" aria-expanded={open} aria-describedby={open ? id : undefined}
+        onMouseEnter={(e) => { place(e.currentTarget); setHover(true); }} onMouseLeave={() => setHover(false)}
+        onClick={(e) => { place(e.currentTarget); setPinned(!pinned); }}>?</button>
+      {open && <div className="help-tip" role="tooltip" id={id} style={{ top }}>{text}</div>}
+    </>
+  );
+}
+
+function Title({ title, help }: { title: string; help?: string }) {
+  return <div className="item-title">{title}{help && <Help text={help} />}</div>;
+}
+
+function Item({ title, desc, help, children }: { title: string; desc?: string; help?: string; children: ReactNode }) {
   return (
     <div className="item">
-      <div className="item-text"><div className="item-title">{title}</div>{desc && <div className="item-desc">{desc}</div>}</div>
+      <div className="item-text"><Title title={title} help={help} />{desc && <div className="item-desc">{desc}</div>}</div>
       <div className="item-ctl">{children}</div>
     </div>
   );
@@ -162,15 +184,15 @@ function Safety({ t, s, save }: { t: Dict; s: Settings; save: (p: Partial<Settin
     <>
       <h1>{t.navSafety}</h1>
       <div className="group">
-        <Item title={t.approvalTitle} desc={t.approvalDesc}>
-          <Seg value={s.approval} onChange={(approval) => save({ approval })} options={[['off', t.approvalOff], ['sns', t.approvalSns], ['all', t.approvalAll]]} />
+        <Item title={t.approvalTitle} desc={t.approvalDesc} help={t.approvalHelp}>
+          <Seg value={s.approval} onChange={(approval) => save({ approval })} options={[['allow', t.approvalAllow], ['ask', t.approvalAsk], ['block', t.approvalBlock]]} />
         </Item>
-        <Item title={t.reclaimTitle} desc={t.reclaimDesc}>
+        <Item title={t.reclaimTitle} desc={t.reclaimDesc} help={t.reclaimHelp}>
           <Seg value={s.reclaim || 'auto'} onChange={(reclaim) => save({ reclaim })} options={[['auto', t.reclaimAuto], ['ask', t.reclaimAsk]]} />
         </Item>
       </div>
       <div className="group">
-        <div className="item-title">{t.blockedTitle}</div>
+        <Title title={t.blockedTitle} help={t.blockedHelp} />
         <div className="item-desc">{t.blockedDesc}</div>
         <div className="chips">
           {s.blocked.map((h) => (
@@ -183,7 +205,7 @@ function Safety({ t, s, save }: { t: Dict; s: Settings; save: (p: Partial<Settin
         </form>
       </div>
       <div className="group">
-        <div className="item-title">{t.paceTitle}</div>
+        <Title title={t.paceTitle} help={t.paceHelp} />
         <div className="item-desc">{t.paceDesc}</div>
         <div className="pace">
           {Object.entries(pace).map(([h, [min, max]]) => (

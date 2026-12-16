@@ -31,7 +31,7 @@ Results come in the language the user chose for Nabitab (English, Korean, Japane
 | Login page, CAPTCHA, or 2FA, including a result that contains `⚠ Verification page` (`⚠ 인증 화면`) | Do not type into it or bypass it. Run `handoff`, tell the user what to do, and stop. |
 | A tool returns `The user is using the … workspace` (`사용자가 쓰는 중입니다`) | The user pressed Stop in the agent window, or the agent handed it off. Do not retry or wait. Read tools (`snapshot`, `text`, `extract`, `screenshot`) still work. If you need to act, ask the user whether they are done. |
 | A click fails because user approval is needed (approval waited 25 s) | Tell the user which button needs approval and ask them to press Allow in the agent window or the Nabitab popup. After they say they did, retry the same click once. |
-| A tool says the user denied the action, or the site is blocked in settings | Do not retry or work around it. Tell the user and ask what to do. |
+| A tool says the user denied the action, sensitive actions are off in settings, or the site is blocked in settings | Do not retry or work around it. Tell the user and ask what to do. |
 | The user says they are done | Only then run `reclaim`, and start again from `snapshot`. Never `reclaim` just to clean up. If `reclaim` says it needs approval or was denied, tell the user to press Allow in the agent window; do not retry on your own. |
 
 ## Writing on social sites

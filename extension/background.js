@@ -78,7 +78,7 @@ chrome.commands.onCommand.addListener((cmd, tab) => { if (cmd === 'open-chat') o
 // ---- 설정(팝업·설정 페이지에서 바꿉니다) ----
 const DEFAULT_SETTINGS = {
   blocked: [], // 에이전트가 손대지 못할 사이트(도메인)
-  approval: 'sns', // 보내기·게시·결제 같은 버튼을 누르기 전 승인: off · sns(SNS에서만) · all
+  approval: 'ask', // 민감한 동작(보내기·게시·결제·삭제 등): allow(전부 허용) · ask(돈이 걸리거나 되돌릴 수 없는 동작만 묻기) · block(아예 막기)
   reclaim: 'auto', // 사용자에게 넘어간 작업 공간을 에이전트가 되찾을 때: auto(바로) · ask(사용자 승인)
   glow: true, // 에이전트 창 가장자리 빛
   pillPos: 'bottom', // 상태 표시 위치: bottom · top
@@ -91,7 +91,11 @@ const DEFAULT_SETTINGS = {
 };
 let settingsCache = null;
 async function settings() {
-  if (!settingsCache) settingsCache = { ...DEFAULT_SETTINGS, ...((await chrome.storage.local.get('settings')).settings || {}) };
+  if (!settingsCache) {
+    settingsCache = { ...DEFAULT_SETTINGS, ...((await chrome.storage.local.get('settings')).settings || {}) };
+    // 예전 값: off(묻지 않음) → allow, sns·all(묻기) → ask
+    settingsCache.approval = { off: 'allow', sns: 'ask', all: 'ask' }[settingsCache.approval] || settingsCache.approval;
+  }
   return settingsCache;
 }
 function uiLang(set) {
@@ -427,19 +431,21 @@ chrome.runtime.onMessage.addListener((m, sender) => {
 });
 
 // ---- 승인(설정 > 안전) ----
-// 보내기·게시·결제처럼 되돌리기 어려운 버튼을 누르기 전에 에이전트 창에 허용·거부를 띄우고 기다립니다.
+// 민감한 동작(RISKY)은 설정에 따라 그대로 누르거나(allow), 돈이 걸리거나 되돌릴 수 없는 동작(DANGER)만 에이전트 창에 허용·거부를 띄우고 기다리거나(ask), 아예 막습니다(block).
 // 호스트가 명령 응답을 35초까지 기다리므로 25초만 기다리고, 그 뒤에 사용자가 허용하면 2분 안에 같은 동작을 다시 보낼 때 통과시킵니다.
 const RISKY = /(보내기|전송|제출|게시|공유|올리기|등록|댓글|답글|결제|구매|주문|송금|이체|삭제|탈퇴|팔로우|좋아요|\b(send|post|tweet|reply|publish|share|submit|pay|buy|purchase|order|checkout|transfer|delete|remove|follow|like|retweet|repost)\b)/i;
-const SNS = ['instagram.com', 'x.com', 'twitter.com', 'facebook.com', 'threads.com', 'threads.net', 'linkedin.com', 'tiktok.com', 'youtube.com', 'reddit.com'];
+const DANGER = /(결제|구매|주문|송금|이체|삭제|탈퇴|\b(pay|buy|purchase|order|checkout|transfer|delete|remove)\b)/i;
 const APPROVAL_WAIT_MS = 25000;
 const GRANT_MS = 120000;
 const grants = new Map(); // `${tabId}|${desc}` -> 만료 시각
 async function approveAction(tabId, desc) {
   const set = await settings();
-  if (set.approval === 'off' || !RISKY.test(desc)) return;
+  if (set.approval === 'allow' || !RISKY.test(desc)) return;
+  if (set.approval === 'block') throw new Error(T(`사용자 설정(안전 > 민감한 동작: 끔)에서 ${desc} 같은 민감한 동작을 막아 두었습니다. 다시 시도하지 말고 사용자에게 직접 하도록 알리십시오.`, `The user's settings (Safety > Sensitive actions: Off) block sensitive actions such as ${desc}. Do not retry; tell the user to do it themselves.`, `ユーザー設定(安全 > 重要な操作: オフ)で ${desc} のような重要な操作は禁止されています。再試行せず、ユーザー自身で行うよう伝えてください。`, `用户设置(安全 > 敏感操作: 关闭)禁止了 ${desc} 等敏感操作。请勿重试,并告知用户自行操作。`));
+  if (!DANGER.test(desc)) return;
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   const host = hostOf(tab?.url || '');
-  if (!tab || (set.approval === 'sns' && !hostIn(host, SNS))) return;
+  if (!tab) return;
   const key = `${tabId}|${desc}`;
   if (grants.get(key) > Date.now()) return void grants.delete(key);
   const name = spaceOfWindow(tab.windowId);
