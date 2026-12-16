@@ -76,6 +76,7 @@ Nabitab lets an AI agent running on the user's own computer operate web pages in
 | `scripting` | Shows the status pill and Stop button on agent tabs, the toolbar panel on the current page when the user clicks the icon, and reads the page or selection the user sends to the agent from the context menu. |
 | `storage` | Saves settings, blocked sites, the action log and items sent to the agent, locally on the user's computer. |
 | `contextMenus` | Adds "Send to Nabitab agent" to the page, selection, link and image context menus. |
+| `sidePanel` | Shows the Nabitab side chat in Chrome's side panel, where the user talks to an AI agent installed on their own computer. The panel opens only when the user chooses Chat in the toolbar panel or presses the extension's keyboard shortcut. |
 | `notifications` | Notifies the user when the agent needs approval or hits a sign-in, CAPTCHA or verification page that the user must handle. |
 | `downloads` | Lets the agent list and wait for files it downloaded for the user. |
 | `alarms` | Closes idle agent windows after the time the user sets. |
