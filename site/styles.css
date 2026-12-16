@@ -73,7 +73,7 @@ section { position: relative; padding: 92px 24px; }
 .wordmark { position: absolute; left: 0; right: 0; top: .5%; z-index: 2; text-align: center; pointer-events: none; }
 .wordmark span { display: inline-block; pointer-events: auto; cursor: default; font-family: var(--pix); font-size: clamp(36px, 5vw, 66px); line-height: 1; letter-spacing: .06em; white-space: pre; background: linear-gradient(100deg, #9cc0ff 0%, #ffffff 25%, #9cc0ff 50%, #ffffff 75%, #9cc0ff 100%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(90, 150, 255, .6)) drop-shadow(0 0 2px rgba(255, 255, 255, .4)); animation: wm-shine 7s linear infinite; }
 @keyframes wm-shine { to { background-position: 200% 0; } }
-@media (prefers-reduced-motion: reduce) { .wordmark span, .demo::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wordmark span, .orbs { animation: none; } }
 
 /* 세 단계 */
 .how { background: var(--paper); text-align: center; }
@@ -131,19 +131,19 @@ section:has(> .sparkle) > :not(.sparkle):not(.mini-fly) { position: relative; z-
 
 /* 에이전트 창 데모 */
 .demo { background: var(--navy); color: #fff; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 680px); gap: 64px; justify-content: center; align-items: center; overflow: hidden; }
-/* 데모 배경: 파랑·보라·분홍·하늘색 덩어리를 크게 흐려 겹친 그라디언트입니다. 가장자리로 갈수록 완전히 투명해져 구역 경계에서 잘리지 않습니다 */
+/* 데모 배경: Figma "Dreamy Gradient Blur"의 두 원(Eclipse: #FF7BCA→#FFC56F, Planet: #F22FB0→투명 #F58A25)을 크게 흐리고, 사이트의 파랑·보라 원을 하나 더 섞었습니다.
+   가림(mask)으로 구역 가장자리 전에 완전히 투명해져 위아래·좌우에서 잘리지 않고, 고운 입자(노이즈)를 얹었습니다 */
 .demo > * { position: relative; z-index: 1; }
-.demo::before { content: ''; position: absolute; inset: -15% -5%; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(34% 40% at 66% 50%, rgba(52, 104, 255, .85), transparent 70%),
-    radial-gradient(30% 34% at 90% 70%, rgba(138, 92, 255, .75), transparent 70%),
-    radial-gradient(26% 30% at 50% 74%, rgba(255, 105, 180, .55), transparent 70%),
-    radial-gradient(28% 30% at 82% 26%, rgba(64, 210, 255, .6), transparent 70%),
-    radial-gradient(22% 26% at 46% 30%, rgba(120, 110, 255, .45), transparent 70%);
-  filter: blur(56px);
-  -webkit-mask-image: radial-gradient(62% 50% at 66% 50%, #000 30%, transparent 72%); mask-image: radial-gradient(62% 50% at 66% 50%, #000 30%, transparent 72%);
-  animation: dreamy 18s ease-in-out infinite alternate; }
-@keyframes dreamy { to { transform: translate3d(-3%, 2%, 0) scale(1.06) rotate(4deg); } }
+.demo > .demo-glow { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent), linear-gradient(to right, transparent 4%, #000 30%, #000 92%, transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent), linear-gradient(to right, transparent 4%, #000 30%, #000 92%, transparent); mask-composite: intersect; }
+.demo-glow::after { content: ''; position: absolute; inset: 0; opacity: .16; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.orbs { position: absolute; left: calc(50% + 242px); top: 50%; width: 0; height: 0; animation: dreamy 20s ease-in-out infinite alternate; }
+.orb { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); }
+.orb.eclipse { width: 620px; height: 620px; left: -250px; top: 150px; background: linear-gradient(#ff7bca, rgba(255, 197, 111, .46)); filter: blur(100px); opacity: .95; }
+.orb.planet { width: 460px; height: 460px; left: 300px; top: -170px; background: linear-gradient(#f22fb0, rgba(245, 138, 37, 0)); filter: blur(50px); opacity: .9; }
+.orb.sea { width: 520px; height: 520px; left: 330px; top: 200px; background: linear-gradient(#3468ff, rgba(112, 97, 163, .35)); filter: blur(80px); opacity: .8; }
+@keyframes dreamy { to { transform: translate3d(-30px, 18px, 0) rotate(8deg) scale(1.05); } }
 .demo p { color: #b8c4e2; line-height: 1.7; font-size: 17px; margin-top: 20px; }
 .demo .hint { font-size: 15px; font-weight: 600; color: #7fb2ff; }
 .win { --ink: #0d1530; --ink-2: #4a5470; --paper: #eef0f4; --line: rgba(13, 21, 48, .1); position: relative; border-radius: 18px; background: #fff; color: var(--ink); overflow: hidden; box-shadow: 0 40px 100px rgba(0, 0, 0, .45); }
@@ -260,6 +260,7 @@ section:has(> .sparkle) > :not(.sparkle):not(.mini-fly) { position: relative; z-
   .cmp-table { min-width: 620px; font-size: 13px; }
   .cmp-table tbody th { width: 150px; min-width: 150px; }
   .demo { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .orbs { left: 50%; top: 68%; }
   .bar { grid-template-columns: 100px 1fr 76px; font-size: 13.5px; }
   .win-body { height: 400px; padding: 24px; }
   section { padding: 64px 20px; }
