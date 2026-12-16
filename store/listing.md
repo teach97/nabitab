@@ -24,7 +24,7 @@ What to enter in the Chrome Web Store Developer Dashboard for Nabitab. Copy the 
 
 ### Description (English)
 
-Nabitab lets your AI agent (Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Cursor, VS Code and others that support MCP) use your own Chrome, with the accounts you are already signed in to.
+Nabitab lets an AI agent that supports MCP use your own Chrome, with the accounts you are already signed in to.
 
 The agent works in its own Chrome window, so your tabs stay yours. You always see what it is doing and can stop it at any time.
 
@@ -37,13 +37,13 @@ What you get
 - One-click agent setup: connect installed agents from the toolbar panel, or copy a setup prompt for any other agent.
 
 How it works
-Nabitab has two parts: this extension and a small native host (`nabitab.exe`) that your agent talks to over MCP. Install the host with `npx nabitab install`. The extension and the host talk only to each other on your computer. Nabitab has no servers and sends nothing to its developer.
+Nabitab has two parts: this extension and a small native host (`nabitab.exe`) that your agent talks to over MCP. Install the host with the one-line installer on the Nabitab website. The extension and the host talk only to each other on your computer. Nabitab has no servers and sends nothing to its developer.
 
-Requirements: Windows 10 or 11, Node.js 18+ (for the one-time `npx` install).
+Requirements: Windows 10 or 11, or macOS (beta).
 
 ### Description (Korean)
 
-Nabitab은 AI 에이전트(Claude Code, Codex, Gemini CLI, Antigravity, OpenCode, Cursor, VS Code 등 MCP를 지원하는 에이전트)가 이미 로그인된 내 크롬을 그대로 쓰게 해 줍니다.
+Nabitab은 MCP를 지원하는 AI 에이전트가 이미 로그인된 내 크롬을 그대로 쓰게 해 줍니다.
 
 에이전트는 자기 전용 크롬 창에서 일하므로 내 탭은 건드리지 않습니다. 에이전트가 무엇을 하는지 항상 보이고, 언제든 멈출 수 있습니다.
 
@@ -56,9 +56,9 @@ Nabitab은 AI 에이전트(Claude Code, Codex, Gemini CLI, Antigravity, OpenCode
 - 에이전트 원클릭 연결: 툴바 패널에서 설치된 에이전트를 연결하거나, 다른 에이전트용 연결 프롬프트를 복사합니다.
 
 작동 방식
-Nabitab은 이 확장과, 에이전트가 MCP로 연결하는 작은 네이티브 호스트(`nabitab.exe`)로 이루어집니다. 호스트는 `npx nabitab install`로 설치합니다. 확장과 호스트는 내 PC 안에서만 서로 통신합니다. Nabitab에는 서버가 없고, 개발자에게 아무것도 보내지 않습니다.
+Nabitab은 이 확장과, 에이전트가 MCP로 연결하는 작은 네이티브 호스트(`nabitab.exe`)로 이루어집니다. 호스트는 Nabitab 사이트의 한 줄 설치 명령으로 설치합니다. 확장과 호스트는 내 PC 안에서만 서로 통신합니다. Nabitab에는 서버가 없고, 개발자에게 아무것도 보내지 않습니다.
 
-요구 사항: Windows 10 또는 11, Node.js 18 이상(최초 1회 `npx` 설치용).
+요구 사항: Windows 10 또는 11, 또는 macOS(베타).
 
 ## Privacy practices tab
 
