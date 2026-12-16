@@ -24,7 +24,7 @@ What to enter in the Chrome Web Store Developer Dashboard for Nabitab. Copy the 
 
 ### Description (English)
 
-Nabitab lets an AI agent that supports MCP use your own Chrome, with the accounts you are already signed in to.
+Nabitab is a browser automation tool for AI agents. It lets an agent that supports MCP use your own Chrome, with the accounts you are already signed in to.
 
 The agent works in its own Chrome window, so your tabs stay yours. You always see what it is doing and can stop it at any time.
 
@@ -43,7 +43,7 @@ Requirements: Windows 10 or 11, or macOS (beta).
 
 ### Description (Korean)
 
-Nabitab은 MCP를 지원하는 AI 에이전트가 이미 로그인된 내 크롬을 그대로 쓰게 해 줍니다.
+Nabitab은 AI 에이전트용 브라우저 자동화 도구입니다. MCP를 지원하는 AI 에이전트가 이미 로그인된 내 크롬을 그대로 쓰게 해 줍니다.
 
 에이전트는 자기 전용 크롬 창에서 일하므로 내 탭은 건드리지 않습니다. 에이전트가 무엇을 하는지 항상 보이고, 언제든 멈출 수 있습니다.
 

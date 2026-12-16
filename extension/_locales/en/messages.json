@@ -1,6 +1,6 @@
 {
   "description": {
-    "message": "Let your AI agent use your own logged-in Chrome in its own window, with live status, a Stop button, and site blocking."
+    "message": "A browser automation tool for AI agents. Your agent uses your own logged-in Chrome in its own window, with a Stop button."
   },
   "openChat": {
     "message": "Open Nabitab chat"
