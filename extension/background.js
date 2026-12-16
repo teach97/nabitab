@@ -78,7 +78,7 @@ chrome.commands.onCommand.addListener((cmd, tab) => { if (cmd === 'open-chat') o
 // ---- 설정(팝업·설정 페이지에서 바꿉니다) ----
 const DEFAULT_SETTINGS = {
   blocked: [], // 에이전트가 손대지 못할 사이트(도메인)
-  approval: 'ask', // 민감한 동작(보내기·게시·결제·삭제 등): allow(전부 허용) · ask(돈이 걸리거나 되돌릴 수 없는 동작만 묻기) · block(아예 막기)
+  approval: 'ask', // 민감한 동작(보내기·게시·결제·삭제 등): allow(전부 허용) · ask(금전 관련 동작과 되돌릴 수 없는 동작만 묻기) · block(아예 막기)
   reclaim: 'auto', // 사용자에게 넘어간 작업 공간을 에이전트가 되찾을 때: auto(바로) · ask(사용자 승인)
   glow: true, // 에이전트 창 가장자리 빛
   pillPos: 'bottom', // 상태 표시 위치: bottom · top
@@ -431,7 +431,7 @@ chrome.runtime.onMessage.addListener((m, sender) => {
 });
 
 // ---- 승인(설정 > 안전) ----
-// 민감한 동작(RISKY)은 설정에 따라 그대로 누르거나(allow), 돈이 걸리거나 되돌릴 수 없는 동작(DANGER)만 에이전트 창에 허용·거부를 띄우고 기다리거나(ask), 아예 막습니다(block).
+// 민감한 동작(RISKY)은 설정에 따라 그대로 누르거나(allow), 금전 관련 동작과 되돌릴 수 없는 동작(DANGER)만 에이전트 창에 허용·거부를 띄우고 기다리거나(ask), 아예 막습니다(block).
 // 호스트가 명령 응답을 35초까지 기다리므로 25초만 기다리고, 그 뒤에 사용자가 허용하면 2분 안에 같은 동작을 다시 보낼 때 통과시킵니다.
 const RISKY = /(보내기|전송|제출|게시|공유|올리기|등록|댓글|답글|결제|구매|주문|송금|이체|삭제|탈퇴|팔로우|좋아요|\b(send|post|tweet|reply|publish|share|submit|pay|buy|purchase|order|checkout|transfer|delete|remove|follow|like|retweet|repost)\b)/i;
 const DANGER = /(결제|구매|주문|송금|이체|삭제|탈퇴|\b(pay|buy|purchase|order|checkout|transfer|delete|remove)\b)/i;
