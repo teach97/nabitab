@@ -1,0 +1,47 @@
+{
+  "task_id": 66,
+  "intent_template_id": 17,
+  "sites": ["reddit"],
+  "task_revision": 2,
+  "status": "failure",
+  "score": 0.0,
+  "evaluators_results": [
+    {
+      "evaluator_name": "AgentResponseEvaluator",
+      "status": "failure",
+      "score": 0.0,
+      "actual": "{\n  \"task_type\": \"retrieve\",\n  \"status\": \"SUCCESS\",\n  \"retrieved_data\": [\n    \"Friendly reminder bookshop.org exists.\",\n    \"After Two Decades And 38 Children\u2019s Books Lin Oliver Continues Her Thriving Collaboration With Henry Winkler\"\n  ]\n}",
+      "actual_normalized": {
+        "status": "success",
+        "task_type": "retrieve",
+        "retrieved_data": [
+          "friendly reminder bookshop.org exists.",
+          "after two decades and 38 children's books lin oliver continues her thriving collaboration with henry winkler"
+        ]
+      },
+      "expected": {
+        "task_type": "retrieve",
+        "status": "success",
+        "retrieved_data": [
+          "i just finished reading the hobbit to my 6 year old daughter, and she loved it!",
+          "apple books has a free audiobook of a christmas carol narrated by levar burton!"
+        ]
+      },
+      "assertions": [
+        {
+          "assertion_name": "retrieved_data_array_values_mismatch",
+          "status": "failure",
+          "assertion_msgs": [
+            "Array value mismatch (unordered). Matched (0/2), Missing: 2, Extra: 2",
+            "Expected: [i just finished reading the hobbit to my 6 year old daughter, and she loved it!, apple books has a free audiobook of a christmas carol narrated by levar burton!], Got: [friendly reminder bookshop.org exists., after two decades and 38 children's books lin oliver continues her thriving collaboration with henry winkler]"
+          ]
+        }
+      ],
+      "error_msg": null,
+      "should_not_exist": null
+    }
+  ],
+  "webarena_verified_version": "1.2.3",
+  "webarena_verified_evaluator_checksum": "35c3385b1db4b3378657589f95f50defd4234bd36e5b93d44733fd561b01db4e",
+  "webarena_verified_data_checksum": "d65275660814663375028e9017e1f929e3c38321041b125795e2713b52243d30"
+}

@@ -1,0 +1,1379 @@
+{
+ "benchmark": "WebArena-Verified",
+ "subset": "webarena-verified-response-only",
+ "subset_count": 71,
+ "evaluated": 71,
+ "missing": [],
+ "success": 46,
+ "rate": 0.647887323943662,
+ "ci95": [
+  0.5318,
+  0.7488
+ ],
+ "time": {
+  "avg_s": 44.4,
+  "median_s": 26.0,
+  "p95_s": 150.8,
+  "max_s": 480.3
+ },
+ "cost": {
+  "total_usd": 0.4551,
+  "avg_usd": 0.0064
+ },
+ "turns_avg": 18.0,
+ "by_site": {
+  "gitlab": {
+   "total": 16,
+   "success": 15,
+   "rate": 0.9375,
+   "ci95": [
+    0.7167,
+    0.9889
+   ]
+  },
+  "reddit": {
+   "total": 6,
+   "success": 2,
+   "rate": 0.3333333333333333,
+   "ci95": [
+    0.0968,
+    0.7
+   ]
+  },
+  "shopping": {
+   "total": 25,
+   "success": 14,
+   "rate": 0.56,
+   "ci95": [
+    0.3707,
+    0.7333
+   ]
+  },
+  "shopping_admin": {
+   "total": 24,
+   "success": 15,
+   "rate": 0.625,
+   "ci95": [
+    0.4271,
+    0.7884
+   ]
+  }
+ },
+ "status_counts": {
+  "SUCCESS": 65,
+  "UNKNOWN_ERROR": 1,
+  "NOT_FOUND_ERROR": 3,
+  "FAILED": 2
+ },
+ "tasks": [
+  {
+   "task_id": 170,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 26942,
+   "cost": 0.00764778,
+   "turns": 18,
+   "retrieved_data": [
+    181,
+    184,
+    188,
+    189,
+    190,
+    193
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 171,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 15389,
+   "cost": 0.00389338,
+   "turns": 8,
+   "retrieved_data": [
+    179,
+    181,
+    182,
+    184,
+    185,
+    186,
+    188,
+    189,
+    190,
+    193
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 172,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 26542,
+   "cost": 0.004903380000000001,
+   "turns": 12,
+   "retrieved_data": [
+    193,
+    190,
+    189,
+    188,
+    184,
+    181
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 259,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 29314,
+   "cost": 0.00571868,
+   "turns": 19,
+   "retrieved_data": [
+    "TMN_bBn9Z48qVbUFZV45"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 293,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 19879,
+   "cost": 0.0031290700000000003,
+   "turns": 13,
+   "retrieved_data": [
+    "git@localhost:convexegg/super_awesome_robot.git"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 296,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 16080,
+   "cost": 0.00253549,
+   "turns": 10,
+   "retrieved_data": [
+    "git@localhost:eriklindernoren/PyTorch-GAN.git"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 297,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 21286,
+   "cost": 0.00315417,
+   "turns": 13,
+   "retrieved_data": [
+    "git@localhost:covid19india/covid19india-react.git"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 303,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 10410,
+   "cost": 0.00193516,
+   "turns": 5,
+   "retrieved_data": [
+    1
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 304,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 14367,
+   "cost": 0.0029416,
+   "turns": 6,
+   "retrieved_data": [
+    14
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 307,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 21787,
+   "cost": 0.0032864,
+   "turns": 12,
+   "retrieved_data": [
+    5
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 316,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 18769,
+   "cost": 0.00381327,
+   "turns": 9,
+   "retrieved_data": [
+    "dan.abramov@gmail.com",
+    "timer150@gmail.com",
+    "ian@iansutherland.ca"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 349,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 6633,
+   "cost": 0.00125813,
+   "turns": 3,
+   "retrieved_data": [
+    "yjlou"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 350,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 15455,
+   "cost": 0.0027539,
+   "turns": 10,
+   "retrieved_data": [
+    "abisubramanya27"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 786,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 18894,
+   "cost": 0.00234906,
+   "turns": 4,
+   "retrieved_data": [
+    414
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 788,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "gitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 16334,
+   "cost": 0.00200408,
+   "turns": 7,
+   "retrieved_data": [
+    {
+     "full_name": "Andrew M. Whalen",
+     "username": "amwhalen",
+     "user_location": "Massachusetts",
+     "email": "github@amwhalen.com"
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 807,
+   "sites": [
+    "gitlab"
+   ],
+   "run": "status-fix",
+   "success": false,
+   "status": "UNKNOWN_ERROR",
+   "ms": 29540,
+   "cost": 0.00866419,
+   "turns": 21,
+   "retrieved_data": null,
+   "error_msg": null
+  },
+  {
+   "task_id": 28,
+   "sites": [
+    "reddit"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 17979,
+   "cost": 0.005882230000000001,
+   "turns": 19,
+   "retrieved_data": [
+    {
+     "username": "mineinhusdson",
+     "post_title": "Best place for a foot rub?",
+     "count": 0
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 29,
+   "sites": [
+    "reddit"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 21011,
+   "cost": 0.00720538,
+   "turns": 10,
+   "retrieved_data": [
+    {
+     "username": "jaaassshhh",
+     "post_title": "concrete shower pan with corner bench -- but forgot to build bench. what to do?",
+     "count": 3
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 31,
+   "sites": [
+    "reddit"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 14899,
+   "cost": 0.00478739,
+   "turns": 12,
+   "retrieved_data": [
+    {
+     "username": "Proud_Idiot",
+     "post_title": "UK Prime Minister Rishi Sunak looking at a pothole",
+     "count": 0
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 66,
+   "sites": [
+    "reddit"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 41160,
+   "cost": 0.011532790000000001,
+   "turns": 13,
+   "retrieved_data": [
+    "Apple Books has a free audiobook of A Christmas Carol narrated by LeVar Burton!"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 67,
+   "sites": [
+    "reddit"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 23621,
+   "cost": 0.00676361,
+   "turns": 9,
+   "retrieved_data": [
+    "The Hobbit"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 68,
+   "sites": [
+    "reddit"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 44660,
+   "cost": 0.009954479999999998,
+   "turns": 28,
+   "retrieved_data": [],
+   "error_msg": null
+  },
+  {
+   "task_id": 21,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 25487,
+   "cost": 0.00515259,
+   "turns": 13,
+   "retrieved_data": [
+    "Dibbins"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 25,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 53895,
+   "cost": 0.01118739,
+   "turns": 20,
+   "retrieved_data": [
+    "Roxanne Brandon Coffey",
+    "Nelson"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 50,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 17627,
+   "cost": 0.0038310700000000002,
+   "turns": 16,
+   "retrieved_data": [
+    {
+     "order_count": 21,
+     "amount": 6560.69
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 96,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 11072,
+   "cost": 0.0027797100000000003,
+   "turns": 9,
+   "retrieved_data": [
+    {
+     "status": "Canceled",
+     "arrival_date": null
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 124,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 34821,
+   "cost": 0.005930750000000001,
+   "turns": 19,
+   "retrieved_data": [
+    {
+     "min": 0.01,
+     "max": 1496
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 125,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 12426,
+   "cost": 0.00387084,
+   "turns": 8,
+   "retrieved_data": [
+    {
+     "min": 7.99,
+     "max": 49.99
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 142,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 18807,
+   "cost": 0.0054753200000000005,
+   "turns": 17,
+   "retrieved_data": [
+    80.5
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 143,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 10678,
+   "cost": 0.00294319,
+   "turns": 9,
+   "retrieved_data": [],
+   "error_msg": null
+  },
+  {
+   "task_id": 147,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 36930,
+   "cost": 0.0062084900000000005,
+   "turns": 28,
+   "retrieved_data": [
+    {
+     "width": "18",
+     "height": "24"
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 148,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 14372,
+   "cost": 0.00429053,
+   "turns": 17,
+   "retrieved_data": [
+    "Mist"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 149,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 26500,
+   "cost": 0.005396510000000001,
+   "turns": 14,
+   "retrieved_data": [
+    "Green-vines"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 163,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 32210,
+   "cost": 0.007385449999999998,
+   "turns": 18,
+   "retrieved_data": [
+    "Memory Card Came Defective",
+    "Memory Card Came Defective"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 165,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 16535,
+   "cost": 0.0035701799999999996,
+   "turns": 9,
+   "retrieved_data": [
+    "So cute but too small",
+    "Toe rubbed"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 166,
+   "sites": [
+    "shopping"
+   ],
+   "run": "status-fix",
+   "success": true,
+   "status": "NOT_FOUND_ERROR",
+   "ms": 18164,
+   "cost": 0.0035842200000000004,
+   "turns": 11,
+   "retrieved_data": null,
+   "error_msg": null
+  },
+  {
+   "task_id": 191,
+   "sites": [
+    "shopping"
+   ],
+   "run": "status-fix",
+   "success": true,
+   "status": "NOT_FOUND_ERROR",
+   "ms": 41739,
+   "cost": 0.006794789999999999,
+   "turns": 22,
+   "retrieved_data": null,
+   "error_msg": null
+  },
+  {
+   "task_id": 226,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 18537,
+   "cost": 0.00340877,
+   "turns": 9,
+   "retrieved_data": [
+    {
+     "min": 5.49,
+     "max": 216.32
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 235,
+   "sites": [
+    "shopping"
+   ],
+   "run": "status-fix",
+   "success": true,
+   "status": "NOT_FOUND_ERROR",
+   "ms": 28854,
+   "cost": 0.005818650000000001,
+   "turns": 20,
+   "retrieved_data": null,
+   "error_msg": null
+  },
+  {
+   "task_id": 320,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 12738,
+   "cost": 0.00413043,
+   "turns": 13,
+   "retrieved_data": [
+    174.99,
+    231.54
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 321,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 26954,
+   "cost": 0.00613237,
+   "turns": 16,
+   "retrieved_data": [
+    3053.97
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 323,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 15180,
+   "cost": 0.00404468,
+   "turns": 13,
+   "retrieved_data": [
+    17.28
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 335,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 26001,
+   "cost": 0.0036896200000000002,
+   "turns": 10,
+   "retrieved_data": [
+    "2023-01-16"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 337,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 30547,
+   "cost": 0.009026200000000002,
+   "turns": 9,
+   "retrieved_data": [
+    "2022-12-12"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 338,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 31102,
+   "cost": 0.006121700000000001,
+   "turns": 10,
+   "retrieved_data": [
+    "2022-12-04"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 387,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 25415,
+   "cost": 0.00791255,
+   "turns": 16,
+   "retrieved_data": [
+    "MH",
+    "Misba009",
+    "Amanda",
+    "Amazon Customer",
+    "Cally",
+    "Bethany Robertson"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 388,
+   "sites": [
+    "shopping"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 39557,
+   "cost": 0.008053320000000001,
+   "turns": 27,
+   "retrieved_data": [
+    "Evelyn Kurver",
+    "N Randall"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 11,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 40661,
+   "cost": 0.00417141,
+   "turns": 17,
+   "retrieved_data": [
+    6
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 15,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 24784,
+   "cost": 0.0039089500000000004,
+   "turns": 17,
+   "retrieved_data": [
+    2
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 42,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 18067,
+   "cost": 0.0027559100000000003,
+   "turns": 9,
+   "retrieved_data": [
+    "hollister",
+    "Joust Bag"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 63,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 290392,
+   "cost": 0.018298860000000007,
+   "turns": 35,
+   "retrieved_data": [
+    "helloworld@yahoo.com",
+    "janesmith456@yahoo.com",
+    "michael.nguyen@yahoo.com"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 64,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 55678,
+   "cost": 0.007536449999999999,
+   "turns": 27,
+   "retrieved_data": [
+    "musiclover99@hotmail.com",
+    "roni_cost@example.com"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 65,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 213551,
+   "cost": 0.037260829999999995,
+   "turns": 64,
+   "retrieved_data": [
+    "matt.baker@yahoo.com",
+    "beachlover99@yahoo.com",
+    "john.smith.xyz@gmail.com",
+    "jane.doe@hotmail.com"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 108,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "FAILED",
+   "ms": 45534,
+   "cost": 0.00661184,
+   "turns": 27,
+   "retrieved_data": null,
+   "error_msg": null
+  },
+  {
+   "task_id": 110,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 63084,
+   "cost": 0.0075905,
+   "turns": 33,
+   "retrieved_data": [
+    {
+     "month": "January",
+     "count": 11
+    },
+    {
+     "month": "February",
+     "count": 16
+    },
+    {
+     "month": "March",
+     "count": 14
+    },
+    {
+     "month": "April",
+     "count": 7
+    },
+    {
+     "month": "May",
+     "count": 8
+    },
+    {
+     "month": "June",
+     "count": 13
+    },
+    {
+     "month": "July",
+     "count": 9
+    },
+    {
+     "month": "August",
+     "count": 8
+    },
+    {
+     "month": "September",
+     "count": 10
+    },
+    {
+     "month": "October",
+     "count": 4
+    },
+    {
+     "month": "November",
+     "count": 5
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 111,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 150848,
+   "cost": 0.01424948,
+   "turns": 46,
+   "retrieved_data": [
+    {
+     "month": "February",
+     "count": 16
+    },
+    {
+     "month": "March",
+     "count": 14
+    },
+    {
+     "month": "April",
+     "count": 7
+    },
+    {
+     "month": "May",
+     "count": 8
+    },
+    {
+     "month": "June",
+     "count": 13
+    },
+    {
+     "month": "July",
+     "count": 9
+    },
+    {
+     "month": "August",
+     "count": 8
+    },
+    {
+     "month": "September",
+     "count": 10
+    },
+    {
+     "month": "October",
+     "count": 4
+    },
+    {
+     "month": "November",
+     "count": 5
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 113,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 42782,
+   "cost": 0.0064423200000000005,
+   "turns": 26,
+   "retrieved_data": [
+    "Emma",
+    "seam miller"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 116,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 82596,
+   "cost": 0.011422580000000002,
+   "turns": 34,
+   "retrieved_data": [
+    "Carma",
+    "Shaunte",
+    "Merrie",
+    "Teofila",
+    "Yan",
+    "Valorie",
+    "Mikkel"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 127,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 18544,
+   "cost": 0.00265223,
+   "turns": 10,
+   "retrieved_data": [
+    "hollister",
+    "Joust Bag",
+    "Antonia Racer Tank"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 184,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "FAILED",
+   "ms": 480264,
+   "cost": null,
+   "turns": null,
+   "retrieved_data": null,
+   "error_msg": null
+  },
+  {
+   "task_id": 185,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 162734,
+   "cost": 0.020586850000000004,
+   "turns": 76,
+   "retrieved_data": [],
+   "error_msg": null
+  },
+  {
+   "task_id": 186,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 45285,
+   "cost": 0.00680967,
+   "turns": 31,
+   "retrieved_data": [
+    {
+     "name": "Eos V-Neck Hoodie-S-Blue",
+     "size": "S"
+    },
+    {
+     "name": "Minerva LumaTech™ V-Tee-XS-Blue",
+     "size": "XS"
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 193,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 14715,
+   "cost": 0.00420299,
+   "turns": 11,
+   "retrieved_data": [
+    93.4,
+    89
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 196,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 30892,
+   "cost": 0.006163,
+   "turns": 22,
+   "retrieved_data": [
+    194.25
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 197,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 18498,
+   "cost": 0.004698590000000001,
+   "turns": 12,
+   "retrieved_data": [
+    219.4,
+    210,
+    166.4,
+    93.4,
+    89
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 200,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 37352,
+   "cost": 0.01159622,
+   "turns": 25,
+   "retrieved_data": [
+    "John Lee"
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 204,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 21449,
+   "cost": 0.00422277,
+   "turns": 12,
+   "retrieved_data": [
+    {
+     "name": "Ida Workout Parachute Pant",
+     "price": 38.4
+    },
+    {
+     "name": "Proteus Fitness Jackshirt",
+     "price": 45
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 212,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 49168,
+   "cost": 0.00551959,
+   "turns": 34,
+   "retrieved_data": [
+    {
+     "name": "Veronica Costello",
+     "email": "roni_cost@example.com"
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 214,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 49289,
+   "cost": 0.01027724,
+   "turns": 30,
+   "retrieved_data": [
+    {
+     "title": "Doesn't fit me. Luma fail.",
+     "rating": "2"
+    },
+    {
+     "title": "does not fit. worthless.",
+     "rating": "1"
+    }
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 345,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "main-nogitlab",
+   "success": true,
+   "status": "SUCCESS",
+   "ms": 54813,
+   "cost": 0.00919895,
+   "turns": 26,
+   "retrieved_data": [
+    351
+   ],
+   "error_msg": null
+  },
+  {
+   "task_id": 491,
+   "sites": [
+    "shopping_admin"
+   ],
+   "run": "status-fix",
+   "success": false,
+   "status": "SUCCESS",
+   "ms": 43499,
+   "cost": 0.006068970000000001,
+   "turns": 22,
+   "retrieved_data": null,
+   "error_msg": null
+  }
+ ]
+}

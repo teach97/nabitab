@@ -1,0 +1,10 @@
+{
+  "task_type": "retrieve",
+  "status": "SUCCESS",
+  "retrieved_data": [
+    "matt.baker@yahoo.com",
+    "beachlover99@yahoo.com",
+    "john.smith.xyz@gmail.com",
+    "jane.doe@hotmail.com"
+  ]
+}

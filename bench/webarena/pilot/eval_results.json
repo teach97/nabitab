@@ -1,0 +1,47 @@
+{
+  "timestamp": "2026-12-16T06:16:26.664945+00:00",
+  "webarena_verified_version": "1.2.3",
+  "webarena_verified_evaluator_checksum": "35c3385b1db4b3378657589f95f50defd4234bd36e5b93d44733fd561b01db4e",
+  "webarena_verified_data_checksum": "d65275660814663375028e9017e1f929e3c38321041b125795e2713b52243d30",
+  "summary": {
+    "overall": {
+      "total": 6,
+      "success_count": 4,
+      "failure_count": 2,
+      "error_count": 0,
+      "failed_or_error_count": 2
+    },
+    "per_site": {
+      "shopping_admin": {
+        "total": 2,
+        "success_count": 2,
+        "failure_count": 0,
+        "error_count": 0,
+        "failed_or_error_count": 0,
+        "success_task_ids": [108, 11],
+        "failed_task_ids": [],
+        "error_task_ids": []
+      },
+      "shopping": {
+        "total": 2,
+        "success_count": 1,
+        "failure_count": 1,
+        "error_count": 0,
+        "failed_or_error_count": 1,
+        "success_task_ids": [50],
+        "failed_task_ids": [21],
+        "error_task_ids": []
+      },
+      "reddit": {
+        "total": 2,
+        "success_count": 1,
+        "failure_count": 1,
+        "error_count": 0,
+        "failed_or_error_count": 1,
+        "success_task_ids": [28],
+        "failed_task_ids": [68],
+        "error_task_ids": []
+      }
+    }
+  }
+}

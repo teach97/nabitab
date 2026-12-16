@@ -1,0 +1,14 @@
+{
+  "task_type": "retrieve",
+  "status": "SUCCESS",
+  "retrieved_data": [
+    {
+      "title": "Doesn't fit me. Luma fail.",
+      "rating": "2"
+    },
+    {
+      "title": "does not fit. worthless.",
+      "rating": "1"
+    }
+  ]
+}

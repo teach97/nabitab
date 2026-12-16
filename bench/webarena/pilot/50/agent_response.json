@@ -1,0 +1,10 @@
+{
+  "task_type": "retrieve",
+  "status": "SUCCESS",
+  "retrieved_data": [
+    {
+      "order_count": 21,
+      "amount": 6560.69
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "task_type": "retrieve",
+  "status": "SUCCESS",
+  "retrieved_data": [
+    {
+      "width": "18",
+      "height": "24"
+    }
+  ]
+}

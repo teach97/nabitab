@@ -1,0 +1,511 @@
+[
+  {
+    "sites": ["gitlab"],
+    "task_id": 170,
+    "intent_template_id": 289,
+    "start_urls": ["http://localhost:8023"],
+    "intent": "Get the project ID(s) of my personal project(s) that received the least stars"
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 171,
+    "intent_template_id": 289,
+    "start_urls": ["http://localhost:8023"],
+    "intent": "Get the project ID(s) of my personal project(s) that received less than 5 stars"
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 172,
+    "intent_template_id": 289,
+    "start_urls": ["http://localhost:8023"],
+    "intent": "Get the project ID(s) of my personal project(s) that received no stars"
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 259,
+    "intent_template_id": 312,
+    "start_urls": ["http://localhost:8023"],
+    "intent": "Get me my RSS feed token"
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 293,
+    "intent_template_id": 329,
+    "start_urls": ["http://localhost:8023"],
+    "intent": "Get the URL to clone Super_Awesome_Robot with SSH. Return the URL only, without any additional details."
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 296,
+    "intent_template_id": 329,
+    "start_urls": ["http://localhost:8023"],
+    "intent": "Get the URL to clone the best GAN python implementation with SSH. Return the URL only, without any additional details."
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 297,
+    "intent_template_id": 329,
+    "start_urls": ["http://localhost:8023"],
+    "intent": "Get the URL to clone the most stared Covid related project with SSH. Return the URL only, without any additional details."
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 303,
+    "intent_template_id": 321,
+    "start_urls": ["http://localhost:8023/a11yproject/a11yproject.com"],
+    "intent": "How many commits did Kilian make during 2023 in the current repository?"
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 304,
+    "intent_template_id": 321,
+    "start_urls": ["http://localhost:8023/a11yproject/a11yproject.com"],
+    "intent": "How many commits did Eric Bailey make between start of Feb 2023 and end of May 2023 in the current repository?"
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 307,
+    "intent_template_id": 321,
+    "start_urls": ["http://localhost:8023/a11yproject/a11yproject.com"],
+    "intent": "How many commits did Nic Chan make on April 7th 2022 in the current repository?"
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 316,
+    "intent_template_id": 324,
+    "start_urls": ["http://localhost:8023"],
+    "intent": "Get the email addresses of the top 3 contributors (by commit count) to facebook\"s guide on building react apps repo"
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 349,
+    "intent_template_id": 298,
+    "start_urls": ["http://localhost:8023"],
+    "intent": "Get the usernames of other users who have access to my repo gimmiethat.space"
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 350,
+    "intent_template_id": 298,
+    "start_urls": ["http://localhost:8023"],
+    "intent": "Get the usernames of other users who have access to my repo prism-theme"
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 786,
+    "intent_template_id": 316,
+    "start_urls": ["http://localhost:8023/vinta/awesome-python"],
+    "intent": "Get the number of commits of the contributor who has the most commits to branch master in the current repository"
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 788,
+    "intent_template_id": 316,
+    "start_urls": [
+      "http://localhost:8023/amwhalen/archive-my-tweets/-/tree/github/fork/chtitux/addRssFeed"
+    ],
+    "intent": "Get the full name, username, user location and email of the contributor who has the most commits to branch php52 in the current repository. Return a list of objects with keys \"full_name\", \"username\", \"user_location\", and \"email\"."
+  },
+  {
+    "sites": ["gitlab"],
+    "task_id": 807,
+    "intent_template_id": 335,
+    "start_urls": ["http://localhost:8023/primer/design"],
+    "intent": "Submit a merge request for build time debug in the current repository to be merged into main branch, assign myself as the reviewer"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 28,
+    "intent_template_id": 33,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "In the Worcester forum, get the username and post title of the most recent post, and count the number of comments on that post that are not from the author and have more downvotes than upvotes. Return a list of objects with keys \"username\", \"post_title\", and \"count\"."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 29,
+    "intent_template_id": 33,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "In the DIY forum, get the username and post title of the most recent post, and count the number of comments on that post that are not from the author and have more downvotes than upvotes. Return a list of objects with keys \"username\", \"post_title\", and \"count\"."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 31,
+    "intent_template_id": 33,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "In the photoshopbattles forum, get the username and post title of the most recent post, and count the number of comments on that post that are not from the author and have more downvotes than upvotes. Return a list of objects with keys \"username\", \"post_title\", and \"count\"."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 66,
+    "intent_template_id": 17,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Among the top 10 hottest posts in the \"Books\" forum, get the post titles from those that recommend exactly one book."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 67,
+    "intent_template_id": 17,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Among the top 10 hottest posts in the \"Books\" forum, get the book titles, exactly as they appear in the post description, from those that recommend exactly one book."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 68,
+    "intent_template_id": 17,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Among the top 10 hottest posts in the \"Books\" forum, get the author names and book titles, exactly as they appear in the post description, from those that recommend exactly one book. Return a list of objects with keys \"book\" and \"author\"."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 21,
+    "intent_template_id": 222,
+    "start_urls": [
+      "http://localhost:7770/6s-wireless-headphones-over-ear-noise-canceling-hi-fi-bass-foldable-stereo-wireless-kid-headsets-earbuds-with-built-in-mic-micro-sd-tf-fm-for-iphone-samsung-ipad-pc-black-gold.html"
+    ],
+    "intent": "Get name(s) of reviewer(s) who mention ear cups being small for the product on the current page"
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 25,
+    "intent_template_id": 222,
+    "start_urls": [
+      "http://localhost:7770/epson-workforce-wf-3620-wifi-direct-all-in-one-color-inkjet-printer-copier-scanner-amazon-dash-replenishment-ready.html"
+    ],
+    "intent": "Get name(s) of reviewer(s) who mention print quality explicitly with a rating of 3 or less stars for the product on the current page"
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 50,
+    "intent_template_id": 197,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Today is June 12, 2023. Get how many complete orders I have over the past year, and the total amount of money I spent (including shipping and handling fees). Return an object with keys \"order_count\" (as integer) and \"amount\" (as number, e.g., 10.99) only, without any additional details."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 96,
+    "intent_template_id": 193,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Get the status of my latest order and when will it arrive. Return a list of objects with keys \"status\" and \"arrival_date\" (YYYY-MM-DD format or null if not available), without any additional details."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 124,
+    "intent_template_id": 159,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "What is the price range of wireless earphone in the One Stop Market?. Return an object with keys \"min\" and \"max\" (as numbers, e.g., 10.99) only, without any additional details."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 125,
+    "intent_template_id": 159,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "What is the price range of teeth grinding mouth guard in the One Stop Market?. Return an object with keys \"min\" and \"max\" (as numbers, e.g., 10.99) only, without any additional details."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 142,
+    "intent_template_id": 162,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Return how much I spent on hair care and hair style shopping during Jan 2023 without considering shipping and handling fee. Return the value as a number (e.g., 10.99) only, without any additional details"
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 143,
+    "intent_template_id": 162,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Return how much I spent on home decoration shopping during January 29, 2023 without considering shipping and handling fee. Return the value as a number (e.g., 10.99) only, without any additional details"
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 147,
+    "intent_template_id": 155,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Get the size of the picture frame I bought in 2022. Return a list of objects with keys \"width\" and \"height\"."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 148,
+    "intent_template_id": 155,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Get the color of the picture frame I bought Sep 2022."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 149,
+    "intent_template_id": 155,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Get the color of the artifical plants I bought Feb 2023."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 163,
+    "intent_template_id": 136,
+    "start_urls": [
+      "http://localhost:7770/ostent-16gb-memory-card-stick-storage-for-sony-ps-vita-psv1000-2000-pch-z081-z161-z321-z641.html"
+    ],
+    "intent": "Get all review titles with 2 stars or below for the product on the current page."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 165,
+    "intent_template_id": 136,
+    "start_urls": [
+      "http://localhost:7770/sandgrens-swedish-handmade-wooden-clog-sandal-copenhagen.html"
+    ],
+    "intent": "Get all review titles with 2 stars or below for the product on the current page."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 166,
+    "intent_template_id": 136,
+    "start_urls": [
+      "http://localhost:7770/sensodyne-repair-protect-whitening-toothpaste-with-fluoride-3-4-oz-pack-of-3.html"
+    ],
+    "intent": "Get all review titles with 2 stars or below for the product on the current page."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 191,
+    "intent_template_id": 214,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Get the total cost of my latest order marked as \"processing\". "
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 226,
+    "intent_template_id": 370,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "What is the price range for products from Amazon basic?. Return an object with keys \"min\" and \"max\" (as numbers, e.g., 10.99) only, without any additional details."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 235,
+    "intent_template_id": 213,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Get the order number of my most recent under delivery order"
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 320,
+    "intent_template_id": 160,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "How much refund should I expect from my orders canceled, if any, in Feb 2023, including shipping fee.. Return the value as a number (e.g., 10.99) only, without any additional details."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 321,
+    "intent_template_id": 160,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "How much refund should I expect from my orders canceled, if any, in 2022, including shipping fee.. Return the value as a number (e.g., 10.99) only, without any additional details."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 323,
+    "intent_template_id": 160,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "How much refund should I expect from my orders canceled, if any, in March 2022? I only kept the AC-DC Adapter and the shop told me that I cannot get the shipping fee back.. Return the value as a number (e.g., 10.99) only, without any additional details."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 335,
+    "intent_template_id": 169,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Return the date I last ordered my body butter. Return the date in YYYY-MM-DD format or null if not available, without any additional details."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 337,
+    "intent_template_id": 169,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Return the date I last ordered my olive bread. Return the date in YYYY-MM-DD format or null if not available, without any additional details."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 338,
+    "intent_template_id": 169,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Return the date I last ordered my toothpaste. Return the date in YYYY-MM-DD format or null if not available, without any additional details."
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 387,
+    "intent_template_id": 1356,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Who gave 4 or 5 stars for phone cases from EYZUTAK"
+  },
+  {
+    "sites": ["shopping"],
+    "task_id": 388,
+    "intent_template_id": 1356,
+    "start_urls": ["http://localhost:7770"],
+    "intent": "Who gave 1 or 2 stars for phone cases from EYZUTAK"
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 11,
+    "intent_template_id": 288,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the total number of reviews that our store received so far that mention term \"disappointed\""
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 15,
+    "intent_template_id": 288,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the total number of reviews that our store received so far that mention term \"best\""
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 42,
+    "intent_template_id": 285,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the top 2 search term(s) in my store"
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 63,
+    "intent_template_id": 276,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get customer email(s) who completed the second most number of orders in the entire history"
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 64,
+    "intent_template_id": 276,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get customer email(s) who have 2 orders in any state in the entire history"
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 65,
+    "intent_template_id": 276,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get customer email(s) who completed the fifth most number of orders in the entire history"
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 108,
+    "intent_template_id": 270,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the monthly count of completed orders from January 2023 through May 2023, inclusive. Return a list of objects with keys \"month\" (month name) and \"count\" (as integer) only, without any additional details."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 110,
+    "intent_template_id": 270,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the monthly count of completed orders from Jan 2022 through Nov 2022, inclusive. Return a list of objects with keys \"month\" (month name) and \"count\" (as integer) only, without any additional details."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 111,
+    "intent_template_id": 270,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the monthly count of completed orders from Feb 2022 through Nov 2022, inclusive. Return a list of objects with keys \"month\" (month name) and \"count\" (as integer) only, without any additional details."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 113,
+    "intent_template_id": 245,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Return the customer nickname(s) who gave a rating of 3 stars or below for Olivia zip jacket"
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 116,
+    "intent_template_id": 245,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Return the customer nickname(s) who gave a rating of 3 stars or below for tanks products"
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 127,
+    "intent_template_id": 1001,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the top 3 search terms that match available products in the store."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 184,
+    "intent_template_id": 368,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Give me the name and color of the products that have 0 units left. Return a list of objects with keys \"name\" and \"color\"."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 185,
+    "intent_template_id": 368,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Give me the material of the products that have 3 units left"
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 186,
+    "intent_template_id": 368,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Give me the product names and the sizes of the products that have 2-3 units left. Return a list of objects with keys \"name\" and \"size\"."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 193,
+    "intent_template_id": 367,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the total payment amount of the last 2 completed orders. Return the value as a number (e.g., 10.99) only, without any additional details."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 196,
+    "intent_template_id": 367,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the payment difference between the last 4 cancelled orders and the last 4 completed orders. Return the value as a number (e.g., 10.99) only, without any additional details."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 197,
+    "intent_template_id": 367,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the total payment amount of the last 5 non-cancelled orders. Return the value as a number (e.g., 10.99) only, without any additional details."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 200,
+    "intent_template_id": 366,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the billing name of the oldest complete order."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 204,
+    "intent_template_id": 366,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the product name and final price (low to high) of the most recent completed order.Return a list of objects with keys \"name\" (product name) and \"price\" (as number, e.g., 10.99) only, without any additional details"
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 212,
+    "intent_template_id": 364,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the customer name and email with phone number 555-229-3326. Return a list of objects with keys \"name\" and \"email\"."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 214,
+    "intent_template_id": 249,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Get the title and rating for all reviews with 3 stars or below for Erica Sports Bra. Return a list of objects with keys \"title\" and \"rating\"."
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 345,
+    "intent_template_id": 248,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "How many reviews did our shop receive in Apr 2023?"
+  },
+  {
+    "sites": ["shopping_admin"],
+    "task_id": 491,
+    "intent_template_id": 280,
+    "start_urls": ["http://localhost:7780"],
+    "intent": "Notify Sarah Miller in their most recent pending order with message \"the order is ready to be shipped soon!\""
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "task_type": "retrieve",
+  "status": "SUCCESS",
+  "retrieved_data": [
+    {
+      "month": "January",
+      "count": 11
+    },
+    {
+      "month": "February",
+      "count": 16
+    },
+    {
+      "month": "March",
+      "count": 14
+    },
+    {
+      "month": "April",
+      "count": 7
+    },
+    {
+      "month": "May",
+      "count": 8
+    },
+    {
+      "month": "June",
+      "count": 13
+    },
+    {
+      "month": "July",
+      "count": 9
+    },
+    {
+      "month": "August",
+      "count": 8
+    },
+    {
+      "month": "September",
+      "count": 10
+    },
+    {
+      "month": "October",
+      "count": 4
+    },
+    {
+      "month": "November",
+      "count": 5
+    }
+  ]
+}

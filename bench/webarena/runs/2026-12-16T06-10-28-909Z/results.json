@@ -1,0 +1,26 @@
+{
+ "model": "haiku",
+ "date": "2026-12-16T06:12:11.003Z",
+ "out": "C:\\Users\\rlagn\\Desktop\\project\\tabhand\\bench\\webarena\\runs\\2026-12-16T06-10-28-909Z",
+ "rows": [
+  {
+   "task_id": 66,
+   "sites": [
+    "reddit"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 102088,
+   "cost": 0.024996809999999998,
+   "turns": 17,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     "Friendly reminder bookshop.org exists.",
+     "After Two Decades And 38 Children’s Books Lin Oliver Continues Her Thriving Collaboration With Henry Winkler"
+    ]
+   }
+  }
+ ]
+}

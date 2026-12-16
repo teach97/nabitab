@@ -1,0 +1,60 @@
+2026-12-16 16:15:36,500 - WebArena-Verified - INFO - Using config from --config: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\config.json
+2026-12-16 16:15:36,500 - WebArena-Verified - INFO - Loading config from: 'C:\\Users\\rlagn\\Desktop\\project\\tabhand\\bench\\webarena\\config.json'
+2026-12-16 16:15:36,501 - WebArena-Verified - INFO - Using test_data_file: C:\Users\rlagn\AppData\Roaming\uv\tools\webarena-verified\Lib\site-packages\webarena_verified\assets\dataset\webarena-verified.json
+2026-12-16 16:15:36,501 - WebArena-Verified - INFO - Loading tasks from: 'C:\\Users\\rlagn\\AppData\\Roaming\\uv\\tools\\webarena-verified\\Lib\\site-packages\\webarena_verified\\assets\\dataset\\webarena-verified.json'
+2026-12-16 16:15:36,516 - WebArena-Verified - INFO - Loaded 812 tasks successfully.
+2026-12-16 16:15:36,516 - WebArena-Verified - INFO - WebArenaVerified initialized successfully
+2026-12-16 16:15:36,517 - WebArena-Verified - INFO - Evaluating task 166
+2026-12-16 16:15:36,517 - WebArena-Verified - INFO - Loading agent response from file: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\166\agent_response.json
+2026-12-16 16:15:36,517 - WebArena-Verified - INFO - Loading network trace from file: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\166\network.har
+2026-12-16 16:15:36,518 - WebArena-Verified - INFO - Using test_data_file: C:\Users\rlagn\AppData\Roaming\uv\tools\webarena-verified\Lib\site-packages\webarena_verified\assets\dataset\webarena-verified.json
+2026-12-16 16:15:36,518 - WebArena-Verified - INFO - Starting evaluation for task_id=166, intent_template_id=136
+2026-12-16 16:15:36,520 - WebArena-Verified - INFO - Saved evaluation result to C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\166\eval_result.json
+2026-12-16 16:15:36,520 - WebArena-Verified - INFO - Using config from --config: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\config.json
+2026-12-16 16:15:36,520 - WebArena-Verified - INFO - Loading config from: 'C:\\Users\\rlagn\\Desktop\\project\\tabhand\\bench\\webarena\\config.json'
+2026-12-16 16:15:36,520 - WebArena-Verified - INFO - Using test_data_file: C:\Users\rlagn\AppData\Roaming\uv\tools\webarena-verified\Lib\site-packages\webarena_verified\assets\dataset\webarena-verified.json
+2026-12-16 16:15:36,521 - WebArena-Verified - INFO - Loading tasks from: 'C:\\Users\\rlagn\\AppData\\Roaming\\uv\\tools\\webarena-verified\\Lib\\site-packages\\webarena_verified\\assets\\dataset\\webarena-verified.json'
+2026-12-16 16:15:36,535 - WebArena-Verified - INFO - Loaded 812 tasks successfully.
+2026-12-16 16:15:36,535 - WebArena-Verified - INFO - WebArenaVerified initialized successfully
+2026-12-16 16:15:36,536 - WebArena-Verified - INFO - Evaluating task 191
+2026-12-16 16:15:36,536 - WebArena-Verified - INFO - Loading agent response from file: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\191\agent_response.json
+2026-12-16 16:15:36,536 - WebArena-Verified - INFO - Loading network trace from file: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\191\network.har
+2026-12-16 16:15:36,537 - WebArena-Verified - INFO - Using test_data_file: C:\Users\rlagn\AppData\Roaming\uv\tools\webarena-verified\Lib\site-packages\webarena_verified\assets\dataset\webarena-verified.json
+2026-12-16 16:15:36,537 - WebArena-Verified - INFO - Starting evaluation for task_id=191, intent_template_id=214
+2026-12-16 16:15:36,539 - WebArena-Verified - INFO - Saved evaluation result to C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\191\eval_result.json
+2026-12-16 16:15:36,539 - WebArena-Verified - INFO - Using config from --config: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\config.json
+2026-12-16 16:15:36,539 - WebArena-Verified - INFO - Loading config from: 'C:\\Users\\rlagn\\Desktop\\project\\tabhand\\bench\\webarena\\config.json'
+2026-12-16 16:15:36,539 - WebArena-Verified - INFO - Using test_data_file: C:\Users\rlagn\AppData\Roaming\uv\tools\webarena-verified\Lib\site-packages\webarena_verified\assets\dataset\webarena-verified.json
+2026-12-16 16:15:36,539 - WebArena-Verified - INFO - Loading tasks from: 'C:\\Users\\rlagn\\AppData\\Roaming\\uv\\tools\\webarena-verified\\Lib\\site-packages\\webarena_verified\\assets\\dataset\\webarena-verified.json'
+2026-12-16 16:15:36,554 - WebArena-Verified - INFO - Loaded 812 tasks successfully.
+2026-12-16 16:15:36,554 - WebArena-Verified - INFO - WebArenaVerified initialized successfully
+2026-12-16 16:15:36,555 - WebArena-Verified - INFO - Evaluating task 235
+2026-12-16 16:15:36,555 - WebArena-Verified - INFO - Loading agent response from file: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\235\agent_response.json
+2026-12-16 16:15:36,555 - WebArena-Verified - INFO - Loading network trace from file: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\235\network.har
+2026-12-16 16:15:36,556 - WebArena-Verified - INFO - Using test_data_file: C:\Users\rlagn\AppData\Roaming\uv\tools\webarena-verified\Lib\site-packages\webarena_verified\assets\dataset\webarena-verified.json
+2026-12-16 16:15:36,556 - WebArena-Verified - INFO - Starting evaluation for task_id=235, intent_template_id=213
+2026-12-16 16:15:36,558 - WebArena-Verified - INFO - Saved evaluation result to C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\235\eval_result.json
+2026-12-16 16:15:36,558 - WebArena-Verified - INFO - Using config from --config: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\config.json
+2026-12-16 16:15:36,558 - WebArena-Verified - INFO - Loading config from: 'C:\\Users\\rlagn\\Desktop\\project\\tabhand\\bench\\webarena\\config.json'
+2026-12-16 16:15:36,558 - WebArena-Verified - INFO - Using test_data_file: C:\Users\rlagn\AppData\Roaming\uv\tools\webarena-verified\Lib\site-packages\webarena_verified\assets\dataset\webarena-verified.json
+2026-12-16 16:15:36,558 - WebArena-Verified - INFO - Loading tasks from: 'C:\\Users\\rlagn\\AppData\\Roaming\\uv\\tools\\webarena-verified\\Lib\\site-packages\\webarena_verified\\assets\\dataset\\webarena-verified.json'
+2026-12-16 16:15:36,571 - WebArena-Verified - INFO - Loaded 812 tasks successfully.
+2026-12-16 16:15:36,571 - WebArena-Verified - INFO - WebArenaVerified initialized successfully
+2026-12-16 16:15:36,572 - WebArena-Verified - INFO - Evaluating task 491
+2026-12-16 16:15:36,572 - WebArena-Verified - INFO - Loading agent response from file: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\491\agent_response.json
+2026-12-16 16:15:36,572 - WebArena-Verified - INFO - Loading network trace from file: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\491\network.har
+2026-12-16 16:15:36,573 - WebArena-Verified - INFO - Using test_data_file: C:\Users\rlagn\AppData\Roaming\uv\tools\webarena-verified\Lib\site-packages\webarena_verified\assets\dataset\webarena-verified.json
+2026-12-16 16:15:36,574 - WebArena-Verified - INFO - Starting evaluation for task_id=491, intent_template_id=280
+2026-12-16 16:15:36,576 - WebArena-Verified - INFO - Saved evaluation result to C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\491\eval_result.json
+2026-12-16 16:15:36,576 - WebArena-Verified - INFO - Using config from --config: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\config.json
+2026-12-16 16:15:36,576 - WebArena-Verified - INFO - Loading config from: 'C:\\Users\\rlagn\\Desktop\\project\\tabhand\\bench\\webarena\\config.json'
+2026-12-16 16:15:36,577 - WebArena-Verified - INFO - Using test_data_file: C:\Users\rlagn\AppData\Roaming\uv\tools\webarena-verified\Lib\site-packages\webarena_verified\assets\dataset\webarena-verified.json
+2026-12-16 16:15:36,577 - WebArena-Verified - INFO - Loading tasks from: 'C:\\Users\\rlagn\\AppData\\Roaming\\uv\\tools\\webarena-verified\\Lib\\site-packages\\webarena_verified\\assets\\dataset\\webarena-verified.json'
+2026-12-16 16:15:36,592 - WebArena-Verified - INFO - Loaded 812 tasks successfully.
+2026-12-16 16:15:36,593 - WebArena-Verified - INFO - WebArenaVerified initialized successfully
+2026-12-16 16:15:36,594 - WebArena-Verified - INFO - Evaluating task 807
+2026-12-16 16:15:36,594 - WebArena-Verified - INFO - Loading agent response from file: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\807\agent_response.json
+2026-12-16 16:15:36,594 - WebArena-Verified - INFO - Loading network trace from file: C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\807\network.har
+2026-12-16 16:15:36,595 - WebArena-Verified - INFO - Using test_data_file: C:\Users\rlagn\AppData\Roaming\uv\tools\webarena-verified\Lib\site-packages\webarena_verified\assets\dataset\webarena-verified.json
+2026-12-16 16:15:36,595 - WebArena-Verified - INFO - Starting evaluation for task_id=807, intent_template_id=335
+2026-12-16 16:15:36,597 - WebArena-Verified - INFO - Saved evaluation result to C:\Users\rlagn\Desktop\project\tabhand\bench\webarena\runs\status-fix\807\eval_result.json

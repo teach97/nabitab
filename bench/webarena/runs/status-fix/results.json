@@ -1,0 +1,87 @@
+{
+ "model": "haiku",
+ "date": "2026-12-16T07:13:10.988Z",
+ "out": "C:\\Users\\rlagn\\Desktop\\project\\tabhand\\bench\\webarena\\runs\\status-fix",
+ "rows": [
+  {
+   "task_id": 807,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": false,
+   "ms": 29540,
+   "cost": 0.00866419,
+   "turns": 21,
+   "response": {
+    "task_type": "mutate",
+    "status": "UNKNOWN_ERROR",
+    "retrieved_data": null
+   }
+  },
+  {
+   "task_id": 166,
+   "sites": [
+    "shopping"
+   ],
+   "rep": 0,
+   "ok": false,
+   "ms": 18164,
+   "cost": 0.0035842200000000004,
+   "turns": 11,
+   "response": {
+    "task_type": "retrieve",
+    "status": "NOT_FOUND_ERROR",
+    "retrieved_data": null
+   }
+  },
+  {
+   "task_id": 191,
+   "sites": [
+    "shopping"
+   ],
+   "rep": 0,
+   "ok": false,
+   "ms": 41739,
+   "cost": 0.006794789999999999,
+   "turns": 22,
+   "response": {
+    "task_type": "retrieve",
+    "status": "NOT_FOUND_ERROR",
+    "retrieved_data": null
+   }
+  },
+  {
+   "task_id": 235,
+   "sites": [
+    "shopping"
+   ],
+   "rep": 0,
+   "ok": false,
+   "ms": 28854,
+   "cost": 0.005818650000000001,
+   "turns": 20,
+   "response": {
+    "task_type": "retrieve",
+    "status": "NOT_FOUND_ERROR",
+    "retrieved_data": null
+   }
+  },
+  {
+   "task_id": 491,
+   "sites": [
+    "shopping_admin"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 43499,
+   "cost": 0.006068970000000001,
+   "turns": 22,
+   "response": {
+    "task_type": "mutate",
+    "status": "SUCCESS",
+    "retrieved_data": null
+   }
+  }
+ ]
+}

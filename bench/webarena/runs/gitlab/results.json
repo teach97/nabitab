@@ -1,0 +1,319 @@
+{
+ "model": "haiku",
+ "date": "2026-12-16T07:10:19.883Z",
+ "out": "C:\\Users\\rlagn\\Desktop\\project\\tabhand\\bench\\webarena\\runs\\gitlab",
+ "rows": [
+  {
+   "task_id": 170,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 26942,
+   "cost": 0.00764778,
+   "turns": 18,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     181,
+     184,
+     188,
+     189,
+     190,
+     193
+    ]
+   }
+  },
+  {
+   "task_id": 171,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 15389,
+   "cost": 0.00389338,
+   "turns": 8,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     179,
+     181,
+     182,
+     184,
+     185,
+     186,
+     188,
+     189,
+     190,
+     193
+    ]
+   }
+  },
+  {
+   "task_id": 172,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 26542,
+   "cost": 0.004903380000000001,
+   "turns": 12,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     193,
+     190,
+     189,
+     188,
+     184,
+     181
+    ]
+   }
+  },
+  {
+   "task_id": 259,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 29314,
+   "cost": 0.00571868,
+   "turns": 19,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     "TMN_bBn9Z48qVbUFZV45"
+    ]
+   }
+  },
+  {
+   "task_id": 293,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 19879,
+   "cost": 0.0031290700000000003,
+   "turns": 13,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     "git@localhost:convexegg/super_awesome_robot.git"
+    ]
+   }
+  },
+  {
+   "task_id": 296,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 16080,
+   "cost": 0.00253549,
+   "turns": 10,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     "git@localhost:eriklindernoren/PyTorch-GAN.git"
+    ]
+   }
+  },
+  {
+   "task_id": 297,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 21286,
+   "cost": 0.00315417,
+   "turns": 13,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     "git@localhost:covid19india/covid19india-react.git"
+    ]
+   }
+  },
+  {
+   "task_id": 303,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 10410,
+   "cost": 0.00193516,
+   "turns": 5,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     1
+    ]
+   }
+  },
+  {
+   "task_id": 304,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 14367,
+   "cost": 0.0029416,
+   "turns": 6,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     14
+    ]
+   }
+  },
+  {
+   "task_id": 307,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 21787,
+   "cost": 0.0032864,
+   "turns": 12,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     5
+    ]
+   }
+  },
+  {
+   "task_id": 316,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 18769,
+   "cost": 0.00381327,
+   "turns": 9,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     "dan.abramov@gmail.com",
+     "timer150@gmail.com",
+     "ian@iansutherland.ca"
+    ]
+   }
+  },
+  {
+   "task_id": 349,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 6633,
+   "cost": 0.00125813,
+   "turns": 3,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     "yjlou"
+    ]
+   }
+  },
+  {
+   "task_id": 350,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 15455,
+   "cost": 0.0027539,
+   "turns": 10,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     "abisubramanya27"
+    ]
+   }
+  },
+  {
+   "task_id": 786,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 18894,
+   "cost": 0.00234906,
+   "turns": 4,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     414
+    ]
+   }
+  },
+  {
+   "task_id": 788,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 16334,
+   "cost": 0.00200408,
+   "turns": 7,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     {
+      "full_name": "Andrew M. Whalen",
+      "username": "amwhalen",
+      "user_location": "Massachusetts",
+      "email": "github@amwhalen.com"
+     }
+    ]
+   }
+  },
+  {
+   "task_id": 807,
+   "sites": [
+    "gitlab"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 112980,
+   "cost": 0.02173543,
+   "turns": 60,
+   "response": {
+    "task_type": "mutate",
+    "status": "SUCCESS",
+    "retrieved_data": null
+   }
+  }
+ ]
+}

@@ -1,0 +1,139 @@
+{
+ "model": "haiku",
+ "date": "2026-12-16T06:16:22.240Z",
+ "out": "C:\\Users\\rlagn\\Desktop\\project\\tabhand\\bench\\webarena\\pilot",
+ "rows": [
+  {
+   "task_id": 28,
+   "sites": [
+    "reddit"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 19041,
+   "cost": 0.00664581,
+   "turns": 19,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     {
+      "username": "mineinhusdson",
+      "post_title": "Best place for a foot rub?",
+      "count": 0
+     }
+    ]
+   }
+  },
+  {
+   "task_id": 68,
+   "sites": [
+    "reddit"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 42686,
+   "cost": 0.01119947,
+   "turns": 36,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": []
+   }
+  },
+  {
+   "task_id": 21,
+   "sites": [
+    "shopping"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 36446,
+   "cost": 0.00671986,
+   "turns": 18,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     "Dibbins"
+    ]
+   }
+  },
+  {
+   "task_id": 50,
+   "sites": [
+    "shopping"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 17996,
+   "cost": 0.00399187,
+   "turns": 12,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     {
+      "order_count": 21,
+      "amount": 6560.69
+     }
+    ]
+   }
+  },
+  {
+   "task_id": 11,
+   "sites": [
+    "shopping_admin"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 20775,
+   "cost": 0.00422437,
+   "turns": 13,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     6
+    ]
+   }
+  },
+  {
+   "task_id": 108,
+   "sites": [
+    "shopping_admin"
+   ],
+   "rep": 0,
+   "ok": true,
+   "ms": 28020,
+   "cost": 0.00722167,
+   "turns": 13,
+   "response": {
+    "task_type": "retrieve",
+    "status": "SUCCESS",
+    "retrieved_data": [
+     {
+      "month": "January",
+      "count": 12
+     },
+     {
+      "month": "February",
+      "count": 7
+     },
+     {
+      "month": "March",
+      "count": 5
+     },
+     {
+      "month": "April",
+      "count": 9
+     },
+     {
+      "month": "May",
+      "count": 5
+     }
+    ]
+   }
+  }
+ ]
+}
