@@ -16,10 +16,6 @@
 
 [빠른 시작](#빠른-시작) · [주요 기능](#주요-기능) · [벤치마크](#벤치마크) · [Nabitab과 다른 에이전트 브라우저](#nabitab과-다른-에이전트-브라우저) · [동작 방식](#동작-방식) · [제약](#제약) · [문서](#문서)
 
-<a href="https://nabitab.set-up.cloud/#film"><img src="assets/demo/demo-ko.webp" width="100%" alt="Nabitab 데모"></a>
-
-<sub>에이전트가 전용 창에서 양식을 채우고, 정지를 눌러 넘겨받은 뒤, 사이드 채팅이 보고 있는 페이지를 요약합니다. <a href="https://nabitab.set-up.cloud/#film">고화질로 보기</a></sub>
-
 </div>
 
 Nabitab은 사용자의 실제 크롬 프로필로 동작하는 AI 에이전트용 브라우저입니다. 에이전트는 전용 크롬 창에서, 사용자가 로그인한 계정 그대로 일합니다. 새 브라우저도, 복사한 프로필도, 다시 로그인할 일도 없습니다.
@@ -202,7 +198,7 @@ node bench/agent/run.mjs --reps 3                               # 에이전트 �
 
 ## 문서
 
-- [nabitab.set-up.cloud](https://nabitab.set-up.cloud): 사이트와 데모 영상
+- [nabitab.set-up.cloud](https://nabitab.set-up.cloud): 사이트
 - [docs/reference.ko.md](docs/reference.ko.md): 모든 명령, 선택자, MCP 도구
 - [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md): 에이전트용 스킬
 - [bench/agent/README.ko.md](bench/agent/README.ko.md): 에이전트 작업 벤치마크

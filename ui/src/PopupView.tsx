@@ -135,6 +135,7 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
             Nabitab
           </a>
           <motion.button className="pill chat-open" onClick={openChat} {...press}><Icon name="arrow" size={13} />{t.openChat}</motion.button>
+          <motion.button className="pill chat-open" title={t.dashboard} onClick={() => openSection('agents')} {...press}><Icon name="dashboard" size={13} />{t.dashboard}</motion.button>
         </div>
 
         <div className="now">

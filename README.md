@@ -16,10 +16,6 @@
 
 [Quick Start](#quick-start) · [Highlights](#highlights) · [Benchmarks](#benchmarks) · [Nabitab vs other agent browsers](#nabitab-vs-other-agent-browsers) · [How it works](#how-it-works) · [Limitations](#limitations) · [Docs](#docs)
 
-<a href="https://nabitab.set-up.cloud/#film"><img src="assets/demo/demo-en.webp" width="100%" alt="Nabitab demo"></a>
-
-<sub>An agent fills a form in its own window, you press Stop to take over, then the side chat summarizes the page you are reading. <a href="https://nabitab.set-up.cloud/#film">Watch in HD</a></sub>
-
 </div>
 
 Nabitab is a browser for AI agents that runs on your real Chrome profile. Your agent works in its own Chrome window, signed in to the same accounts you are: no new browser, no copied profile, no re-login.
@@ -202,7 +198,7 @@ Agent ──CLI or MCP──▶ nabitab.exe (Rust, 127.0.0.1 random port + token
 
 ## Docs
 
-- [nabitab.set-up.cloud](https://nabitab.set-up.cloud): website and demo video
+- [nabitab.set-up.cloud](https://nabitab.set-up.cloud): website
 - [docs/reference.md](docs/reference.md): every command, selector, and MCP tool
 - [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md): the agent skill
 - [bench/agent/README.md](bench/agent/README.md): agent task benchmark

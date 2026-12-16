@@ -16,10 +16,6 @@
 
 [快速开始](#快速开始) · [主要功能](#主要功能) · [基准测试](#基准测试) · [Nabitab 与其他智能体浏览器](#nabitab-与其他智能体浏览器) · [工作原理](#工作原理) · [限制](#限制) · [文档(英语)](#文档英语)
 
-<a href="https://nabitab.set-up.cloud/#film"><img src="assets/demo/demo-zh.webp" width="100%" alt="Nabitab 演示"></a>
-
-<sub>代理在专属窗口中填写表单，按下停止即可接管，随后侧边栏聊天总结你正在阅读的页面。 <a href="https://nabitab.set-up.cloud/#film">观看高清版</a></sub>
-
 </div>
 
 Nabitab 是一款运行在你真实 Chrome 配置文件上的 AI 智能体浏览器。智能体在专属的 Chrome 窗口中工作,使用的就是你已登录的账号:无需新浏览器,无需复制配置文件,也无需重新登录。
@@ -202,7 +198,7 @@ node bench/agent/run.mjs --reps 3                               # 智能体任�
 
 ## 文档(英语)
 
-- [nabitab.set-up.cloud](https://nabitab.set-up.cloud): 网站与演示视频
+- [nabitab.set-up.cloud](https://nabitab.set-up.cloud): 网站
 - [docs/reference.md](docs/reference.md):全部命令、选择器和 MCP 工具
 - [skills/nabitab/SKILL.md](skills/nabitab/SKILL.md):智能体技能
 - [bench/agent/README.md](bench/agent/README.md):智能体任务基准测试
