@@ -23,8 +23,8 @@
   <a class="brand" href="/"><img src="/img/icon-128.png" alt="">Nabitab</a>
   <nav class="links">
     <a href="#how" data-i18n="nav.how">How it works</a>
-    <a href="#features" data-i18n="nav.features">Features</a>
     <a href="#benchmarks" data-i18n="nav.bench">Benchmarks</a>
+    <a href="#features" data-i18n="nav.features">Features</a>
     <a href="/privacy" data-i18n="nav.privacy">Privacy</a>
   </nav>
   <div class="nav-right">
@@ -41,6 +41,7 @@
   <div class="glow" aria-hidden="true"></div>
   <div class="fly-wrap">
     <canvas id="butterfly" aria-label="Nabitab butterfly"></canvas>
+    <div class="wordmark" aria-hidden="true"><span id="wordmark">Nabitab</span></div>
   </div>
   <div class="hero-copy">
     <span class="eyebrow" data-i18n="hero.eyebrow">Connect Claude Code, Codex, Antigravity, and many more agents</span>
@@ -64,51 +65,6 @@
     <li class="reveal"><span class="num">02</span><h3 data-i18n="how.2t">Paste one line</h3><p data-i18n="how.2d">Paste <code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code> into PowerShell. It installs the helper, connects Chrome to your computer, and connects your AI agents.</p></li>
     <li class="reveal"><span class="num">03</span><h3 data-i18n="how.3t">Ask your agent</h3><p data-i18n="how.3d">"Summarize today's unread email in my Gmail." Your agent opens its own window, signed in as you.</p></li>
   </ol>
-</section>
-
-<section class="demo" id="demo">
-  <div class="demo-copy reveal">
-    <h2 data-blur data-i18n="demo.title">You can always see it. You can always stop it.</h2>
-    <p data-i18n="demo.sub">The agent works in its own window with a glowing edge, so your tabs and focus stay yours. Press Stop and the window is yours until you hand it back.</p>
-    <p class="hint" data-i18n="demo.hint">Try it: press Stop in the window.</p>
-  </div>
-  <div class="win reveal" id="win">
-    <div class="win-bar"><span class="tab" data-i18n="demo.yourTabs">Your tabs</span><span class="tab on"><img src="/img/icon-128.png" alt=""><span data-i18n="demo.agentTab">Agent window</span></span></div>
-    <div class="win-body">
-      <div class="form">
-        <div class="field"><label data-i18n="demo.to">To</label><div class="input" id="typeTo"></div></div>
-        <div class="field"><label data-i18n="demo.subject">Subject</label><div class="input" id="typeSubj"></div></div>
-        <div class="field big"><div class="input" id="typeBody"></div></div>
-        <div class="send" id="sendBtn" data-i18n="demo.send">Send</div>
-      </div>
-      <svg class="cursor" id="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 11-6.5 1.2L16 21l-3 1.4-3.4-6.8L4 20z"/></svg>
-      <div class="pill" id="pill">
-        <img src="/img/icon-128.png" alt="" class="pill-fly">
-        <span class="pill-text" data-i18n="demo.inUse">Nabitab agent in use</span>
-        <button class="pill-btn" id="stopBtn" data-i18n="demo.stop">Stop</button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="features" id="features">
-  <div class="sparkle" aria-hidden="true"></div>
-  <h2 data-blur data-i18n="feat.title">Built for the browser you actually use.</h2>
-  <div class="show reveal" data-show>
-    <div class="show-tabs" role="tablist"></div>
-    <div class="show-track" tabindex="0">
-      <article class="show-slide"><div class="show-card"><span class="num">01</span><h3 data-i18n="feat.1t"></h3><p data-i18n="feat.1d"></p></div><img class="show-img" src="/img/slides/agent-en.webp" data-lang-src="/img/slides/agent-{lang}.webp" alt="" width="1280" height="800" loading="eager"></article>
-      <article class="show-slide"><div class="show-card"><span class="num">02</span><h3 data-i18n="feat.2t"></h3><p data-i18n="feat.2d"></p></div><img class="show-img" src="/img/slides/window-en.webp" data-lang-src="/img/slides/window-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
-      <article class="show-slide"><div class="show-card"><span class="num">03</span><h3 data-i18n="feat.3t"></h3><p data-i18n="feat.3d"></p></div><img class="show-img" src="/img/slides/stop-en.webp" data-lang-src="/img/slides/stop-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
-      <article class="show-slide"><div class="show-card"><span class="num">04</span><h3 data-i18n="feat.4t"></h3><p data-i18n="feat.4d"></p></div><img class="show-img" src="/img/slides/agents-en.webp" data-lang-src="/img/slides/agents-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
-      <article class="show-slide"><div class="show-card"><span class="num">05</span><h3 data-i18n="feat.5t"></h3><p data-i18n="feat.5d"></p></div><img class="show-img" src="/img/slides/sent-en.webp" data-lang-src="/img/slides/sent-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
-      <article class="show-slide"><div class="show-card"><span class="num">06</span><h3 data-i18n="feat.7t"></h3><p data-i18n="feat.7d"></p></div><img class="show-img" src="/img/slides/chat-en.webp" data-lang-src="/img/slides/chat-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
-      <article class="show-slide"><div class="show-card"><span class="num">07</span><h3 data-i18n="feat.8t"></h3><p data-i18n="feat.8d"></p></div><img class="show-img" src="/img/slides/approve-en.webp" data-lang-src="/img/slides/approve-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
-      <article class="show-slide"><div class="show-card"><span class="num">08</span><h3 data-i18n="feat.9t"></h3><p data-i18n="feat.9d"></p></div><img class="show-img" src="/img/slides/panel-en.webp" data-lang-src="/img/slides/panel-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
-      <article class="show-slide"><div class="show-card"><span class="num">09</span><h3 data-i18n="feat.6t"></h3><p data-i18n="feat.6d"></p></div><img class="show-img" src="/img/slides/log-en.webp" data-lang-src="/img/slides/log-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
-    </div>
-    <div class="show-nav"><button class="show-btn" type="button" data-dir="-1" data-i18n-title="show.prev"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></button><span class="show-count">1 / 9</span><button class="show-btn" type="button" data-dir="1" data-i18n-title="show.next"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg></button></div>
-  </div>
 </section>
 
 <section class="bench" id="benchmarks">
@@ -162,6 +118,51 @@
     <p class="fine" data-i18n="cmp.sub"></p>
     <div class="cmp-wrap"><table class="cmp-table"></table></div>
     <p class="fine" data-i18n="cmp.legend"></p>
+  </div>
+</section>
+
+<section class="demo" id="demo">
+  <div class="demo-copy reveal">
+    <h2 data-blur data-i18n="demo.title">You can always see it. You can always stop it.</h2>
+    <p data-i18n="demo.sub">The agent works in its own window with a glowing edge, so your tabs and focus stay yours. Press Stop and the window is yours until you hand it back.</p>
+    <p class="hint" data-i18n="demo.hint">Try it: press Stop in the window.</p>
+  </div>
+  <div class="win reveal" id="win">
+    <div class="win-bar"><span class="tab" data-i18n="demo.yourTabs">Your tabs</span><span class="tab on"><img src="/img/icon-128.png" alt=""><span data-i18n="demo.agentTab">Agent window</span></span></div>
+    <div class="win-body">
+      <div class="form">
+        <div class="field"><label data-i18n="demo.to">To</label><div class="input" id="typeTo"></div></div>
+        <div class="field"><label data-i18n="demo.subject">Subject</label><div class="input" id="typeSubj"></div></div>
+        <div class="field big"><div class="input" id="typeBody"></div></div>
+        <div class="send" id="sendBtn" data-i18n="demo.send">Send</div>
+      </div>
+      <svg class="cursor" id="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 11-6.5 1.2L16 21l-3 1.4-3.4-6.8L4 20z"/></svg>
+      <div class="pill" id="pill">
+        <img src="/img/icon-128.png" alt="" class="pill-fly">
+        <span class="pill-text" data-i18n="demo.inUse">Nabitab agent in use</span>
+        <button class="pill-btn" id="stopBtn" data-i18n="demo.stop">Stop</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="sparkle" aria-hidden="true"></div>
+  <h2 data-blur data-i18n="feat.title">Built for the browser you actually use.</h2>
+  <div class="show reveal" data-show>
+    <div class="show-tabs" role="tablist"></div>
+    <div class="show-track" tabindex="0">
+      <article class="show-slide"><div class="show-card"><span class="num">01</span><h3 data-i18n="feat.1t"></h3><p data-i18n="feat.1d"></p></div><img class="show-img" src="/img/slides/agent-en.webp" data-lang-src="/img/slides/agent-{lang}.webp" alt="" width="1280" height="800" loading="eager"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">02</span><h3 data-i18n="feat.2t"></h3><p data-i18n="feat.2d"></p></div><img class="show-img" src="/img/slides/window-en.webp" data-lang-src="/img/slides/window-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">03</span><h3 data-i18n="feat.3t"></h3><p data-i18n="feat.3d"></p></div><img class="show-img" src="/img/slides/stop-en.webp" data-lang-src="/img/slides/stop-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">04</span><h3 data-i18n="feat.4t"></h3><p data-i18n="feat.4d"></p></div><img class="show-img" src="/img/slides/agents-en.webp" data-lang-src="/img/slides/agents-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">05</span><h3 data-i18n="feat.5t"></h3><p data-i18n="feat.5d"></p></div><img class="show-img" src="/img/slides/sent-en.webp" data-lang-src="/img/slides/sent-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">06</span><h3 data-i18n="feat.7t"></h3><p data-i18n="feat.7d"></p></div><img class="show-img" src="/img/slides/chat-en.webp" data-lang-src="/img/slides/chat-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">07</span><h3 data-i18n="feat.8t"></h3><p data-i18n="feat.8d"></p></div><img class="show-img" src="/img/slides/approve-en.webp" data-lang-src="/img/slides/approve-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">08</span><h3 data-i18n="feat.9t"></h3><p data-i18n="feat.9d"></p></div><img class="show-img" src="/img/slides/panel-en.webp" data-lang-src="/img/slides/panel-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">09</span><h3 data-i18n="feat.6t"></h3><p data-i18n="feat.6d"></p></div><img class="show-img" src="/img/slides/log-en.webp" data-lang-src="/img/slides/log-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+    </div>
+    <div class="show-nav"><button class="show-btn" type="button" data-dir="-1" data-i18n-title="show.prev"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></button><span class="show-count">1 / 9</span><button class="show-btn" type="button" data-dir="1" data-i18n-title="show.next"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg></button></div>
   </div>
 </section>
 

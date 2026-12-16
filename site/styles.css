@@ -69,11 +69,16 @@ section { position: relative; padding: 92px 24px; }
 .fly-wrap .neon-glyphs-container { position: absolute; inset: 0; overflow: hidden; }
 .fly-wrap .neon-glyphs-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .fly-wrap.neon #butterfly { visibility: hidden; }
+/* 나비 위 워드마크: 픽셀 글꼴, 해독되듯 나타난 뒤 은은한 빛이 지나갑니다. 마우스를 올리면 다시 해독됩니다 */
+.wordmark { position: absolute; left: 0; right: 0; top: .5%; z-index: 2; text-align: center; pointer-events: none; }
+.wordmark span { display: inline-block; pointer-events: auto; cursor: default; font-family: var(--pix); font-size: clamp(36px, 5vw, 66px); line-height: 1; letter-spacing: .06em; white-space: pre; background: linear-gradient(100deg, #9cc0ff 0%, #ffffff 25%, #9cc0ff 50%, #ffffff 75%, #9cc0ff 100%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(90, 150, 255, .6)) drop-shadow(0 0 2px rgba(255, 255, 255, .4)); animation: wm-shine 7s linear infinite; }
+@keyframes wm-shine { to { background-position: 200% 0; } }
+@media (prefers-reduced-motion: reduce) { .wordmark span { animation: none; } }
 
 /* 세 단계 */
 .how { background: var(--paper); text-align: center; }
 /* 반짝임: 구역 뒤 네온 글자 별빛(가장자리로 갈수록 흐려짐)과 작은 네온 나비 */
-.sparkle { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .5; -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, #000 20%, transparent 80%); mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, #000 20%, transparent 80%); }
+.sparkle { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .75; -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 30%, transparent 85%); mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 30%, transparent 85%); }
 .mini-fly { position: absolute; z-index: 0; top: 34px; width: 230px; height: 150px; pointer-events: none; }
 .mini-fly.left { left: max(16px, calc(50% - 640px)); }
 .mini-fly.right { right: max(16px, calc(50% - 640px)); transform: scaleX(-1); }
@@ -265,7 +270,7 @@ section:has(> .sparkle) > :not(.sparkle):not(.mini-fly) { position: relative; z-
   .cmp-x { background: rgba(248, 113, 113, .14); color: #f87171; }
   .cmp-table .me { background: rgba(31, 102, 255, .13); }
   .cmp-table tr > :first-child { background: var(--card); }
-  .sparkle { opacity: .75; }
+  .sparkle { opacity: 1; filter: brightness(1.35); }
   .card:hover { background: var(--card-2); }
   .track { background: var(--card-2); }
   .track i { background: #3a4565; }

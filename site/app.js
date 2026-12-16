@@ -337,6 +337,26 @@ function countUp(b) {
   requestAnimationFrame(step);
 }
 
+// ── 워드마크: 글자가 무작위 기호에서 왼쪽부터 차례로 해독됩니다. 처음 한 번과 마우스를 올릴 때 재생합니다 ──
+(function wordmark() {
+  const el = document.getElementById('wordmark');
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const word = el.textContent, pool = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghkmnpqrstuvwxyz0123456789', pick = () => pool[Math.floor(Math.random() * pool.length)];
+  let timer = 0;
+  const play = () => {
+    clearInterval(timer);
+    let frame = 0;
+    timer = setInterval(() => {
+      const done = Math.floor(frame / 3);
+      el.textContent = [...word].map((c, i) => (i < done ? c : pick())).join('');
+      if (done >= word.length) { el.textContent = word; clearInterval(timer); }
+      frame++;
+    }, 45);
+  };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(play, 300));
+  el.addEventListener('mouseenter', play);
+})();
+
 // ── 나비: 네온 글자로 된 나비입니다(neon.js). WebGL2를 못 쓰면 아이콘을 글자로 다시 그린 멈춘 그림을 보여 줍니다 ──
 (function butterfly() {
   const cv = document.getElementById('butterfly');
@@ -460,7 +480,7 @@ const demo = (function () {
 (function sparkles() {
   if (!window.neonGlyphs || innerWidth < 720 || matchMedia('(prefers-reduced-motion: reduce)').matches || !document.createElement('canvas').getContext('webgl2')) return;
   const colors = ['#a6f3fa', '#6fd6f7', '#5aaef0', '#3a86ff', '#7fb2ff', '#ea6fe0'];
-  document.querySelectorAll('.sparkle').forEach((el) => neonGlyphs(el, { density: 0.035, maskDensity: 0, maskBoost: 0, cellSize: 15, speed: 0.08, intro: false, mouseInteraction: false, burstOnClick: false, colors }));
+  document.querySelectorAll('.sparkle').forEach((el) => neonGlyphs(el, { density: 0.05, maskDensity: 0, maskBoost: 0, cellSize: 15, speed: 0.08, intro: false, mouseInteraction: false, burstOnClick: false, colors }));
   document.querySelectorAll('.mini-fly').forEach((el) => neonGlyphs(el, { density: 0, maskDensity: 0.75, maskBoost: 0.7, cellSize: 6, burstOnClick: false, colors }));
 })();
 
