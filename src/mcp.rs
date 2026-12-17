@@ -12,7 +12,8 @@ Get element refs (e12) with snapshot, then use them in click and type. Refs expi
 Targets can also be selectors instead of refs: text=words, text=\"exact words\", role=button[name=\"name\"], role=button[name*=\"part\"], css=selector, optionally ending with >> nth=N. \
 click and type wait until the target appears and can be used. If an alert, confirm, or prompt opens, the result says so, and you must handle it with dialog before the next action. \
 Group several actions with batch to save round trips. \
-This server uses its own workspace (window), so it never mixes with other agents' tabs. The window closes when the server ends (unless it was handed to the user with handoff). \
+This server uses its own workspace (window), so it never mixes with other agents' tabs. \
+If the user allows it in settings, tabs also lists the user's own tabs; pass a tab number to read or act on one of them without bringing it to the front. The window closes when the server ends (unless it was handed to the user with handoff). \
 For anything the other tools cannot do, send a raw CDP command with cdp. \
 When the user presses Stop in the agent window or you call handoff, the workspace passes to the user and action tools are refused. Use reclaim only after the user confirms they are done.";
 
@@ -110,7 +111,7 @@ fn serve() {
 }
 
 fn tools() -> Value {
-    let tab = json!({ "type": "integer", "description": "Tab number. Defaults to the active tab of the agent window" });
+    let tab = json!({ "type": "integer", "description": "Tab number. Defaults to the active tab of the agent window. Can also be one of the user's own tabs listed by tabs, if the user allows it" });
     let tool = |name: &str, desc: &str, props: Value, required: &[&str]| {
         let mut props = props;
         if !["handoff", "batch", "reclaim", "inbox"].contains(&name) {

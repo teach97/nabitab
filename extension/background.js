@@ -80,6 +80,8 @@ const DEFAULT_SETTINGS = {
   blocked: [], // 에이전트가 손대지 못할 사이트(도메인)
   approval: 'ask', // 민감한 동작(보내기·게시·결제·삭제 등): allow(전부 허용) · ask(금전 관련 동작과 되돌릴 수 없는 동작만 묻기) · block(아예 막기)
   reclaim: 'auto', // 사용자에게 넘어간 작업 공간을 에이전트가 되찾을 때: auto(바로) · ask(사용자 승인)
+  ownPages: 'ask', // 에이전트가 Nabitab 패널·설정 화면을 열거나 조작할 때: allow · ask(사용자 승인) · block
+  userTabs: 'allow', // 사용자가 쓰는 일반 탭을 에이전트가 읽고 조작할 수 있는지: allow · block
   glow: true, // 에이전트 창 가장자리 빛
   pillPos: 'bottom', // 상태 표시 위치: bottom · top
   placement: 'auto', // 새 에이전트 창: auto(다른 모니터 우선) · minimized
@@ -284,9 +286,9 @@ async function onMessage(msg) {
     if (spaces.has(space)) spaces.get(space).lastUsed = Date.now();
     // 설정의 '손대지 못할 사이트'는 이동도, 그 사이트 탭에서의 읽기·조작도 막습니다.
     const blockedHost = ['open', 'go', 'crawl'].includes(msg.cmd) ? await blockedSite(normalizeUrl(args.argv?.[0] || '')) : !NO_TAB.has(msg.cmd) && spaces.has(space) && (await resolveTab(args).catch(() => null)) != null ? await blockedSite(args.__url) : null;
-    // 에이전트가 Nabitab 설정 화면을 열어 안전 설정을 바꾸지 못하게 합니다.
-    if (blockedHost === OWN_PAGES) throw new Error(T('Nabitab 팝업·설정 화면은 에이전트가 열거나 조작할 수 없습니다. 설정은 사용자가 직접 바꿔야 합니다.', 'The agent cannot open or operate the Nabitab popup or settings pages. Only the user can change settings.', 'Nabitab のポップアップ・設定画面はエージェントが開いたり操作したりできません。設定はユーザーが直接変更する必要があります。', '代理不能打开或操作 Nabitab 弹出窗口和设置页面。设置必须由用户自己更改。'));
-    if (blockedHost) throw new Error(T(`${blockedHost}는 사용자가 설정에서 에이전트 접근을 막은 사이트입니다. 이 사이트에서는 작업할 수 없습니다.`, `The user blocked agent access to ${blockedHost} in settings. You cannot work on this site.`, `${blockedHost} はユーザーが設定でエージェントのアクセスを禁止したサイトです。このサイトでは作業できません。`, `用户已在设置中禁止代理访问 ${blockedHost}。无法在此网站上操作。`));
+    // Nabitab 패널·설정 화면은 설정(안전 > Nabitab 설정 접근)에 따라 막거나 사용자 승인을 받습니다.
+    if (blockedHost === OWN_PAGES) await approveOwnPages(space);
+    else if (blockedHost) throw new Error(T(`${blockedHost}는 사용자가 설정에서 에이전트 접근을 막은 사이트입니다. 이 사이트에서는 작업할 수 없습니다.`, `The user blocked agent access to ${blockedHost} in settings. You cannot work on this site.`, `${blockedHost} はユーザーが設定でエージェントのアクセスを禁止したサイトです。このサイトでは作業できません。`, `用户已在设置中禁止代理访问 ${blockedHost}。无法在此网站上操作。`));
     const paced = PACED.has(msg.cmd) || ((msg.cmd === 'mouse' || msg.cmd === 'key') && args.argv?.[0] === 'down');
     const waited = paced ? await pace(args) : null;
     let result = await raceDialog(fn(args), msg.cmd);
@@ -437,6 +439,8 @@ const RISKY = /(보내기|전송|제출|게시|공유|올리기|등록|댓글|�
 const DANGER = /(결제|구매|주문|송금|이체|삭제|탈퇴|\b(pay|buy|purchase|order|checkout|transfer|delete|remove)\b)/i;
 const APPROVAL_WAIT_MS = 25000;
 const GRANT_MS = 120000;
+const OWN_GRANT_MS = 600000; // Nabitab 설정 화면 접근을 허용하면 그 작업 공간에서 10분 동안 다시 묻지 않습니다.
+const userTabSpace = new Map(); // 사용자 탭 id → 그 탭을 마지막으로 다룬 작업 공간(승인 표시를 띄울 곳)
 const grants = new Map(); // `${tabId}|${desc}` -> 만료 시각
 async function approveAction(tabId, desc) {
   const set = await settings();
@@ -448,14 +452,17 @@ async function approveAction(tabId, desc) {
   if (!tab) return;
   const key = `${tabId}|${desc}`;
   if (grants.get(key) > Date.now()) return void grants.delete(key);
-  const name = spaceOfWindow(tab.windowId);
+  const inSpace = spaceOfWindow(tab.windowId);
+  const name = inSpace || userTabSpace.get(tabId);
   const s = name && spaces.get(name);
   if (!s) return;
   if (s.approval?.waiting) throw new Error(T(`이 작업 공간에서 다른 동작(${s.approval.desc})이 사용자 승인을 기다리고 있습니다. 그 결과를 받은 뒤에 다시 시도하십시오.`, `Another action (${s.approval.desc}) in this workspace is waiting for user approval. Try again after you get its result.`, `この作業スペースでは別の動作(${s.approval.desc})がユーザーの承認を待っています。その結果を受け取ってから再試行してください。`, `此工作区中的另一个操作（${s.approval.desc}）正在等待用户批准。请在收到其结果后重试。`));
   const ok = await new Promise((resolve) => {
     s.approval = { desc, tabId, key, resolve, waiting: true };
     setTimeout(() => resolve(null), APPROVAL_WAIT_MS);
-    pushUi(tabId, uiState(name));
+    // 사용자 탭에는 상태 표시가 없으므로 작업 공간 창과 패널에 띄웁니다.
+    if (inSpace) pushUi(tabId, uiState(name));
+    else refreshSpaceUi(name);
     if (set.notifyApproval) notify(`approval:${name}`, 'Nabitab', T(`${host}: ${desc} — 허용할지 에이전트 창에서 골라 주십시오.`, `${host}: ${desc} — choose whether to allow it in the agent window.`, `${host}: ${desc} — 許可するかエージェントウィンドウで選んでください。`, `${host}: ${desc} — 请在代理窗口中选择是否允许。`));
   });
   if (ok === null) {
@@ -464,6 +471,31 @@ async function approveAction(tabId, desc) {
   }
   if (!ok) throw new Error(T(`사용자가 ${desc}을(를) 누르는 것을 거부했습니다. 사용자에게 확인하기 전에는 다시 시도하지 마십시오.`, `The user declined clicking ${desc}. Do not try again before checking with the user.`, `ユーザーが ${desc} を押すことを拒否しました。ユーザーに確認するまで再試行しないでください。`, `用户拒绝点击 ${desc}。在与用户确认之前请勿重试。`));
 }
+// 에이전트가 Nabitab 패널·설정 화면을 열거나 조작하려 할 때입니다. allow면 그대로, block이면 막고,
+// ask(기본)면 에이전트 창과 패널에 허용·거부를 띄워 사용자의 답을 기다립니다.
+async function approveOwnPages(name) {
+  const set = await settings();
+  if (set.ownPages === 'allow') return;
+  if (set.ownPages === 'block') throw new Error(T("사용자 설정(안전 > Nabitab 설정 접근: 차단)에서 에이전트가 Nabitab 패널·설정 화면을 열거나 조작하지 못하게 막아 두었습니다. 다시 시도하지 말고 사용자에게 직접 바꿔 달라고 하십시오.", "The user's settings (Safety > Nabitab settings access: Block) stop the agent from opening or operating the Nabitab panel and settings pages. Do not retry; ask the user to change the setting themselves.", "ユーザー設定(安全 > Nabitab 設定へのアクセス: ブロック)で、エージェントが Nabitab のパネル・設定画面を開いたり操作したりすることは禁止されています。再試行せず、ユーザー自身で変更するよう依頼してください。", "用户设置(安全 > Nabitab 设置访问: 阻止)禁止代理打开或操作 Nabitab 面板和设置页面。请勿重试,请让用户自行更改设置。"));
+  await spaceWindow(name);
+  const s = spaces.get(name);
+  const key = `${name}|settings`;
+  if (grants.get(key) > Date.now()) return;
+  if (s.approval?.waiting) throw new Error(T(`이 작업 공간에서 다른 동작(${s.approval.desc})이 사용자 승인을 기다리고 있습니다. 그 결과를 받은 뒤에 다시 시도하십시오.`, `Another action (${s.approval.desc}) in this workspace is waiting for user approval. Try again after you get its result.`, `この作業スペースでは別の動作(${s.approval.desc})がユーザーの承認を待っています。その結果を受け取ってから再試行してください。`, `此工作区中的另一个操作（${s.approval.desc}）正在等待用户批准。请在收到其结果后重试。`));
+  const ok = await new Promise((resolve) => {
+    s.approval = { desc: 'Nabitab settings', kind: 'settings', tabId: s.currentTab, key, resolve, waiting: true };
+    setTimeout(() => resolve(null), APPROVAL_WAIT_MS);
+    refreshSpaceUi(name);
+    if (set.notifyApproval) notify(`approval:${name}`, 'Nabitab', T("에이전트가 Nabitab 설정 화면을 열려고 합니다. 허용할지 에이전트 창이나 Nabitab 패널에서 골라 주십시오.", "The agent wants to open the Nabitab settings. Choose whether to allow it in the agent window or the Nabitab panel.", "エージェントが Nabitab の設定画面を開こうとしています。許可するかエージェントウィンドウか Nabitab パネルで選んでください。", "代理想要打开 Nabitab 设置。请在代理窗口或 Nabitab 面板中选择是否允许。"));
+  });
+  if (ok === null) {
+    s.approval.waiting = false; // 표시는 남겨 두고, 나중에 허용하면 다시 시도할 때 통과합니다.
+    throw new Error(T("Nabitab 설정 화면을 열려면 사용자 승인이 필요한데 25초 안에 답이 없었습니다. 사용자에게 에이전트 창(또는 Nabitab 패널)에서 허용해 달라고 말한 뒤 다시 시도하십시오.", "Opening the Nabitab settings needs user approval, but there was no answer within 25 seconds. Ask the user to allow it in the agent window (or the Nabitab panel), then try again.", "Nabitab の設定画面を開くにはユーザーの承認が必要ですが、25 秒以内に応答がありませんでした。エージェントウィンドウ(または Nabitab パネル)で許可するようユーザーに伝えてから再試行してください。", "打开 Nabitab 设置需要用户批准,但 25 秒内没有回应。请让用户在代理窗口(或 Nabitab 面板)中允许,然后重试。"));
+  }
+  if (!ok) throw new Error(T("사용자가 Nabitab 설정 화면 접근을 거부했습니다. 사용자에게 확인하기 전에는 다시 시도하지 마십시오.", "The user declined access to the Nabitab settings. Do not try again before checking with the user.", "ユーザーが Nabitab の設定画面へのアクセスを拒否しました。ユーザーに確認するまで再試行しないでください。", "用户拒绝了对 Nabitab 设置的访问。在与用户确认之前请勿重试。"));
+  grants.set(key, Date.now() + OWN_GRANT_MS);
+}
+
 function answerApproval(name, allow) {
   const s = spaces.get(name);
   const ap = s?.approval;
@@ -471,12 +503,12 @@ function answerApproval(name, allow) {
   s.approval = null;
   chrome.notifications?.clear(`approval:${name}`);
   if (ap.waiting) ap.resolve(allow);
-  else if (allow) grants.set(ap.key, Date.now() + GRANT_MS);
+  else if (allow) grants.set(ap.key, Date.now() + (ap.kind === 'settings' ? OWN_GRANT_MS : GRANT_MS));
   refreshSpaceUi(name);
 }
 
 // ---- 받은 편지함: 사용자가 우클릭 메뉴로 에이전트에게 전달한 페이지·글·링크·이미지 ----
-// 에이전트는 사용자의 일반 탭을 볼 수 없으므로, 사용자가 직접 고른 것만 여기에 쌓고 에이전트가 inbox 명령으로 꺼내 읽습니다.
+// 사용자가 직접 고른 것만 여기에 쌓고 에이전트가 inbox 명령으로 꺼내 읽습니다(일반 탭 접근을 막아도 이 경로는 열려 있습니다).
 const INBOX_MAX = 50;
 const INBOX_TEXT = 20000;
 const MENU_TITLE = { en: 'Send to Nabitab agent', ko: 'Nabitab 에이전트에게 전달하기', ja: 'Nabitab エージェントに送る', zh: '发送给 Nabitab 代理' };
@@ -880,6 +912,13 @@ async function spaceTabs(name) {
   return lists.flat();
 }
 
+// 사용자가 쓰는 일반 탭(작업 공간 창이 아닌 창의 탭)입니다. 설정(안전 > 일반 탭 접근)에서 막았으면 null입니다.
+async function userTab(id) {
+  if ((await settings()).userTabs !== 'allow') return null;
+  const t = await chrome.tabs.get(id).catch(() => null);
+  return t && !spaceOfWindow(t.windowId) ? t : null;
+}
+
 async function closeSpace(name) {
   const s = spaces.get(name);
   spaces.delete(name);
@@ -888,7 +927,8 @@ async function closeSpace(name) {
   for (const id of [s.winId, ...s.popupWins]) await chrome.windows.remove(id).catch(() => {});
 }
 
-// 작업 공간의 탭만 조작합니다. 사용자가 쓰는 창과 다른 작업 공간의 탭은 건드리지 않습니다.
+// 작업 공간의 탭을 조작합니다. 다른 작업 공간의 탭은 건드리지 않습니다.
+// 사용자가 쓰는 탭은 설정(안전 > 일반 탭 접근)이 허용일 때 탭 번호를 지정한 경우에만 쓰고, 앞으로 가져오지 않습니다.
 // 탭을 지정하지 않으면 마지막으로 연 탭(팝업 포함), 없으면 전용 창의 활성 탭을 씁니다.
 async function resolveTab(a) {
   // 한 명령 안에서는 처음 찾은 탭을 다시 씁니다(간격 제한 확인과 명령 본문이 같은 탭을 봅니다).
@@ -896,8 +936,11 @@ async function resolveTab(a) {
   const tabs = await spaceTabs(a.space);
   const s = spaces.get(a.space);
   let t;
+  let user = false;
   if (a.tab != null) {
     t = tabs.find((t) => t.id === a.tab);
+    if (!t && (t = await userTab(a.tab))) user = true;
+    if (!t && (await chrome.tabs.get(a.tab).then((x) => !spaceOfWindow(x.windowId), () => false))) throw new Error(T("사용자 설정(안전 > 일반 탭 접근: 차단)에서 에이전트가 사용자의 탭을 쓰지 못하게 막아 두었습니다.", "The user's settings (Safety > Access to your tabs: Block) stop the agent from using the user's tabs.", "ユーザー設定(安全 > 通常のタブへのアクセス: ブロック)で、エージェントがユーザーのタブを使うことは禁止されています。", "用户设置(安全 > 访问你的标签页: 阻止)禁止代理使用用户的标签页。"));
   } else {
     t = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.windowId === s.winId && t.active);
   }
@@ -906,11 +949,15 @@ async function resolveTab(a) {
     : T(`${a.space} 작업 공간에 활성 탭이 없습니다.`, `The ${a.space} workspace has no active tab.`, `${a.space} 作業スペースにアクティブなタブがありません。`, `${a.space} 工作区中没有活动标签页。`));
   const dialog = tabState.get(t.id)?.dialog;
   if (dialog && !DIALOG_OK.has(a.__cmd)) throw new Error(T(`대화상자가 열려 있어 페이지가 멈춰 있습니다. ${dialogText(dialog)}`, `A dialog is open and the page is paused. ${dialogText(dialog)}`, `ダイアログが開いているため、ページが止まっています。${dialogText(dialog)}`, `对话框处于打开状态，页面已暂停。${dialogText(dialog)}`));
-  if (!t.active) await chrome.tabs.update(t.id, { active: true });
-  if (s.currentTab !== t.id) {
-    s.currentTab = t.id;
-    await saveSpaces();
+  if (user) userTabSpace.set(t.id, a.space);
+  else {
+    if (!t.active) await chrome.tabs.update(t.id, { active: true });
+    if (s.currentTab !== t.id) {
+      s.currentTab = t.id;
+      await saveSpaces();
+    }
   }
+  a.__userTab = user;
   a.__tabId = t.id;
   a.__url = t.url;
   return t.id;
@@ -1963,8 +2010,14 @@ const COMMANDS = {
   },
 
   async tabs(a) {
-    const tabs = await spaceTabs(a.space);
-    return tabs.map((t) => `${t.active ? '*' : ' '} [${t.id}] ${t.title || T('(제목 없음)', '(untitled)', '(タイトルなし)', '(无标题)')} — ${t.url}`).join('\n');
+    const line = (t) => `${t.active ? '*' : ' '} [${t.id}] ${t.title || T('(제목 없음)', '(untitled)', '(タイトルなし)', '(无标题)')} — ${t.url}`;
+    let out = (await spaceTabs(a.space)).map(line).join('\n');
+    // 설정에서 허용하면 사용자가 쓰는 탭도 보여 줍니다(작업 공간 창의 탭은 빼고).
+    if ((await settings()).userTabs === 'allow') {
+      const mine = (await chrome.tabs.query({})).filter((t) => !spaceOfWindow(t.windowId));
+      if (mine.length) out += `\n${T("사용자 탭(tab 값으로 지정하면 읽고 조작할 수 있습니다. 앞으로 가져오거나 닫지는 않습니다):", "User's tabs (pass the tab number to read or act on one; they are never brought to the front or closed):", "ユーザーのタブ(tab の値で指定すると読み取り・操作できます。前面に出したり閉じたりはしません):", "用户的标签页(用 tab 值指定即可读取和操作;不会切到前台或关闭):")}\n${mine.map(line).join('\n')}`;
+    }
+    return out;
   },
 
   async open(a) {
@@ -2004,12 +2057,15 @@ const COMMANDS = {
 
   async use(a) {
     const id = Number(a.argv?.[0]);
-    const tabId = await resolveTab({ space: a.space, tab: id, __cmd: 'use' });
+    const o = { space: a.space, tab: id, __cmd: 'use' };
+    const tabId = await resolveTab(o);
+    if (o.__userTab) throw new Error(T("사용자 탭은 활성 탭으로 바꾸지 않습니다. 명령마다 tab 값으로 그 탭을 지정하십시오.", "The user's tabs are not made the active tab. Pass the tab number with each command instead.", "ユーザーのタブはアクティブなタブにしません。コマンドごとに tab の値でそのタブを指定してください。", "不会把用户的标签页设为活动标签页。请在每条命令中用 tab 值指定该标签页。"));
     return T(`${tabId}번 탭을 활성화했습니다.`, `Activated tab ${tabId}.`, `タブ ${tabId} をアクティブにしました。`, `已激活标签页 ${tabId}。`);
   },
 
   async close(a) {
     const tabId = await resolveTab(a);
+    if (a.__userTab) throw new Error(T("사용자가 쓰는 탭은 닫지 않습니다. 닫아야 하면 사용자에게 직접 닫아 달라고 하십시오.", "The agent does not close the user's tabs. Ask the user to close it if needed.", "ユーザーが使っているタブは閉じません。必要ならユーザー自身で閉じるよう依頼してください。", "不会关闭用户正在使用的标签页。如有需要,请让用户自行关闭。"));
     await chrome.tabs.remove(tabId);
     return T(`${tabId}번 탭을 닫았습니다.`, `Closed tab ${tabId}.`, `タブ ${tabId} を閉じました。`, `已关闭标签页 ${tabId}。`);
   },

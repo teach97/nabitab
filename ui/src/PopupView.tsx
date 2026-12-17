@@ -168,7 +168,7 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
           {asking.map((s) => (
             <motion.div className="ask" key={s.name} initial={{ opacity: 0, y: -8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }} transition={spring}>
-              <div className="ask-text"><span className="muted">{s.name} · {s.approvalKind === 'reclaim' ? t.wantsReclaim : t.wantsToClick}</span>{s.approvalKind !== 'reclaim' && <b>{s.approval}</b>}</div>
+              <div className="ask-text"><span className="muted">{s.name} · {s.approvalKind === 'reclaim' ? t.wantsReclaim : s.approvalKind === 'settings' ? t.wantsSettings : t.wantsToClick}</span>{s.approvalKind === 'click' && <b>{s.approval}</b>}</div>
               <div className="ask-btns">
                 <motion.button className="pill white sm" onClick={() => act('approve', { name: s.name, allow: true })} {...press}>{t.allow}</motion.button>
                 <motion.button className="pill ghost sm" onClick={() => act('approve', { name: s.name, allow: false })} {...press}>{t.deny}</motion.button>

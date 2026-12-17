@@ -119,7 +119,7 @@ Run `nabitab help` for every command.
 | **Built-in scraping** | `text` reads a page as text, `extract` pulls repeated items into JSON, `collect` scrolls infinite feeds without duplicates, and `net` reads XHR and fetch responses, and `crawl` follows links across a site (logged-in pages included). |
 | **CAPTCHA detection** | After navigation, reports reCAPTCHA, hCaptcha, Cloudflare, DataDome, PerimeterX, and Arkose screens and tells the agent to hand off to you. It never solves or bypasses them. |
 | **Account protection** | On Instagram, X, Facebook, and Threads, write actions are spaced 1 to 3 seconds apart automatically. |
-| **Sensitive actions and blocked sites** | **Sensitive actions** has three levels. Allow all clicks without asking. Partial (the default) asks you to allow or deny in the agent window before financial actions such as Pay, Buy, or Transfer and irreversible actions such as Delete. Off blocks sensitive buttons such as Send, Post, Pay, Delete, Follow, and Like entirely. Sites you add to **Blocked sites** can't be opened, read, or touched. |
+| **Sensitive actions and blocked sites** | **Sensitive actions** has three levels. Allow all clicks without asking. Partial (the default) asks you to allow or deny in the agent window before financial actions such as Pay, Buy, or Transfer and irreversible actions such as Delete. Off blocks sensitive buttons such as Send, Post, Pay, Delete, Follow, and Like entirely. Sites you add to **Blocked sites** can't be opened, read, or touched. **Nabitab settings access** asks you before the agent opens the panel or settings pages (allow, ask, or block). **Access to your tabs** lets the agent read and act on your own tabs by tab number, without bringing them to the front (on by default; can be blocked). |
 | **Toolbar panel and settings** | Click the icon for a translucent panel over the page you are viewing. See what each workspace is doing, stop everything at once, and change any setting (agents, safety, window, notifications, log) right in the panel. Available in English, Korean, Japanese, and Chinese. |
 | **Many agents at once** | Each MCP server process, or each `--space`, gets its own window, so agent sessions never touch each other's tabs. Multiple Chrome profiles are supported, and Nabitab refuses to guess when more than one is connected. |
 
@@ -184,7 +184,7 @@ Agent ──CLI or MCP──▶ nabitab.exe (Rust, 127.0.0.1 random port + token
              Tabs in the agent's own Chrome window (your profile)
 ```
 
-- **Extension** (`extension/`): opens a dedicated window for the agent and only touches tabs in that window. Your other windows are left alone.
+- **Extension** (`extension/`): opens a dedicated window for the agent and works in its tabs. With **Access to your tabs** allowed (the default), the agent can also read and act on one of your tabs by its tab number, without bringing it to the front or closing it.
 - **Host, CLI, and MCP server** (`src/`): a single executable. Chrome starts it as a native messaging host; you or your agent run it as a CLI or an MCP server.
 
 ## Limitations

@@ -197,6 +197,12 @@ function Safety({ t, s, save }: { t: Dict; s: Settings; save: (p: Partial<Settin
         <Item title={t.reclaimTitle} desc={t.reclaimDesc} help={t.reclaimHelp}>
           <Seg value={s.reclaim || 'auto'} onChange={(reclaim) => save({ reclaim })} options={[['auto', t.reclaimAuto], ['ask', t.reclaimAsk]]} />
         </Item>
+        <Item title={t.ownPagesTitle} desc={t.ownPagesDesc} help={t.ownPagesHelp}>
+          <Seg value={s.ownPages || 'ask'} onChange={(ownPages) => save({ ownPages })} options={[['allow', t.ownPagesAllow], ['ask', t.ownPagesAsk], ['block', t.ownPagesBlock]]} />
+        </Item>
+        <Item title={t.userTabsTitle} desc={t.userTabsDesc} help={t.userTabsHelp}>
+          <Seg value={s.userTabs || 'allow'} onChange={(userTabs) => save({ userTabs })} options={[['allow', t.userTabsAllow], ['block', t.userTabsBlock]]} />
+        </Item>
       </div>
       <div className="group">
         <Title title={t.blockedTitle} help={t.blockedHelp} />
