@@ -174,12 +174,24 @@ function Menu({ open, onClose, className, children }: { open: boolean; onClose: 
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [open, onClose]);
+  // 버튼 위치에 맞춰 연 메뉴가 사이드 패널 밖으로 나가면, 안쪽으로 들어오도록 옆으로 옮깁니다.
+  const ref = useRef<HTMLDivElement>(null);
+  const [dx, setDx] = useState(0);
+  useLayoutEffect(() => {
+    if (!open) return setDx(0);
+    const el = ref.current;
+    if (!el) return;
+    // 여는 애니메이션의 축소(scale)가 걸린 상태라 너비는 getBoundingClientRect 대신 offsetWidth로 잽니다.
+    const left = el.getBoundingClientRect().left;
+    const over = left + el.offsetWidth - (innerWidth - 8);
+    setDx(over > 0 ? -Math.min(over, left - 8) : 0);
+  }, [open]);
   return (
     <AnimatePresence>
       {open && (
         <>
           <motion.div className="scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
-          <motion.div className={`menu ${className}`} initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }} transition={spring}>
+          <motion.div ref={ref} style={{ marginLeft: dx }} className={`menu ${className}`} initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }} transition={spring}>
             {children}
           </motion.div>
         </>

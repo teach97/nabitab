@@ -124,6 +124,7 @@ body { overflow: hidden; background: #0b0c0e; }
 .menu.bottom { bottom: calc(100% + 8px); transform-origin: bottom left; }
 .menu.left { left: 0; }
 .menu.wide { min-width: 300px; }
+.menu { max-width: calc(100vw - 16px); }
 .sec { color: #7e8595; font-size: 11.5px; padding: 6px 8px 3px; }
 .none { color: var(--muted); font-size: 12.5px; padding: 8px; }
 .mi { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-radius: 9px; background: transparent; color: #dfe3ea; font: inherit; font-size: 13px; cursor: pointer; }
