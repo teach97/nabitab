@@ -23,7 +23,8 @@ const EFFORTS: &[&str] = &["low", "medium", "high", "xhigh", "max"];
 
 const SYSTEM: &str = "You are answering in Nabitab's side chat inside the user's Chrome. \
 Use the nabitab MCP tools to browse in the agent window; it is signed in as the user. \
-If the user shared a tab, its content is in the message, so answer from it before opening anything. \
+If the user shared a tab, it is the user's own tab: the message has its text and the part they are looking at, so answer from that first. \
+To look closer, call the nabitab tools with tab set to its tab_id (screenshot shows exactly what they see); never open its URL in a new tab, and do not navigate, scroll, or click in it unless asked. \
 Never type passwords or solve CAPTCHAs; hand the window to the user instead. \
 Keep answers short and reply in the user's language.";
 
@@ -209,7 +210,7 @@ fn toml_str(s: &str) -> String {
 
 /// Codex를 화면 없이 실행하는 명령입니다. 사용자 설정 파일은 읽지 않고(다른 MCP 서버가 섞이지 않도록)
 /// 이 실행에 필요한 설정만 -c로 넘깁니다. 브라우저만: 읽기 전용 샌드박스, 자동: 작업 폴더 쓰기 허용.
-fn codex_command(msg: &Value, session: Option<&str>) -> Result<Command, String> {
+fn codex_command(msg: &Value, session: Option<&str>, files: &[PathBuf]) -> Result<Command, String> {
     let exe = codex_exe().ok_or_else(|| t!("Codex(codex.exe)를 찾지 못했습니다. Codex를 설치했는지 확인하십시오.", "Could not find Codex (codex.exe). Check that Codex is installed.", "Codex（codex.exe）が見つかりません。Codex がインストールされているか確認してください。", "找不到 Codex（codex.exe）。请确认已安装 Codex。"))?;
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let models = codex_models();
@@ -232,6 +233,9 @@ fn codex_command(msg: &Value, session: Option<&str>) -> Result<Command, String> 
         "mcp_servers.nabitab.env={NABITAB_KEEP_SPACE=\"1\"}".to_string(),
     ] {
         cmd.arg("-c").arg(c);
+    }
+    for f in files {
+        cmd.arg("-i").arg(f);
     }
     cmd.arg("-");
     Ok(cmd)
@@ -276,7 +280,7 @@ fn opencode_events(line: &Value, started: &mut bool) -> Vec<Value> {
 /// OpenCode를 실행합니다. 사용자 설정에 더해 이 실행에만 쓰는 설정(OPENCODE_CONFIG_CONTENT)으로 Nabitab MCP를 붙이고,
 /// 브라우저만 모드에서는 명령 실행·파일 편집·웹 가져오기를 막습니다. 자동 모드는 --auto로 나머지 권한을 자동 승인합니다.
 /// 백그라운드 서비스가 아닌 개인 서버(--standalone)로 실행해야 이 설정이 적용됩니다.
-fn run_opencode(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String> {
+fn run_opencode(req: u64, msg: &Value, files: &[PathBuf], send: impl Fn(Value)) -> Result<Value, String> {
     let exe = opencode_exe().ok_or_else(|| t!("OpenCode를 찾지 못했습니다. OpenCode를 설치했는지 확인하십시오.", "Could not find OpenCode. Check that OpenCode is installed.", "OpenCode が見つかりません。OpenCode がインストールされているか確認してください。", "找不到 OpenCode。请确认已安装 OpenCode。"))?;
     let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or_else(|| t!("보낼 내용이 없습니다.", "Nothing to send.", "送信する内容がありません。", "没有要发送的内容。"))?;
     let session = msg["session"].as_str().filter(|s| valid_session(s));
@@ -297,6 +301,9 @@ fn run_opencode(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, St
     if auto {
         cmd.arg("--auto");
     }
+    for f in files {
+        cmd.arg("-f").arg(f);
+    }
     std::fs::create_dir_all(chat_dir()).map_err(|e| e.to_string())?;
     cmd.current_dir(chat_dir()).env("OPENCODE_CONFIG_CONTENT", cfg.to_string()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let text = if session.is_some() { prompt.to_string() } else { format!("{SYSTEM}\n\n{prompt}") };
@@ -305,13 +312,35 @@ fn run_opencode(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, St
     drive(req, cmd, text, "OpenCode", &mut parse, send)
 }
 
+/// 사이드 채팅에 첨부한 이미지({ mime, data: base64 })입니다. 최대 5장까지 받습니다.
+fn images(msg: &Value) -> Vec<(String, Vec<u8>)> {
+    use base64::Engine;
+    msg["images"].as_array().into_iter().flatten().take(5).filter_map(|i| {
+        let mime = i["mime"].as_str().filter(|m| ["image/png", "image/jpeg", "image/gif", "image/webp"].contains(m))?;
+        let data = base64::engine::general_purpose::STANDARD.decode(i["data"].as_str()?).ok()?;
+        Some((mime.to_string(), data))
+    }).collect()
+}
+
+/// 파일로만 이미지를 받는 에이전트(Codex, OpenCode)를 위해 이번 질문의 이미지를 임시 파일로 씁니다. 끝나면 지웁니다.
+fn image_files(req: u64, msg: &Value) -> Result<Vec<PathBuf>, String> {
+    let dir = chat_dir().join("attach");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    images(msg).into_iter().enumerate().map(|(n, (mime, data))| {
+        let p = dir.join(format!("{req}-{n}.{}", mime.trim_start_matches("image/").replace("jpeg", "jpg")));
+        std::fs::write(&p, data).map(|_| p).map_err(|e| e.to_string())
+    }).collect()
+}
+
 /// 한 번의 질문을 실행합니다. 사건마다 send를 부르고, 끝나면 종료 상태를 돌려줍니다.
 pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String> {
-    if msg["agent"] == "codex" {
-        return run_codex(req, msg, send);
-    }
-    if msg["agent"] == "opencode" {
-        return run_opencode(req, msg, send);
+    if msg["agent"] == "codex" || msg["agent"] == "opencode" {
+        let files = image_files(req, msg)?;
+        let r = if msg["agent"] == "codex" { run_codex(req, msg, &files, send) } else { run_opencode(req, msg, &files, send) };
+        for f in files {
+            let _ = std::fs::remove_file(f);
+        }
+        return r;
     }
     let exe = claude_exe().ok_or_else(|| t!("Claude Code(claude.exe)를 찾지 못했습니다. Claude Code를 설치했는지 확인하십시오.", "Could not find Claude Code (claude.exe). Check that Claude Code is installed.", "Claude Code（claude.exe）が見つかりません。Claude Code がインストールされているか確認してください。", "找不到 Claude Code（claude.exe）。请确认已安装 Claude Code。"))?;
     let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or_else(|| t!("보낼 내용이 없습니다.", "Nothing to send.", "送信する内容がありません。", "没有要发送的内容。"))?;
@@ -335,14 +364,25 @@ pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String>
     if let Some(s) = session {
         cmd.args(["--resume", s]);
     }
+    // 이미지가 있으면 글과 이미지를 함께 담은 메시지 한 줄(stream-json)로 보냅니다.
+    let imgs = images(msg);
+    let text = if imgs.is_empty() {
+        prompt.to_string()
+    } else {
+        use base64::Engine;
+        cmd.args(["--input-format", "stream-json"]);
+        let mut content: Vec<Value> = imgs.iter().map(|(mime, data)| json!({ "type": "image", "source": { "type": "base64", "media_type": mime, "data": base64::engine::general_purpose::STANDARD.encode(data) } })).collect();
+        content.push(json!({ "type": "text", "text": prompt }));
+        format!("{}\n", json!({ "type": "user", "message": { "role": "user", "content": content } }))
+    };
     let mut parse = |v: &Value| events(v);
-    drive(req, cmd, prompt.to_string(), "Claude Code", &mut parse, send)
+    drive(req, cmd, text, "Claude Code", &mut parse, send)
 }
 
-fn run_codex(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String> {
+fn run_codex(req: u64, msg: &Value, files: &[PathBuf], send: impl Fn(Value)) -> Result<Value, String> {
     let prompt = msg["prompt"].as_str().filter(|p| !p.trim().is_empty()).ok_or_else(|| t!("보낼 내용이 없습니다.", "Nothing to send.", "送信する内容がありません。", "没有要发送的内容。"))?;
     let session = msg["session"].as_str().filter(|s| valid_session(s));
-    let mut cmd = codex_command(msg, session)?;
+    let mut cmd = codex_command(msg, session, files)?;
     std::fs::create_dir_all(chat_dir()).map_err(|e| e.to_string())?;
     cmd.current_dir(chat_dir()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     // Codex에는 시스템 프롬프트를 더할 옵션이 없어 첫 질문 앞에만 안내를 붙입니다.

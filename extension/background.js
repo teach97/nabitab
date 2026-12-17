@@ -64,8 +64,8 @@ chrome.runtime.onConnect.addListener((p) => {
       if (current === id) current = null;
       postSafe(p, { done: true, ok: r.ok, result: r.result, error: r.error });
     });
-    const { prompt, session, model, effort, mode } = m.send;
-    port.postMessage({ hostReq: id, op: 'chat', prompt, session, model, effort, mode });
+    const { prompt, session, agent, model, effort, mode, images } = m.send;
+    port.postMessage({ hostReq: id, op: 'chat', prompt, session, agent, model, effort, mode, images });
   });
   p.onDisconnect.addListener(() => stopChat(current));
 });

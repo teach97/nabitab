@@ -39,6 +39,14 @@ body { overflow: hidden; background: #0b0c0e; }
 
 .msgs { display: flex; flex-direction: column; gap: 14px; padding: 6px 16px 16px; }
 .me { align-self: flex-end; max-width: 86%; background: rgba(255, 255, 255, .1); border-radius: 16px 16px 4px 16px; padding: 9px 13px; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.me-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.me-imgs img { max-width: 120px; max-height: 120px; border-radius: 10px; object-fit: cover; display: block; }
+.thumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 0 8px; overflow: hidden; }
+.thumb { position: relative; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .12); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-x { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .65); color: #fff; cursor: pointer; padding: 0; }
+.thumb-x .ci { stroke: #fff; }
+.thumb-note { font-size: 11.5px; color: #f5b971; }
 .me-tab { font-size: 11.5px; color: #9cc0ff; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ai { display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; line-height: 1.65; color: #e7eaf0; }
 .md p { margin: 0 0 8px; } .md p:last-child { margin-bottom: 0; }

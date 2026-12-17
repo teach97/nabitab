@@ -2,6 +2,11 @@
 import type { Lang } from './api';
 
 const en = {
+  attachImage: "Attach images",
+  removeImage: "Remove image",
+  imageLimit: "Up to 5 images, 5 MB each (PNG, JPEG, GIF, WebP).",
+  seeImage: "Please look at this image.",
+  images: (n: number) => `${n} image${n === 1 ? '' : 's'} attached`,
   tagline: 'Your agent works in your signed-in Chrome',
   placeholder: 'Ask your agent',
   placeholderMore: 'Ask a follow-up',
@@ -39,6 +44,11 @@ const en = {
 type ChatDict = typeof en;
 
 const ko: ChatDict = {
+  attachImage: "이미지 첨부",
+  removeImage: "이미지 빼기",
+  imageLimit: "이미지는 한 번에 5장, 장당 5MB까지 보낼 수 있습니다(PNG, JPEG, GIF, WebP).",
+  seeImage: "이 이미지를 봐 주세요.",
+  images: (n: number) => `이미지 ${n}장 첨부`,
   tagline: '로그인된 내 크롬으로 에이전트가 일합니다',
   placeholder: '에이전트에게 요청하기',
   placeholderMore: '이어서 요청하기',
@@ -75,6 +85,11 @@ const ko: ChatDict = {
 };
 
 const ja: ChatDict = {
+  attachImage: "画像を添付",
+  removeImage: "画像を外す",
+  imageLimit: "画像は一度に 5 枚、1 枚 5MB まで送れます(PNG、JPEG、GIF、WebP)。",
+  seeImage: "この画像を見てください。",
+  images: (n: number) => `画像 ${n} 枚を添付`,
   tagline: 'ログイン済みの Chrome でエージェントが作業します',
   placeholder: 'エージェントに依頼',
   placeholderMore: '続けて依頼',
@@ -111,6 +126,11 @@ const ja: ChatDict = {
 };
 
 const zh: ChatDict = {
+  attachImage: "附加图片",
+  removeImage: "移除图片",
+  imageLimit: "一次最多发送 5 张图片,每张不超过 5MB(PNG、JPEG、GIF、WebP)。",
+  seeImage: "请看这张图片。",
+  images: (n: number) => `已附加 ${n} 张图片`,
   tagline: '代理在你已登录的 Chrome 中工作',
   placeholder: '向代理提出请求',
   placeholderMore: '继续提问',

@@ -47,7 +47,7 @@ function applyOps(prev: Msg[], ops: Op[]): Msg[] {
 // 작업이 끝난 세션에서 결과가 없는 도구(중간에 멈춘 것)는 돌아가는 표시 대신 중립 표시로 바꿉니다.
 const settle = (all: Msg[]): Msg[] => all.map((m) => (m.role === 'assistant' && m.parts.some((p) => p.k === 'tool' && p.state === 'run') ? { ...m, parts: m.parts.map((p) => (p.k === 'tool' && p.state === 'run' ? { ...p, state: 'halt' as const } : p)) } : m));
 type Msg =
-  | { role: 'user'; text: string; tab?: { title: string; url: string } }
+  | { role: 'user'; text: string; tab?: { title: string; url: string }; imgs?: string[]; nimg?: number }
   | { role: 'assistant'; parts: Part[]; status: 'run' | 'done' | 'stopped' | 'error'; error?: string; ms?: number };
 type Session = { id: string; title: string; at: number; msgs: Msg[]; agent?: string };
 // PC에 남은 Claude Code 세션(터미널·데스크톱 앱·사이드 채팅)입니다. 대화 내용은 고를 때 불러옵니다.
@@ -65,6 +65,9 @@ const CLAUDE: Agent = { id: 'claude', name: 'Claude Code', ok: true, models: MOD
 const modelName = (id: string) => MODELS.find((m) => m.id === id)?.name || (id.includes('/') ? id.slice(id.lastIndexOf('/') + 1) : id).replace(/^gpt-/i, 'GPT-').split('-').map((w, i) => (i ? w[0].toUpperCase() + w.slice(1) : w)).join(' ').replace(/^GPT /, 'GPT-');
 const MAX_SESSIONS = 30;
 const TAB_TEXT = 20000;
+const MAX_IMGS = 5;
+const MAX_IMG_BYTES = 5 * 1024 * 1024; // Claude가 받는 이미지 한 장의 최대 크기
+type Img = { mime: string; data: string; url: string };
 
 const spring = { type: 'spring', stiffness: 520, damping: 34 } as const;
 const press = { whileTap: { scale: 0.92 }, whileHover: { scale: 1.04 }, transition: spring } as const;
@@ -84,6 +87,7 @@ const PATHS: Record<string, string> = {
   lines: 'M4 6h16 M4 12h10 M4 18h7',
   mail: 'M3 5h18v14H3z M3 7l9 6 9-6',
   pen: 'M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  image: 'M3 5h18v14H3z M8.5 10a1.5 1.5 0 1 0 0-.01 M21 15l-5-5-9 9',
 };
 function I({ n, s = 16 }: { n: string; s?: number }) {
   return (
@@ -291,6 +295,9 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<ShareTab | null>(null);
   const [share, setShare] = useState(true);
+  const [imgs, setImgs] = useState<Img[]>([]);
+  const [imgNote, setImgNote] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState<'' | 'history' | 'more' | 'model' | 'mode' | 'plus'>('');
   const [copied, setCopied] = useState(false);
   const portRef = useRef<chrome.runtime.Port | null>(null);
@@ -367,7 +374,7 @@ function App() {
 
   const persist = (id: string, all: Msg[]) => {
     const first = all.find((m) => m.role === 'user') as Extract<Msg, { role: 'user' }> | undefined;
-    const done = all.map((m) => (m.role === 'assistant' && m.status === 'run' ? { ...m, status: 'stopped' as const } : m));
+    const done = all.map((m) => (m.role === 'assistant' && m.status === 'run' ? { ...m, status: 'stopped' as const } : m.role === 'user' && m.imgs ? { ...m, imgs: undefined, nimg: m.imgs.length } : m));
     setSessions((prev) => {
       const next = [{ id, title: (first?.text || '').slice(0, 60), at: Date.now(), msgs: done, agent: agentRef.current }, ...prev.filter((s) => s.id !== id)].slice(0, MAX_SESSIONS);
       chrome.storage.local.set({ chatSessions: next });
@@ -434,23 +441,57 @@ function App() {
     return p;
   };
 
-  const readTab = async (): Promise<string> => {
-    if (!share || !tab?.ok) return '';
-    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: (max: number) => (document.body?.innerText || '').slice(0, max), args: [TAB_TEXT] }).catch(() => []);
-    return r?.result ? String(r.result) : '';
+  // 공유한 탭의 본문과, 사용자가 지금 보고 있는 화면(스크롤 위치) 안의 글을 함께 읽습니다.
+  type TabRead = { all: string; visible: string; y: number; vh: number; h: number };
+  const readTab = async (): Promise<TabRead | null> => {
+    if (!share || !tab?.ok) return null;
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [TAB_TEXT], func: (max: number) => {
+      const vh = innerHeight, out: string[] = [], range = document.createRange();
+      const w = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+      let n = 0, seen = 0;
+      while (w.nextNode() && n < 6000 && seen < 30000) {
+        seen++;
+        const node = w.currentNode, s = (node.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!s || node.parentElement?.closest('script,style,noscript')) continue;
+        range.selectNodeContents(node);
+        const b = range.getBoundingClientRect();
+        if (b.width && b.bottom > 0 && b.top < vh) { out.push(s); n += s.length; }
+      }
+      return { all: (document.body?.innerText || '').slice(0, max), visible: out.join(' ').slice(0, 6000), y: Math.round(scrollY), vh, h: document.documentElement.scrollHeight };
+    } }).catch(() => []);
+    return (r?.result as TabRead) || null;
+  };
+
+  // 이미지 첨부: 파일 선택, 붙여넣기, 끌어다 놓기. 한 번에 5장, 장당 5MB까지입니다.
+  const addImages = async (files: File[]) => {
+    const pics = files.filter((f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type));
+    if (!pics.length) return;
+    const room = MAX_IMGS - imgs.length;
+    const ok = pics.filter((f) => f.size <= MAX_IMG_BYTES).slice(0, Math.max(0, room));
+    setImgNote(pics.length > ok.length ? t.imageLimit : '');
+    const read = await Promise.all(ok.map((f) => new Promise<Img>((res) => {
+      const fr = new FileReader();
+      fr.onload = () => { const url = String(fr.result); res({ mime: f.type, data: url.slice(url.indexOf(',') + 1), url }); };
+      fr.readAsDataURL(f);
+    })));
+    setImgs((cur) => [...cur, ...read].slice(0, MAX_IMGS));
   };
 
   const send = async (text = input) => {
-    const q = text.trim();
+    const pics = text === input ? imgs : [];
+    const q = text.trim() || (pics.length ? t.seeImage : '');
     if (!q || busy) return;
     setInput('');
+    setImgs([]);
+    setImgNote('');
     setMenu('');
-    const shared = share && tab?.ok ? { title: tab.title, url: tab.url } : undefined;
-    setMsgs((all) => [...all, { role: 'user', text: q, tab: shared }, { role: 'assistant', parts: [], status: 'run' }]);
+    const shared = share && tab?.ok ? { id: tab.id, title: tab.title, url: tab.url } : undefined;
+    setMsgs((all) => [...all, { role: 'user', text: q, tab: shared && { title: shared.title, url: shared.url }, imgs: pics.length ? pics.map((p) => p.url) : undefined }, { role: 'assistant', parts: [], status: 'run' }]);
     setBusy(true);
-    const body = await readTab();
-    const prompt = shared && body ? `${q}\n\n<shared_tab title=${JSON.stringify(shared.title)} url=${JSON.stringify(shared.url)}>\n${body}\n</shared_tab>` : q;
-    port().postMessage({ send: { prompt, session: sessionRef.current, agent: opts.agent, model: opts.model, effort: opts.effort, mode: opts.mode === 'auto' ? 'auto' : 'browser' } });
+    const r = await readTab();
+    // 탭 번호를 함께 보내 에이전트가 새 탭을 열지 않고 사용자의 그 탭을 그대로 보게 합니다.
+    const prompt = shared && r ? `${q}\n\n<shared_tab tab_id=${shared.id} title=${JSON.stringify(shared.title)} url=${JSON.stringify(shared.url)} scroll=${JSON.stringify(`${r.y}px of ${r.h}px, viewport ${r.vh}px`)}>\n<visible_area>\n${r.visible}\n</visible_area>\n<page_text>\n${r.all}\n</page_text>\n</shared_tab>` : q;
+    port().postMessage({ send: { prompt, session: sessionRef.current, agent: opts.agent, model: opts.model, effort: opts.effort, mode: opts.mode === 'auto' ? 'auto' : 'browser', images: pics.map(({ mime, data }) => ({ mime, data })) } });
   };
 
   const stop = () => portRef.current?.postMessage({ stop: true });
@@ -565,6 +606,7 @@ function App() {
             m.role === 'user' ? (
               <motion.div key={i} className="me" initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}>
                 {m.tab && <div className="me-tab">{m.tab.title}</div>}
+                {m.imgs ? <div className="me-imgs">{m.imgs.map((u, k) => <img key={k} src={u} alt="" />)}</div> : m.nimg ? <div className="me-tab">{t.images(m.nimg)}</div> : null}
                 {m.text}
               </motion.div>
             ) : (
@@ -604,7 +646,7 @@ function App() {
         )}
       </AnimatePresence>
 
-      <motion.div className="cp" layout transition={spring}>
+      <motion.div className="cp" layout transition={spring} onDragOver={(e) => { if ([...e.dataTransfer.items].some((i) => i.type.startsWith('image/'))) e.preventDefault(); }} onDrop={(e) => { const f = [...e.dataTransfer.files]; if (f.length) { e.preventDefault(); addImages(f); } }}>
         <AnimatePresence initial={false}>
           {tab && (
             <motion.div className="share" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={spring}>
@@ -616,6 +658,20 @@ function App() {
             </motion.div>
           )}
         </AnimatePresence>
+        <AnimatePresence initial={false}>
+          {(imgs.length > 0 || imgNote) && (
+            <motion.div className="thumbs" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={spring}>
+              {imgs.map((p, k) => (
+                <motion.div key={p.url.slice(-40) + k} className="thumb" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={spring}>
+                  <img src={p.url} alt="" />
+                  <button className="thumb-x" aria-label={t.removeImage} title={t.removeImage} onClick={() => setImgs((cur) => cur.filter((_, i) => i !== k))}><I n="x" s={11} /></button>
+                </motion.div>
+              ))}
+              {imgNote && <span className="thumb-note">{imgNote}</span>}
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(e) => { addImages([...(e.target.files || [])]); e.target.value = ''; }} />
         <div className="row">
           <div className="plus-wrap">
             <motion.button className="ib round" aria-label={t.attachTab} title={t.attachTab} onClick={() => setMenu(menu === 'plus' ? '' : 'plus')} animate={{ rotate: menu === 'plus' ? 45 : 0 }} {...press}><I n="plus" s={17} /></motion.button>
@@ -623,9 +679,13 @@ function App() {
               <button className="mi" disabled={!tab?.ok} onClick={() => { setShare(!share); setMenu(''); }}>
                 <span className="tick">{share && tab?.ok && <I n="check" s={13} />}</span>{t.attachTab}
               </button>
+              <button className="mi" disabled={imgs.length >= MAX_IMGS} onClick={() => { setMenu(''); fileRef.current?.click(); }}>
+                <span className="tick"><I n="image" s={13} /></span>{t.attachImage}
+              </button>
             </Menu>
           </div>
           <textarea ref={boxRef} rows={1} value={input} placeholder={empty ? t.placeholder : t.placeholderMore} onChange={(e) => setInput(e.target.value)}
+            onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.some((x) => x.type.startsWith('image/'))) { e.preventDefault(); addImages(f); } }}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
         </div>
         <div className="row tools">
@@ -674,7 +734,7 @@ function App() {
                 <i className="sq" />
               </motion.button>
             ) : (
-              <motion.button key="send" className={`go ${input.trim() ? 'ready' : ''}`} aria-label={t.send} title={t.send} onClick={() => send()} initial={{ scale: 0.4, opacity: 0, rotate: 90 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 0.4, opacity: 0 }} transition={spring} whileTap={{ scale: 0.9 }}>
+              <motion.button key="send" className={`go ${input.trim() || imgs.length ? 'ready' : ''}`} aria-label={t.send} title={t.send} onClick={() => send()} initial={{ scale: 0.4, opacity: 0, rotate: 90 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 0.4, opacity: 0 }} transition={spring} whileTap={{ scale: 0.9 }}>
                 <I n="up" s={16} />
               </motion.button>
             )}
