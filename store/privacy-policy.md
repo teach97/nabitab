@@ -1,6 +1,6 @@
 # Nabitab Privacy Policy
 
-Last updated: December 15, 2026
+Last updated: December 18, 2026
 
 Nabitab is a Chrome extension and a local native host (`nabitab.exe`) that let an AI agent on your computer use your Chrome. This policy explains what Nabitab does with your data.
 
@@ -10,10 +10,10 @@ Nabitab has no servers. It does not send any data to its developer, does not use
 
 ## What Nabitab handles
 
-- **Website content.** When your AI agent asks, Nabitab reads text, page structure, network responses and screenshots from tabs in the agent's own window. When you choose "Send to Nabitab agent" from the context menu, Nabitab reads that page, selection, link or image address.
+- **Website content.** When your AI agent asks, Nabitab reads text, page structure, network responses and screenshots from tabs in the agent's own window, and from one of your own tabs that the agent names by its number when Settings > Safety > Access to your tabs is allowed (the default). When you choose "Send to Nabitab agent" from the context menu, Nabitab reads that page, selection, link or image address. When you share a tab or attach images in the side chat, they are passed to the agent you chose.
 - **Settings and history.** Your settings, blocked sites, the log of agent actions and items you sent to the agent are stored in Chrome's local extension storage on your computer.
 
-Nabitab does not read tabs in your own windows unless you send a page from the context menu.
+To keep the agent out of your own tabs, set Settings > Safety > Access to your tabs to Block. The agent then reads only tabs in its own window and what you send it.
 
 ## Where the data goes
 
@@ -36,7 +36,7 @@ Questions about this policy: open an issue at https://github.com/teach97/nabitab
 
 # Nabitab 개인정보처리방침
 
-최종 수정일: 2026년 12월 15일
+최종 수정일: 2026년 12월 18일
 
 Nabitab은 내 PC의 AI 에이전트가 내 크롬을 쓰게 해 주는 크롬 확장과 로컬 네이티브 호스트(`nabitab.exe`)입니다. 이 방침은 Nabitab이 데이터를 어떻게 다루는지 설명합니다.
 
@@ -46,10 +46,10 @@ Nabitab에는 서버가 없습니다. 개발자에게 어떤 데이터도 보내
 
 ## Nabitab이 다루는 데이터
 
-- **웹사이트 내용.** AI 에이전트가 요청하면 에이전트 전용 창의 탭에서 글, 페이지 구조, 네트워크 응답, 스크린샷을 읽습니다. 우클릭 메뉴의 "Nabitab 에이전트에게 전달하기"를 고르면 그 페이지, 선택한 글, 링크 또는 이미지 주소를 읽습니다.
+- **웹사이트 내용.** AI 에이전트가 요청하면 에이전트 전용 창의 탭에서 글, 페이지 구조, 네트워크 응답, 스크린샷을 읽습니다. 설정 > 안전 > 일반 탭 접근이 허용(기본값)이면, 에이전트가 번호로 지정한 사용자의 탭도 읽습니다. 우클릭 메뉴의 "Nabitab 에이전트에게 전달하기"를 고르면 그 페이지, 선택한 글, 링크 또는 이미지 주소를 읽습니다. 사이드 채팅에서 탭을 공유하거나 이미지를 첨부하면 고른 에이전트에게 전달합니다.
 - **설정과 기록.** 설정, 차단한 사이트, 에이전트 동작 기록, 에이전트에게 전달한 항목은 내 PC의 크롬 확장 저장소에만 저장됩니다.
 
-사용자가 우클릭으로 보내지 않는 한, Nabitab은 사용자의 일반 창에 있는 탭을 읽지 않습니다.
+에이전트가 사용자의 탭을 읽지 못하게 하려면 설정 > 안전 > 일반 탭 접근을 차단으로 바꾸십시오. 그러면 에이전트는 자기 창의 탭과 사용자가 보낸 것만 읽습니다.
 
 ## 데이터가 가는 곳
 
