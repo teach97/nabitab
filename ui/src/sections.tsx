@@ -203,6 +203,12 @@ function Safety({ t, s, save }: { t: Dict; s: Settings; save: (p: Partial<Settin
         <Item title={t.userTabsTitle} desc={t.userTabsDesc} help={t.userTabsHelp}>
           <Seg value={s.userTabs || 'allow'} onChange={(userTabs) => save({ userTabs })} options={[['allow', t.userTabsAllow], ['block', t.userTabsBlock]]} />
         </Item>
+        <Item title={t.preferTabsTitle} desc={t.preferTabsDesc} help={t.preferTabsHelp}>
+          <Toggle on={!!s.preferUserTabs} label={t.preferTabsTitle} onChange={(preferUserTabs) => save({ preferUserTabs })} />
+        </Item>
+        <Item title={t.detachTitle} desc={t.detachDesc} help={t.detachHelp}>
+          <Toggle on={!!s.detachNow} label={t.detachTitle} onChange={(detachNow) => save({ detachNow })} />
+        </Item>
       </div>
       <div className="group">
         <Title title={t.blockedTitle} help={t.blockedHelp} />

@@ -13,7 +13,8 @@ Targets can also be selectors instead of refs: text=words, text=\"exact words\",
 click and type wait until the target appears and can be used. If an alert, confirm, or prompt opens, the result says so, and you must handle it with dialog before the next action. \
 Group several actions with batch to save round trips. \
 This server uses its own workspace (window), so it never mixes with other agents' tabs. \
-If the user allows it in settings, tabs also lists the user's own tabs; pass a tab number to read or act on one of them without bringing it to the front. The window closes when the server ends (unless it was handed to the user with handoff). \
+If the user allows it in settings, tabs also lists the user's own tabs; pass a tab number to read or act on one of them without bringing it to the front. \
+If tabs says \"Use your open tabs first\" is on, check the user's tabs before opening a page; navigate then reuses a user's tab that already shows the address and tells you its number. The window closes when the server ends (unless it was handed to the user with handoff). \
 For anything the other tools cannot do, send a raw CDP command with cdp. \
 When the user presses Stop in the agent window or you call handoff, the workspace passes to the user and action tools are refused. Use reclaim only after the user confirms they are done.";
 

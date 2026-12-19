@@ -65,7 +65,8 @@ chrome.runtime.onConnect.addListener((p) => {
       postSafe(p, { done: true, ok: r.ok, result: r.result, error: r.error });
     });
     const { prompt, session, agent, model, effort, mode, images } = m.send;
-    port.postMessage({ hostReq: id, op: 'chat', prompt, session, agent, model, effort, mode, images });
+    // "열린 탭 먼저 쓰기"를 켜면 에이전트에게 사용자 탭부터 찾으라고 알립니다.
+    settings().then((st) => port?.postMessage({ hostReq: id, op: 'chat', prompt, session, agent, model, effort, mode, images, userTabsFirst: st.preferUserTabs && st.userTabs === 'allow' }));
   });
   p.onDisconnect.addListener(() => stopChat(current));
 });
@@ -82,6 +83,8 @@ const DEFAULT_SETTINGS = {
   reclaim: 'auto', // 사용자에게 넘어간 작업 공간을 에이전트가 되찾을 때: auto(바로) · ask(사용자 승인)
   ownPages: 'ask', // 에이전트가 Nabitab 패널·설정 화면을 열거나 조작할 때: allow · ask(사용자 승인) · block
   userTabs: 'allow', // 사용자가 쓰는 일반 탭을 에이전트가 읽고 조작할 수 있는지: allow · block
+  preferUserTabs: false, // 열린 탭 먼저 쓰기: 에이전트가 연 주소를 이미 보여 주는 사용자 탭이 있으면 새로 열지 않고 그 탭을 알려 줍니다(userTabs가 allow일 때만)
+  detachNow: false, // 명령이 끝나면 디버거를 바로 끊습니다(끄면 30초 뒤)
   glow: true, // 에이전트 창 가장자리 빛
   pillPos: 'bottom', // 상태 표시 위치: bottom · top
   placement: 'auto', // 새 에이전트 창: auto(다른 모니터 우선) · minimized
@@ -307,7 +310,7 @@ async function onMessage(msg) {
   }
   port?.postMessage(reply);
   logAction(msg, reply, Date.now() - started, ['open', 'go', 'crawl'].includes(msg.cmd) ? String(msg.args?.argv?.[0] || '') : msg.__url);
-  if (--inflight === 0) idleTimer = setTimeout(detachAll, IDLE_DETACH_MS);
+  if (--inflight === 0) idleTimer = setTimeout(detachAll, settingsCache?.detachNow ? 0 : IDLE_DETACH_MS);
 }
 
 // 명령 도중 대화상자가 열리면 페이지가 멈춰 CDP 호출이 끝나지 않으므로, 열리는 즉시 안내를 돌려줍니다.
@@ -917,6 +920,20 @@ async function userTab(id) {
   if ((await settings()).userTabs !== 'allow') return null;
   const t = await chrome.tabs.get(id).catch(() => null);
   return t && !spaceOfWindow(t.windowId) ? t : null;
+}
+
+// "열린 탭 먼저 쓰기"가 켜져 있으면, 열려는 주소를 이미 보여 주는 사용자 탭을 찾아 새로 열지 않고 그 탭을 알려 줍니다.
+async function openUserTab(a, url) {
+  const st = await settings();
+  if (!st.preferUserTabs || st.userTabs !== 'allow' || a.tab != null) return null;
+  const key = (u) => { try { const x = new URL(u); x.hash = ''; return x.href.replace(/\/$/, ''); } catch { return u; } };
+  const t = (await chrome.tabs.query({})).find((t) => !spaceOfWindow(t.windowId) && key(t.url || '') === key(url));
+  if (!t) return null;
+  userTabSpace.set(t.id, a.space);
+  return T(`사용자가 이 페이지를 이미 탭 [${t.id}] ${t.title || ''} — ${t.url} 에 열어 두었습니다. "열린 탭 먼저 쓰기"가 켜져 있어 새로 열지 않았습니다. tab ${t.id}을(를) 지정해 읽거나 조작하십시오.`,
+    `The user already has this page open in tab [${t.id}] ${t.title || ''} — ${t.url}. "Use your open tabs first" is on, so nothing new was opened: pass tab ${t.id} to read or act on it.`,
+    `ユーザーはこのページをタブ [${t.id}] ${t.title || ''} — ${t.url} ですでに開いています。「開いているタブを先に使う」がオンのため、新しく開きませんでした。tab ${t.id} を指定して読み取り・操作してください。`,
+    `用户已在标签页 [${t.id}] ${t.title || ''} — ${t.url} 中打开了此页面。"优先使用已打开的标签页"已开启，因此没有新开页面：请指定 tab ${t.id} 来读取或操作它。`);
 }
 
 async function closeSpace(name) {
@@ -2013,8 +2030,10 @@ const COMMANDS = {
     const line = (t) => `${t.active ? '*' : ' '} [${t.id}] ${t.title || T('(제목 없음)', '(untitled)', '(タイトルなし)', '(无标题)')} — ${t.url}`;
     let out = (await spaceTabs(a.space)).map(line).join('\n');
     // 설정에서 허용하면 사용자가 쓰는 탭도 보여 줍니다(작업 공간 창의 탭은 빼고).
-    if ((await settings()).userTabs === 'allow') {
+    const st = await settings();
+    if (st.userTabs === 'allow') {
       const mine = (await chrome.tabs.query({})).filter((t) => !spaceOfWindow(t.windowId));
+      if (mine.length && st.preferUserTabs) out += `\n${T('"열린 탭 먼저 쓰기"가 켜져 있습니다. 아래 사용자 탭 중 요청한 내용을 이미 보여 주는 탭이 있으면 새로 열지 말고 그 탭에서 작업하십시오.', '"Use your open tabs first" is on: if one of the user\'s tabs below already shows what the user asked about, work in that tab instead of opening a page.', '「開いているタブを先に使う」がオンです。下のユーザーのタブに依頼された内容をすでに表示しているものがあれば、新しく開かずにそのタブで作業してください。', '"优先使用已打开的标签页"已开启：如果下面用户的某个标签页已显示所请求的内容，请在该标签页中操作，不要新开页面。')}`;
       if (mine.length) out += `\n${T("사용자 탭(tab 값으로 지정하면 읽고 조작할 수 있습니다. 앞으로 가져오거나 닫지는 않습니다):", "User's tabs (pass the tab number to read or act on one; they are never brought to the front or closed):", "ユーザーのタブ(tab の値で指定すると読み取り・操作できます。前面に出したり閉じたりはしません):", "用户的标签页(用 tab 值指定即可读取和操作;不会切到前台或关闭):")}\n${mine.map(line).join('\n')}`;
     }
     return out;
@@ -2022,6 +2041,8 @@ const COMMANDS = {
 
   async open(a) {
     const url = normalizeUrl(a.argv?.[0]);
+    const mine = await openUserTab(a, url);
+    if (mine) return mine;
     const windowId = await spaceWindow(a.space);
     const tabs = await chrome.tabs.query({ windowId });
     const blank = tabs.length === 1 && tabs[0].url === 'about:blank' ? tabs[0] : null;
@@ -2044,6 +2065,8 @@ const COMMANDS = {
 
   async go(a) {
     const url = normalizeUrl(a.argv?.[0]);
+    const mine = await openUserTab(a, url);
+    if (mine) return mine;
     const tabId = await resolveTab(a);
     const t = await navigate(async () => { await chrome.tabs.update(tabId, { url }); return tabId; });
     return arrived(t, url) + await challengeNote(t.id);

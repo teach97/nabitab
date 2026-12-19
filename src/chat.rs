@@ -28,6 +28,15 @@ To look closer, call the nabitab tools with tab set to its tab_id (screenshot sh
 Never type passwords or solve CAPTCHAs; hand the window to the user instead. \
 Keep answers short and reply in the user's language.";
 
+/// 설정에서 "열린 탭 먼저 쓰기"를 켜면 덧붙이는 안내입니다.
+const USER_TABS_FIRST: &str = " The user turned on \"Use your open tabs first\": before opening any page, call tabs and look through the user's tabs; \
+if one already shows what they asked about, work in it with tab set to its number. Use a shared tab as it is. \
+Open a page in your own window only when none of the user's tabs fits.";
+
+fn system(msg: &Value) -> String {
+    if msg["userTabsFirst"] == true { format!("{SYSTEM}{USER_TABS_FIRST}") } else { SYSTEM.to_string() }
+}
+
 fn running() -> &'static Mutex<HashMap<u64, u32>> {
     static R: OnceLock<Mutex<HashMap<u64, u32>>> = OnceLock::new();
     R.get_or_init(Default::default)
@@ -306,7 +315,7 @@ fn run_opencode(req: u64, msg: &Value, files: &[PathBuf], send: impl Fn(Value)) 
     }
     std::fs::create_dir_all(chat_dir()).map_err(|e| e.to_string())?;
     cmd.current_dir(chat_dir()).env("OPENCODE_CONFIG_CONTENT", cfg.to_string()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    let text = if session.is_some() { prompt.to_string() } else { format!("{SYSTEM}\n\n{prompt}") };
+    let text = if session.is_some() { prompt.to_string() } else { format!("{}\n\n{prompt}", system(msg)) };
     let mut started = false;
     let mut parse = |v: &Value| opencode_events(v, &mut started);
     drive(req, cmd, text, "OpenCode", &mut parse, send)
@@ -356,7 +365,7 @@ pub fn run(req: u64, msg: &Value, send: impl Fn(Value)) -> Result<Value, String>
         .args(["--strict-mcp-config", "--allowedTools", "mcp__nabitab"])
         // 브라우저만: Nabitab 도구 말고는 모두 거절합니다. 자동: Claude Code의 자동 승인 판단에 맡깁니다.
         .args(["--permission-mode", if msg["mode"] == "auto" { "auto" } else { "dontAsk" }])
-        .args(["--append-system-prompt", SYSTEM])
+        .arg("--append-system-prompt").arg(system(msg))
         .env("NABITAB_KEEP_SPACE", "1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -386,7 +395,7 @@ fn run_codex(req: u64, msg: &Value, files: &[PathBuf], send: impl Fn(Value)) -> 
     std::fs::create_dir_all(chat_dir()).map_err(|e| e.to_string())?;
     cmd.current_dir(chat_dir()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     // Codex에는 시스템 프롬프트를 더할 옵션이 없어 첫 질문 앞에만 안내를 붙입니다.
-    let text = if session.is_some() { prompt.to_string() } else { format!("{SYSTEM}\n\n{prompt}") };
+    let text = if session.is_some() { prompt.to_string() } else { format!("{}\n\n{prompt}", system(msg)) };
     let mut last_error = None;
     let mut parse = |v: &Value| codex_events(v, &mut last_error);
     drive(req, cmd, text, "Codex", &mut parse, send)

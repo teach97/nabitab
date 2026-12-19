@@ -1,7 +1,7 @@
 // 확장 서비스 워커(background.js)의 API를 부르는 얇은 래퍼입니다.
 export type Space = { name: string; tabs: number; title: string; url: string; busy: boolean; owned: false | 'user' | 'stopped' | 'handoff'; approval: string | null; approvalKind: 'click' | 'reclaim' | 'settings'; lastUsed: number | null };
 export type Settings = {
-  blocked: string[]; approval: 'allow' | 'ask' | 'block'; reclaim: 'auto' | 'ask'; ownPages: 'allow' | 'ask' | 'block'; userTabs: 'allow' | 'block'; glow: boolean; pillPos: 'bottom' | 'top'; placement: 'auto' | 'minimized';
+  blocked: string[]; approval: 'allow' | 'ask' | 'block'; reclaim: 'auto' | 'ask'; ownPages: 'allow' | 'ask' | 'block'; userTabs: 'allow' | 'block'; preferUserTabs: boolean; detachNow: boolean; glow: boolean; pillPos: 'bottom' | 'top'; placement: 'auto' | 'minimized';
   autoCloseMin: number; notifyChallenge: boolean; notifyApproval: boolean; logActions: boolean; lang: string;
 };
 export type InboxItem = { id: string; kind: 'page' | 'selection' | 'link' | 'image'; title: string; url: string; at: string; read: boolean };

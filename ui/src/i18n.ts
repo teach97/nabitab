@@ -2,6 +2,12 @@
 import type { Lang } from './api';
 
 const en = {
+  preferTabsTitle: "Use your open tabs first",
+  preferTabsDesc: "Before opening a page in its own window, the agent looks for it in your open tabs, or uses the tab you shared.",
+  preferTabsHelp: "When the agent opens an address that one of your tabs already shows, it is pointed to that tab and nothing new opens. When none of your tabs fits, it opens the page in its own window as usual.\nNeeds Access to your tabs set to Allow.",
+  detachTitle: "Disconnect right after each command",
+  detachDesc: "Disconnects the debugger from a tab as soon as a command ends, so Chrome's debugging notice goes away at once.",
+  detachHelp: "Off: the connection stays for 30 seconds after the last command, so the next command starts sooner.\nOn: it disconnects right away. The agent reconnects for each command, which adds a short delay and can make the notice flicker.",
   agentsLinked: (n: number) => (n === 1 ? '1 agent linked' : `${n} agents linked`),
   hostOff: 'Host not connected',
   repo: 'GitHub', support: 'Support', feedback: 'Feedback', openChat: 'Chat', dashboard: 'Dashboard',
@@ -81,6 +87,12 @@ const en = {
 type Dict = typeof en;
 
 const ko: Dict = {
+  preferTabsTitle: "열린 탭 먼저 쓰기",
+  preferTabsDesc: "에이전트가 자기 창에서 페이지를 열기 전에, 열려 있는 탭에서 먼저 찾거나 공유한 탭을 그대로 씁니다.",
+  preferTabsHelp: "에이전트가 연 주소를 이미 보여 주는 탭이 있으면 새로 열지 않고 그 탭을 쓰게 합니다. 맞는 탭이 없으면 지금처럼 에이전트 창에서 엽니다.\n일반 탭 접근이 허용이어야 합니다.",
+  detachTitle: "명령이 끝나면 바로 연결 끊기",
+  detachDesc: "명령이 끝나는 즉시 탭에서 디버거 연결을 끊어, 크롬의 디버깅 알림이 바로 사라집니다.",
+  detachHelp: "끔: 마지막 명령 뒤 30초 동안 연결을 유지해 다음 명령이 빨리 시작됩니다.\n켬: 바로 끊습니다. 명령마다 다시 연결하므로 조금 느려지고 알림이 깜빡일 수 있습니다.",
   agentsLinked: (n) => `에이전트 ${n}개 연결됨`,
   hostOff: '호스트 연결 안 됨',
   repo: 'GitHub', support: '후원하기', feedback: '피드백', openChat: '채팅', dashboard: '대시보드',
@@ -157,6 +169,12 @@ const ko: Dict = {
 };
 
 const ja: Dict = {
+  preferTabsTitle: "開いているタブを先に使う",
+  preferTabsDesc: "エージェントが専用ウィンドウでページを開く前に、開いているタブから探すか、共有したタブをそのまま使います。",
+  preferTabsHelp: "エージェントが開くアドレスをすでに表示しているタブがあれば、新しく開かずにそのタブを使わせます。合うタブがなければ、これまでどおりエージェントのウィンドウで開きます。\n通常のタブへのアクセスが「許可」である必要があります。",
+  detachTitle: "コマンド終了後すぐに切断",
+  detachDesc: "コマンドが終わるとすぐにタブからデバッガーを切断し、Chrome のデバッグ通知がすぐ消えます。",
+  detachHelp: "オフ: 最後のコマンドから 30 秒間接続を保ち、次のコマンドが早く始まります。\nオン: すぐに切断します。コマンドごとに再接続するため少し遅くなり、通知がちらつくことがあります。",
   ...en,
   agentsLinked: (n) => `エージェント ${n} 件接続済み`,
   hostOff: 'ホスト未接続',
@@ -215,6 +233,12 @@ const ja: Dict = {
 };
 
 const zh: Dict = {
+  preferTabsTitle: "优先使用已打开的标签页",
+  preferTabsDesc: "代理在自己的窗口打开页面前，会先在你已打开的标签页中查找，或直接使用你共享的标签页。",
+  preferTabsHelp: "如果代理要打开的地址已在你的某个标签页中显示，就让它使用该标签页，不再新开。没有合适的标签页时，照常在代理窗口中打开。\n需要将\"访问你的标签页\"设为允许。",
+  detachTitle: "每条命令结束后立即断开",
+  detachDesc: "命令一结束就断开标签页上的调试器，Chrome 的调试提示会立即消失。",
+  detachHelp: "关闭：最后一条命令后保持连接 30 秒，下一条命令开始得更快。\n开启：立即断开。每条命令都要重新连接，会稍慢一些，提示也可能闪烁。",
   ...en,
   agentsLinked: (n) => `已连接 ${n} 个代理`,
   hostOff: '主机未连接',
