@@ -2,6 +2,7 @@
 // 질문은 background.js를 거쳐 nabitab.exe로 가고, nabitab.exe가 Claude Code를 실행해 진행 사건을 실시간으로 돌려줍니다.
 // 대화는 chrome.storage.local(chatSessions)에 남겨 대화 기록에서 다시 열 수 있습니다.
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import './theme.css';
@@ -191,6 +192,11 @@ function Menu({ open, onClose, className, children }: { open: boolean; onClose: 
     setDx(over > 0 ? -Math.min(over, left - 8) : 0);
   }, [open]);
   return (
+    <>
+    {/* 입력창(.cp)은 backdrop-filter 때문에 그 안의 고정 위치 요소가 입력창 영역만 덮습니다.
+        그래서 패널 전체(.side)를 덮는 막을 따로 두어, 메뉴 바깥 어디를 눌러도 닫히게 합니다.
+        .side는 isolation: isolate라, body에 두면 입력창의 메뉴까지 덮습니다. */}
+    {open && createPortal(<div className="scrim" onClick={onClose} />, document.querySelector('.side') || document.body)}
     <AnimatePresence>
       {open && (
         <>
@@ -201,6 +207,7 @@ function Menu({ open, onClose, className, children }: { open: boolean; onClose: 
         </>
       )}
     </AnimatePresence>
+    </>
   );
 }
 
