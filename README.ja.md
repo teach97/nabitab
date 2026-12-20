@@ -1,5 +1,3 @@
-
-[クイックスタート](#クイックスタート) · [主な機能](#主な機能) · [ベンチマーク](#ベンチマーク) · [Nabitab と他のエージェント用ブラウザ](#nabitab-と他のエージェント用ブラウザ) · [仕組み](#仕組み) · [制限事項](#制限事項) · [ドキュメント(英語)](#ドキュメント英語)
 <div align="center">
 
 <img src="assets/banner.png" width="100%" alt="Nabitab">
@@ -14,8 +12,11 @@
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3%20extension-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-29%20tools-0f172a?style=for-the-badge)
 ![Rust](https://img.shields.io/badge/Rust-single%20binary-0f172a?style=for-the-badge&logo=rust&logoColor=white)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-%E6%94%AF%E6%8F%B4%E3%81%99%E3%82%8B-ff5e5b?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/setup_cloud)
 
 [English](README.md) · [한국어](README.ko.md) · **日本語** · [简体中文](README.zh-CN.md)
+
+[クイックスタート](#クイックスタート) · [主な機能](#主な機能) · [ベンチマーク](#ベンチマーク) · [Nabitab と他のエージェント用ブラウザ](#nabitab-と他のエージェント用ブラウザ) · [仕組み](#仕組み) · [制限事項](#制限事項) · [ドキュメント(英語)](#ドキュメント英語)
 
 </div>
 
