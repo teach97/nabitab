@@ -6,6 +6,7 @@
 
 **让 AI 智能体直接使用你已经登录的 Chrome。**
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Add%20to%20Chrome-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0f172a?style=for-the-badge)
 ![macOS beta](https://img.shields.io/badge/macOS-beta-0f172a?style=for-the-badge&logo=apple&logoColor=white)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3%20extension-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)
@@ -30,7 +31,7 @@ Nabitab 是一款运行在你真实 Chrome 配置文件上的 AI 智能体浏览
 
 需要 Windows 10/11 或 macOS(测试版),以及 Google Chrome。
 
-**扩展:** [Chrome 应用商店中的 Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。目前正在审核,通过后链接才能打开。在此之前,下面的一行命令安装会替你解压扩展。
+**扩展:** [Chrome 应用商店中的 Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。从这里添加到 Chrome 即可。下面的一行命令安装仍用于安装助手程序并连接代理;如果已从应用商店添加扩展,可以跳过其中的“加载已解压的扩展程序”步骤。
 
 **一行命令安装(推荐)。** 打开普通的 PowerShell 窗口并粘贴:
 ```powershell

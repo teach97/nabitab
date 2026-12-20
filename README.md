@@ -6,6 +6,7 @@
 
 **Let your AI agents use the Chrome you're already signed in to.**
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Add%20to%20Chrome-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0f172a?style=for-the-badge)
 ![macOS beta](https://img.shields.io/badge/macOS-beta-0f172a?style=for-the-badge&logo=apple&logoColor=white)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3%20extension-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)
@@ -30,7 +31,7 @@ Most agent tools launch a separate browser. It is not signed in to your accounts
 
 You need Google Chrome on Windows 10 or 11, or on macOS (beta).
 
-**Extension:** [Nabitab on the Chrome Web Store](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif). The listing is under review, so the link opens once it is approved. Until then, the one-line installer below unpacks the extension for you.
+**Extension:** [Nabitab on the Chrome Web Store](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif). Add it to Chrome from there. The one-line installer below is still needed to set up the helper and connect your agents; if you added the extension from the store, you can skip its Load unpacked step.
 
 **One line (recommended).** Open a regular PowerShell window and paste:
 ```powershell

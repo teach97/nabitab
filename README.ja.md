@@ -8,6 +8,7 @@
 
 **AI エージェントに、ログイン済みのあなたの Chrome をそのまま使わせます。**
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Add%20to%20Chrome-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0f172a?style=for-the-badge)
 ![macOS beta](https://img.shields.io/badge/macOS-beta-0f172a?style=for-the-badge&logo=apple&logoColor=white)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3%20extension-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)
@@ -30,7 +31,7 @@ Nabitab は、あなたの実際の Chrome プロファイルで動く AI エー
 
 Windows 10・11 または macOS(ベータ)と Google Chrome が必要です。
 
-**拡張機能:** [Chrome ウェブストアの Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。現在審査中のため、承認後にリンクが開けるようになります。それまでは下の 1 行インストールが拡張機能を展開します。
+**拡張機能:** [Chrome ウェブストアの Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。ここから Chrome に追加できます。下の 1 行インストールはヘルパーの導入とエージェントの接続のために引き続き必要です。ウェブストアから拡張機能を追加した場合は、その中の「パッケージ化されていない拡張機能を読み込む」手順は省略できます。
 
 **1 行でインストール(推奨)。** 通常の PowerShell ウィンドウを開いて貼り付けます。
 ```powershell

@@ -6,6 +6,7 @@
 
 **AI 에이전트가 이미 로그인된 내 크롬을 그대로 씁니다.**
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Add%20to%20Chrome-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0f172a?style=for-the-badge)
 ![macOS beta](https://img.shields.io/badge/macOS-beta-0f172a?style=for-the-badge&logo=apple&logoColor=white)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3%20extension-0f172a?style=for-the-badge&logo=googlechrome&logoColor=white)
@@ -30,7 +31,7 @@ Nabitab은 사용자의 실제 크롬 프로필로 동작하는 AI 에이전트�
 
 Windows 10·11 또는 macOS(베타)와 Google Chrome이 필요합니다.
 
-**확장:** [크롬 웹스토어의 Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif). 지금 심사 중이라 승인된 뒤에 링크가 열립니다. 그 전에는 아래 한 줄 설치가 확장을 대신 풀어 둡니다.
+**확장:** [크롬 웹스토어의 Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif). 여기서 크롬에 추가하면 됩니다. 아래 한 줄 설치는 도우미를 설치하고 에이전트를 연결하는 데 그대로 필요하며, 웹스토어에서 확장을 추가했다면 그 안내의 압축해제된 확장 프로그램 로드 단계는 건너뛰어도 됩니다.
 
 **한 줄 설치(권장).** 일반 PowerShell 창을 열고 붙여 넣습니다.
 ```powershell

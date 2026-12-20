@@ -1,7 +1,7 @@
 // Nabitab 소개 사이트의 언어 전환, 나비 그림, 에이전트 창 데모, 스크롤 효과입니다.
 
 // 웹스토어 등록이 끝나면 여기에 주소를 넣습니다. 비어 있으면 설치 버튼은 아래 설치 영역으로 이동합니다.
-const STORE_URL = '';
+const STORE_URL = 'https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif';
 const REPO_INSTALL_URL = 'https://github.com/teach97/nabitab#quick-start';
 // 설치를 에이전트에게 맡기는 프롬프트입니다(확장 패널·README와 같은 문구).
 const AGENT_INSTALL_PROMPT = [
