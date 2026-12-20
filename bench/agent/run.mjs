@@ -1,7 +1,7 @@
 // 에이전트 작업 벤치마크: Claude 에이전트(claude -p)가 도구 하나만 써서 실제 웹 작업을 끝까지 하게 하고,
 // 작업당 시간·성공 여부·비용(API 정가 기준 total_cost_usd)을 잽니다.
 //
-//   node bench/agent/run.mjs [--tools nabitab,playwright,agent-browser,ego,aside] [--tasks form,iframe,...]
+//   node bench/agent/run.mjs [--tools nabitab,playwright,agent-browser,ego,aside,claude-chrome] [--tasks form,iframe,...]
 //                            [--model haiku] [--reps 1] [--timeout 600]
 //
 // 각 실행은 사용자 설정·스킬·MCP를 읽지 않는 깨끗한 세션에서, 해당 도구의 공식 사용 안내만 시스템 프롬프트에 붙여 돌립니다.
@@ -62,9 +62,21 @@ const TOOLS = {
     cleanup: () => {},
   },
   aside: {
-    doc: () => sh(`"${BIN.aside}" guide repl`) + `\n\nrepl 도구를 부를 때 profile_id는 "${ASIDE_PROFILE}"를 쓴다.` + RULES('Aside MCP 도구(mcp__aside__*)'),
+    // Aside 공식 스킬(~/.claude/skills/aside-browser)이 가리키는 순서대로 붙입니다: 스킬 → aside guide → aside guide repl.
+    doc: () => [join(HOME, '.claude', 'skills', 'aside-browser', 'SKILL.md')].filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('') + sh(`"${BIN.aside}" guide`) + sh(`"${BIN.aside}" guide repl`) + `\n\nrepl 도구를 부를 때 profile_id는 "${ASIDE_PROFILE}"를 쓴다.` + RULES('Aside MCP 도구(mcp__aside__*)'),
     args: () => ['--mcp-config', JSON.stringify({ mcpServers: { aside: { command: BIN.aside, args: ['mcp'] } } }), '--tools', 'Read', '--allowedTools', 'mcp__aside__*', 'Read'],
     cleanup: () => {},
+  },
+  // Claude in Chrome: Claude Code의 --chrome으로 사용자 크롬의 Claude 확장을 씁니다. 따로 배포되는 안내서가 없어 규칙만 붙입니다.
+  'claude-chrome': {
+    doc: () => RULES('Claude in Chrome 도구(mcp__claude-in-chrome__*)'),
+    args: () => ['--chrome', '--tools', 'Read', '--allowedTools', 'mcp__claude-in-chrome', 'Read'],
+    // Claude in Chrome은 연 탭을 그대로 두므로, 사용자 크롬에 남은 시험 사이트 탭을 Nabitab으로 닫습니다.
+    cleanup: () => {
+      const ids = [...sh(`"${BIN.nabitab}" --space benchclean tabs`).matchAll(/\[(\d+)\][^\n]*127\.0\.0\.1:8790/g)].map((m) => m[1]);
+      for (const id of ids) sh(`"${BIN.nabitab}" --space benchclean --tab ${id} cdp Page.close`);
+      sh(`"${BIN.nabitab}" --space benchclean release`);
+    },
   },
 };
 

@@ -1,0 +1,42 @@
+{
+ "model": "haiku",
+ "date": "2026-12-20T06:51:30.647Z",
+ "rows": [
+  {
+   "tool": "ego",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 0,
+   "ok": false,
+   "ms": 11248,
+   "cost": 0.00187242,
+   "turns": 3,
+   "denials": 0,
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 1,
+   "ok": false,
+   "ms": 7099,
+   "cost": 0.00156788,
+   "turns": 3,
+   "denials": 0,
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 2,
+   "ok": false,
+   "ms": 6967,
+   "cost": 0.0015337500000000002,
+   "turns": 3,
+   "denials": 0,
+   "answer": "(가림)"
+  }
+ ]
+}

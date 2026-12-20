@@ -1,0 +1,114 @@
+{
+ "model": "haiku",
+ "date": "2026-12-20T06:51:05.222Z",
+ "rows": [
+  {
+   "tool": "nabitab",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 6872,
+   "cost": 0.00184055,
+   "turns": 9,
+   "denials": 0,
+   "answer": "0A8C06"
+  },
+  {
+   "tool": "nabitab",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 7789,
+   "cost": 0.00159568,
+   "turns": 7,
+   "denials": 0,
+   "answer": "532D7E"
+  },
+  {
+   "tool": "nabitab",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 0,
+   "ok": true,
+   "ms": 8398,
+   "cost": 0.0015774299999999999,
+   "turns": 5,
+   "denials": 0,
+   "answer": "(가림)"
+  },
+  {
+   "tool": "nabitab",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 7611,
+   "cost": 0.0020312100000000003,
+   "turns": 8,
+   "denials": 0,
+   "answer": "29EC53"
+  },
+  {
+   "tool": "nabitab",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 6093,
+   "cost": 0.00136382,
+   "turns": 6,
+   "denials": 0,
+   "answer": "92CA0E"
+  },
+  {
+   "tool": "nabitab",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 1,
+   "ok": true,
+   "ms": 8204,
+   "cost": 0.00114193,
+   "turns": 4,
+   "denials": 0,
+   "answer": "(가림)"
+  },
+  {
+   "tool": "nabitab",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 8753,
+   "cost": 0.00218385,
+   "turns": 8,
+   "denials": 0,
+   "answer": "DE1D0D"
+  },
+  {
+   "tool": "nabitab",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 6073,
+   "cost": 0.0013885000000000002,
+   "turns": 6,
+   "denials": 0,
+   "answer": "016D13"
+  },
+  {
+   "tool": "nabitab",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 2,
+   "ok": true,
+   "ms": 13142,
+   "cost": 0.00189879,
+   "turns": 6,
+   "denials": 0,
+   "answer": "(가림)"
+  }
+ ]
+}

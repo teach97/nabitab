@@ -10,11 +10,12 @@ const file = process.argv[2] || join(HERE, 'results', readdirSync(join(HERE, 're
 const { model, date, rows } = JSON.parse(readFileSync(file, 'utf8'));
 // 도구 이름·버전·로고입니다. 버전은 bench/agent/README.md의 결과 표와 같습니다.
 const META = {
-  nabitab: { name: 'Nabitab', ver: '0.14.1', logo: '../logos/nabitab.png' },
-  ego: { name: 'ego lite', ver: '0.6.4', logo: '../logos/ego-lite.svg' },
-  aside: { name: 'Aside', ver: '2.0', logo: '../logos/aside.png' },
+  nabitab: { name: 'Nabitab', ver: '0.20.6', logo: '../logos/nabitab.png' },
+  ego: { name: 'ego lite', ver: '0.6.5', logo: '../logos/ego-lite.svg' },
+  aside: { name: 'Aside', ver: '2.0.2651', logo: '../logos/aside.png' },
   playwright: { name: 'playwright-cli', ver: '0.1.22', logo: '../logos/playwright.svg' },
   'agent-browser': { name: 'agent-browser', ver: '0.38.2', logo: '../logos/agent-browser.png' },
+  'claude-chrome': { name: 'Claude in Chrome', ver: '1.0.120', logo: '../logos/claude-chrome.png' },
 };
 const KINDS = { '시험 사이트': ['Test site', 'Forms, iframes, Shadow DOM, dialogs, editors, upload, drag and drop'], '공개 사이트': ['Public site', 'Wikipedia, GitHub'], '봇 차단': ['Bot-protected', 'Reddit, G2, nowsecure'], '로그인': ['Logged in', 'Your account on X, Instagram, Gmail'] };
 const kinds = [...new Set(rows.map((r) => r.kind))];

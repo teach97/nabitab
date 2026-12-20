@@ -1,0 +1,105 @@
+{
+ "url": "https://en.wikipedia.org/wiki/Rust_(programming_language)",
+ "settleMs": 7000,
+ "date": "2026-12-20T07:57:29.799Z",
+ "rows": [
+  {
+   "tool": "nabitab",
+   "mb": 266,
+   "parts": {
+    "chrome.exe": 260,
+    "nabitab.exe": 6
+   },
+   "processes": 3,
+   "rep": 0
+  },
+  {
+   "tool": "playwright",
+   "mb": 688,
+   "parts": {
+    "node.exe": 105,
+    "chrome.exe": 583
+   },
+   "processes": 9,
+   "rep": 0
+  },
+  {
+   "tool": "agent-browser",
+   "mb": 838,
+   "parts": {
+    "agent-browser-win32-x64.exe": 15,
+    "chrome.exe": 824
+   },
+   "processes": 12,
+   "rep": 0
+  },
+  {
+   "tool": "ego",
+   "mb": 764,
+   "parts": {
+    "ego.exe": 764
+   },
+   "processes": 9,
+   "rep": 0
+  },
+  {
+   "tool": "aside",
+   "mb": 1119,
+   "parts": {
+    "Aside.exe": 952,
+    "aside-daemon.exe": 167
+   },
+   "processes": 14,
+   "rep": 0
+  },
+  {
+   "tool": "nabitab",
+   "mb": 318,
+   "parts": {
+    "chrome.exe": 311,
+    "nabitab.exe": 6
+   },
+   "processes": 4,
+   "rep": 1
+  },
+  {
+   "tool": "playwright",
+   "mb": 725,
+   "parts": {
+    "node.exe": 144,
+    "chrome.exe": 581
+   },
+   "processes": 9,
+   "rep": 1
+  },
+  {
+   "tool": "agent-browser",
+   "mb": 859,
+   "parts": {
+    "agent-browser-win32-x64.exe": 15,
+    "chrome.exe": 844
+   },
+   "processes": 13,
+   "rep": 1
+  },
+  {
+   "tool": "ego",
+   "mb": 726,
+   "parts": {
+    "ego.exe": 726
+   },
+   "processes": 9,
+   "rep": 1
+  },
+  {
+   "tool": "aside",
+   "mb": 1121,
+   "parts": {
+    "Aside.exe": 958,
+    "aside-daemon.exe": 163
+   },
+   "processes": 14,
+   "rep": 1
+  }
+ ]
+}

@@ -2358,6 +2358,8 @@ const COMMANDS = {
     const tabId = await resolveTab(a);
     const [target, ...files] = a.argv || [];
     if (!target || !files.length) throw new Error(T('upload <대상> <파일 경로...>로 쓰십시오.', 'Usage: upload <target> <file path...>.', '使い方: upload <対象> <ファイルパス...>。', '用法：upload <目标> <文件路径...>。'));
+    // 웹스토어에서 설치한 확장은 '파일 URL에 대한 액세스 허용'이 기본으로 꺼져 있고, 꺼져 있으면 크롬이 파일 넣기를 "Not allowed"로 막습니다.
+    if (!(await chrome.extension.isAllowedFileSchemeAccess())) throw new Error(T("파일을 올리려면 크롬의 chrome://extensions에서 Nabitab의 '세부정보'를 열고 '파일 URL에 대한 액세스 허용'을 켜야 합니다. 사용자에게 켜 달라고 한 뒤 다시 시도하십시오.", "To upload files, Nabitab needs \"Allow access to file URLs\" turned on (chrome://extensions > Nabitab > Details). Ask the user to turn it on, then try again.", "ファイルをアップロードするには、chrome://extensions で Nabitab の「詳細」を開き、「ファイルの URL へのアクセスを許可する」をオンにする必要があります。ユーザーにオンにしてもらってから再試行してください。", "要上传文件，需要在 chrome://extensions 中打开 Nabitab 的「详情」，并开启「允许访问文件网址」。请让用户开启后再重试。"));
     const loc = await locate(tabId, target, { timeout: a.timeout, any: true });
     const t = { ...tgt(target), any: true };
     const label = isRef(target) ? target : `${target}(${loc.desc})`;
