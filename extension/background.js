@@ -638,7 +638,7 @@ function apiAllowed(sender) {
 async function spaceSummary() {
   const out = [];
   for (const [name, s] of spaces) {
-    const tabs = await spaceTabs(name).catch(() => []);
+    const tabs = await spaceTabs(name, { create: false }).catch(() => []);
     const cur = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.active);
     out.push({ name, tabs: tabs.length, title: cur?.title || '', url: cur?.url || '', busy: !!s.busy, owned: s.userOwned || false, approval: s.approval?.desc || null, approvalKind: s.approval?.kind || 'click', lastUsed: s.lastUsed || null });
   }
@@ -869,8 +869,8 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   onDetached(tabId);
 });
 
-// 작업 공간의 전용 창입니다. 없으면 만듭니다.
-async function spaceWindow(name) {
+// 작업 공간의 전용 창입니다. 없으면 url을 연 창을 만듭니다(create가 false면 만들지 않고 null).
+async function spaceWindow(name, { create = true, url = 'about:blank' } = {}) {
   await ready;
   let s = spaces.get(name);
   if (s && (await chrome.windows.get(s.winId).catch(() => null))) return s.winId;
@@ -879,11 +879,12 @@ async function spaceWindow(name) {
   await adoptRestored();
   s = spaces.get(name);
   if (s) return s.winId;
-  if (!creating.has(name)) creating.set(name, createSpaceWindow(name).finally(() => creating.delete(name)));
+  if (!create) return null;
+  if (!creating.has(name)) creating.set(name, createSpaceWindow(name, url).finally(() => creating.delete(name)));
   return creating.get(name);
 }
 
-async function createSpaceWindow(name) {
+async function createSpaceWindow(name, url) {
   // 크롬은 다른 창에 가려진 창을 숨김 처리하고 그 창의 입력을 버립니다.
   // 그래서 사용자가 마지막으로 쓰던 창과 다른 모니터가 있으면 그쪽에 엽니다.
   const displays = await chrome.system.display.getInfo();
@@ -897,9 +898,9 @@ async function createSpaceWindow(name) {
   // 작업 공간이 여러 개면 창이 정확히 겹치지 않도록 조금씩 비켜 엽니다.
   const shift = 40 * (spaces.size % 6);
   const w = (await settings()).placement === 'minimized'
-    ? await chrome.windows.create({ url: 'about:blank', focused: false, state: 'minimized' })
+    ? await chrome.windows.create({ url, focused: false, state: 'minimized' })
     : await chrome.windows.create({
-      url: 'about:blank', focused: false, left: wa.left + shift, top: wa.top + shift,
+      url, focused: false, left: wa.left + shift, top: wa.top + shift,
       width: Math.min(1280, wa.width - shift), height: Math.min(900, wa.height - shift),
     });
   spaces.set(name, { winId: w.id, currentTab: null, popupWins: [], notes: [], userOwned: false, lastUsed: Date.now() });
@@ -908,9 +909,10 @@ async function createSpaceWindow(name) {
   return w.id;
 }
 
-// 작업 공간의 전용 창과, 그 공간의 탭이 띄운 팝업 창의 탭입니다.
-async function spaceTabs(name) {
-  const winId = await spaceWindow(name);
+// 작업 공간의 전용 창과, 그 공간의 탭이 띄운 팝업 창의 탭입니다. create가 false면 창이 없을 때 빈 목록입니다.
+async function spaceTabs(name, opts) {
+  const winId = await spaceWindow(name, opts);
+  if (winId == null) return [];
   const lists = await Promise.all([winId, ...spaces.get(name).popupWins].map((id) => chrome.tabs.query({ windowId: id }).catch(() => [])));
   return lists.flat();
 }
@@ -2017,8 +2019,9 @@ function parseFields(args) {
 }
 
 const COMMANDS = {
+  // 상태·목록 조회는 작업 공간 창이 없어도 새로 만들지 않습니다(빈 창이 남지 않도록).
   async status(a) {
-    const tabs = await spaceTabs(a.space);
+    const tabs = await spaceTabs(a.space, { create: false });
     const muted = tabs.filter((t) => t.mutedInfo?.muted).length;
     return T(`연결되었습니다. 작업 공간 ${a.space}(전체 ${spaces.size}개), 탭 ${tabs.length}개(음소거 ${muted}개), 디버거 연결 ${attached.size}개.`,
       `Connected. Workspace ${a.space} (${spaces.size} total), ${tabs.length} tabs (${muted} muted), ${attached.size} debugger attachments.`,
@@ -2028,7 +2031,7 @@ const COMMANDS = {
 
   async tabs(a) {
     const line = (t) => `${t.active ? '*' : ' '} [${t.id}] ${t.title || T('(제목 없음)', '(untitled)', '(タイトルなし)', '(无标题)')} — ${t.url}`;
-    let out = (await spaceTabs(a.space)).map(line).join('\n');
+    let out = (await spaceTabs(a.space, { create: false })).map(line).join('\n');
     // 설정에서 허용하면 사용자가 쓰는 탭도 보여 줍니다(작업 공간 창의 탭은 빼고).
     const st = await settings();
     if (st.userTabs === 'allow') {
@@ -2043,6 +2046,18 @@ const COMMANDS = {
     const url = normalizeUrl(a.argv?.[0]);
     const mine = await openUserTab(a, url);
     if (mine) return mine;
+    // 창이 없으면 빈 창을 먼저 띄우지 않고, 열려는 주소로 바로 창을 만듭니다.
+    if (url !== 'about:blank' && (await spaceWindow(a.space, { create: false })) == null) {
+      const t = await navigate(async () => {
+        const [tab] = await chrome.tabs.query({ windowId: await spaceWindow(a.space, { url }) });
+        // 다른 명령이 같은 순간 빈 창을 만들었으면 그 탭에서 엽니다.
+        if ((tab.pendingUrl || tab.url) === 'about:blank') await chrome.tabs.update(tab.id, { url });
+        spaces.get(a.space).currentTab = tab.id;
+        await saveSpaces();
+        return tab.id;
+      });
+      return arrived(t, url) + await challengeNote(t.id);
+    }
     const windowId = await spaceWindow(a.space);
     const tabs = await chrome.tabs.query({ windowId });
     const blank = tabs.length === 1 && tabs[0].url === 'about:blank' ? tabs[0] : null;
@@ -2605,7 +2620,7 @@ const COMMANDS = {
     if (!spaces.size) return T('작업 공간이 없습니다.', 'There are no workspaces.', '作業スペースはありません。', '没有工作区。');
     const lines = [];
     for (const [n, s] of spaces) {
-      const tabs = await spaceTabs(n);
+      const tabs = await spaceTabs(n, { create: false });
       const cur = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.active);
       const owner = s.userOwned === 'user' ? T(', 사용자가 조작 중', ', in use by the user', '、ユーザーが操作中', '，用户正在操作')
         : s.userOwned === 'stopped' ? T(', 사용자가 멈춤', ', stopped by the user', '、ユーザーが停止', '，用户已停止')
