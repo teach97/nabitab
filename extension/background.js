@@ -276,8 +276,8 @@ async function onMessage(msg) {
         `${space} 作業スペースはユーザーが使用中です(${why})。ユーザーが終わったと言ったら reclaim で取り戻してから続けてください。読み取りコマンド(snap, text, extract, shot, tabs)は使えます。`,
         `${space} 工作区用户正在使用（${why}）。用户说完成后，请用 reclaim 收回再继续。读取命令（snap, text, extract, shot, tabs）仍可使用。`));
     }
-    // 조작 명령이 도는 동안에는 창 표시를 '작업 중'으로 바꿉니다. 마우스 입력을 보내는 명령 동안에만 상태 표시가 클릭을 통과시켜
-    // 에이전트의 클릭이 Stop 버튼에 걸리지 않게 하고, 나머지 시간에는 사용자가 표시를 누르거나 끌 수 있습니다.
+    // 조작 명령이 도는 동안에는 창 표시를 '작업 중'으로 바꿉니다. 상태 표시가 클릭을 통과시키는 것은 마우스 입력을 실제로 보내는 동안뿐이고(inputGate),
+    // 나머지 시간에는 사용자가 표시를 누르거나 끌 수 있습니다.
     busySpace = !USER_OK.has(msg.cmd) && spaces.get(space);
     if (busySpace) {
       busySpace.busy = (busySpace.busy || 0) + 1;
@@ -306,7 +306,8 @@ async function onMessage(msg) {
   if (busySpace) {
     const pointerDone = POINTER.has(msg.cmd) && !--busySpace.pointer;
     const idle = !--busySpace.busy;
-    if (idle || pointerDone) for (const t of new Set([busyTab, busySpace.currentTab])) if (t != null) pushUi(t, idle ? { busy: false, input: false } : { input: false });
+    if (idle || pointerDone) for (const t of new Set([busyTab, busySpace.currentTab, ...(pointerDone ? inputOn : [])])) if (t != null) pushUi(t, idle ? { busy: false, input: false } : { input: false });
+    if (pointerDone) inputOn.clear();
   }
   port?.postMessage(reply);
   logAction(msg, reply, Date.now() - started, ['open', 'go', 'crawl'].includes(msg.cmd) ? String(msg.args?.argv?.[0] || '') : msg.__url);
@@ -392,7 +393,7 @@ const UI_SKIP = /^(chrome|edge|about|devtools|chrome-extension|view-source):|^ht
 function uiState(name) {
   const s = spaces.get(name);
   const set = settingsCache || DEFAULT_SETTINGS;
-  return { owned: s?.userOwned || false, busy: !!s?.busy, since: s?.lastUsed ? Date.now() - s.lastUsed : null, input: !!s?.pointer, approval: s?.approval?.desc || null, approvalKind: s?.approval?.kind || 'click', glow: set.glow, pillPos: set.pillPos, lang: uiLang(set) };
+  return { owned: s?.userOwned || false, busy: !!s?.busy, since: s?.lastUsed ? Date.now() - s.lastUsed : null, input: inputOn.has(s?.currentTab), approval: s?.approval?.desc || null, approvalKind: s?.approval?.kind || 'click', glow: set.glow, pillPos: set.pillPos, lang: uiLang(set) };
 }
 // 대화상자가 열린 페이지나 멈춘 페이지는 답하지 않으므로, 표시 때문에 명령이 늦어지지 않게 짧게만 기다립니다.
 const UI_WAIT_MS = 300;
@@ -1189,8 +1190,18 @@ function waitEvent(tabId, method, timeout) {
   });
 }
 
+// 마우스 입력을 실제로 보내기 직전에만 상태 표시가 클릭을 통과시킵니다(에이전트의 클릭이 정지 버튼에 걸리지 않게).
+// 대상을 찾으며 기다리는 동안에는 사용자가 정지 버튼을 누를 수 있습니다.
+const inputOn = new Set();
+async function inputGate(tabId) {
+  if (inputOn.has(tabId)) return;
+  inputOn.add(tabId);
+  await pushUi(tabId, { input: true });
+}
+
 async function send(tabId, sessionId, method, params = {}) {
   await ensureAttached(tabId);
+  if (/^Input\.dispatch(Mouse|Drag|Touch)Event$/.test(method)) await inputGate(tabId);
   return chrome.debugger.sendCommand(sessionId ? { tabId, sessionId } : { tabId }, method, params);
 }
 
