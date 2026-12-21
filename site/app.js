@@ -262,7 +262,14 @@ if (!STORE_URL) {
 
 // ── 언어 ──
 const langSel = document.querySelector('.lang');
-let lang = localStorage.getItem('lang') || ({ ko: 'ko', ja: 'ja', zh: 'zh' }[navigator.language.slice(0, 2)] || 'en');
+// /ko·/ja·/zh 주소는 언어별 판입니다(검색 결과에 그 언어 제목이 나오도록 따로 둔 주소). 그 밖에는 저장한 언어, 없으면 브라우저 언어를 씁니다.
+const pathLang = location.pathname.match(/^\/(ko|ja|zh)\/?$/)?.[1] || null;
+let lang = pathLang || localStorage.getItem('lang') || ({ ko: 'ko', ja: 'ja', zh: 'zh' }[navigator.language.slice(0, 2)] || 'en');
+// 검색 결과와 탭에 보이는 제목·설명입니다. 영어는 index.html의 문구를 씁니다.
+const metaDesc = document.querySelector('meta[name="description"]');
+const HEAD = { en: { title: document.title, desc: metaDesc?.content }, ko: { title: 'Nabitab — 가장 빠르고 정확한 AI 에이전트 브라우저 유즈 툴', desc: 'Claude Code, Codex, Gemini CLI 같은 AI 에이전트가 이미 로그인된 내 크롬을 전용 창에서 그대로 씁니다. 정지 버튼으로 언제든 멈출 수 있습니다.' },
+  ja: { title: 'Nabitab — 最速・最高精度の AI エージェント向けブラウザ操作ツール', desc: 'Claude Code、Codex、Gemini CLI などの AI エージェントが、ログイン済みの自分の Chrome を専用ウィンドウでそのまま使えます。停止ボタンでいつでも止められます。' },
+  zh: { title: 'Nabitab — 最快、最准确的 AI 代理浏览器操控工具', desc: '让 Claude Code、Codex、Gemini CLI 等 AI 代理在专用窗口中直接使用你已登录的 Chrome，随时可以用停止按钮中断。' } };
 // 설치는 기본으로 에이전트에게 맡기는 프롬프트를 보여 줍니다(프롬프트에 두 운영체제 명령이 다 있어 에이전트가 고릅니다).
 // 스위치로 Windows·macOS 명령을 직접 고를 수도 있습니다. 설명 문구의 명령은 접속한 기기 기준입니다.
 const CMD = { win: 'irm https://nabitab.set-up.cloud/install.ps1 | iex', mac: 'curl -fsSL https://nabitab.set-up.cloud/install.sh | sh' };
@@ -282,6 +289,9 @@ document.querySelectorAll('.os-switch button').forEach((b) => b.addEventListener
 }));
 function applyLang() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+  const head = HEAD[lang] || HEAD.en;
+  document.title = head.title;
+  if (metaDesc) metaDesc.content = head.desc;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.innerHTML = t(el.dataset.i18n); });
   document.querySelectorAll('[data-blur]').forEach(blurText);
   // 언어마다 따로 찍은 화면 이미지(패널 스크린샷)로 바꿉니다.
