@@ -134,26 +134,28 @@ Claude 에이전트가 브라우저 도구 하나만으로 실제 웹 작업 20�
 | 도구 | 완전 성공률 | 작업당 평균 시간 | 작업당 평균 비용 |
 |---|---|---|---|
 | **Nabitab** | **100% (60/60)** | **9.8초** | **$0.0018** |
-| ego lite | 95.0% | 20.7초 | $0.0035 |
 | Aside | 93.3% | 13.3초 | $0.0020 |
+| ego lite\* | 93.3% | 15.3초 | $0.0025 |
 | playwright-cli | 75.0% | 17.2초 | $0.0020 |
 | agent-browser | 75.0% | 20.9초 | $0.0037 |
+
+\* ego lite는 벤치마크의 권한 설정이 일부 명령을 막고 있던 것을 고친 뒤 2026-12-21에 다시 쟀습니다([자세히](bench/agent/results/2026-12-21-ego-recheck/README.md)). 같은 설정이 그 회차의 playwright-cli와 agent-browser 명령 일부도 막았지만, 이 둘은 다시 재지 않았습니다.
 
 작업에는 폼, iframe, Shadow DOM, 대화상자, 편집기, 업로드, 공개 사이트, 봇 차단 사이트(Reddit, G2, nowsecure), X·인스타그램·Gmail의 내 계정이 들어 있습니다. 측정 방법과 원본 데이터는 [bench/agent/README.ko.md](bench/agent/README.ko.md)에 있습니다. 명령 단위 비교는 아래 [명령 단위 벤치마크](#명령-단위-벤치마크)에 있습니다.
 
 ### 메모리
 
-같은 페이지(위키백과의 Rust 문서) 하나를 열 때 늘어나는 메모리입니다. 모든 도구를 브라우저 확장 없이 쟀습니다. Nabitab은 이미 켜진 크롬에 탭 하나만 더하고, 다른 도구는 브라우저를 통째로 새로 띄웁니다.
+확장 없는 브라우저를 새로 켜고 같은 페이지(위키백과의 Rust 문서)를 열 때의 메모리입니다.
 
-| 도구 | 추가 메모리 | Nabitab 대비 |
-|---|---|---|
-| **Nabitab** | **약 160MB** | **1배** |
-| Playwright CLI | 665MB | 4.2배 |
-| ego lite | 761~780MB | 4.8배 |
-| agent-browser | 979MB | 6.1배 |
-| Aside | 약 1,100MB | 6.9배 |
+| 도구 | 메모리 |
+|---|---|
+| Playwright CLI (화면 없음) | 665MB |
+| **크롬 (Nabitab이 쓰는 브라우저)** | **약 700MB** |
+| ego lite | 약 720MB |
+| agent-browser (화면 없음) | 979MB |
+| Aside | 약 1,100MB |
 
-평소 쓰는 프로필과 확장을 켠 상태로는 ego가 약 1,740MB, Aside가 약 2,040MB였습니다. 측정 방법은 [bench/REPORT.ko.md](bench/REPORT.ko.md) 7절에 있습니다.
+Nabitab은 이미 켜 둔 크롬 안에서 동작하므로 보통은 페이지만큼만 늘어납니다. Nabitab 확장만 켠 크롬에서는 148~181MB, 다른 확장도 함께 도는 평소 프로필에서는 241~279MB였습니다. ego lite도 이미 켜 두었다면 평소 프로필에서 페이지 하나에 약 210MB가 늘어납니다. Playwright CLI와 agent-browser는 항상 자기 브라우저를 새로 띄웁니다. 크롬과 ego lite는 2026-12-21, 나머지는 2026-12-15에 쟀습니다. 측정 방법은 [bench/REPORT.ko.md](bench/REPORT.ko.md) 7절과 [2026-12-21 재검증](bench/agent/results/2026-12-21-ego-recheck/README.md)에 있습니다.
 
 ### 명령 단위 벤치마크
 

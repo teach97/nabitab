@@ -142,10 +142,9 @@ Extra memory (working set) used to open the same page, the English Wikipedia art
 | | Nabitab | Playwright | agent-browser | ego | Aside |
 |---|---|---|---|---|---|
 | Extra memory | **about 160 MB** | 665 MB | 979 MB | 761 to 780 MB | about 1,100 MB |
-| Compared with Nabitab | **1×** | 4.2× | 6.1× | 4.8× | 6.9× |
 | What runs | One tab in the Chrome you already have, plus the host (12 MB) | Headless Chromium and a Node daemon | Headless Chromium and a daemon | A whole ego browser | A whole Aside browser (870 to 970 MB) and its daemon (about 180 MB) |
 
-- Nabitab adds one tab to the Chrome you already run. The other tools start a whole browser, with its own browser, GPU, and network processes. Starting a second plain Chrome with no extensions takes about 700 MB by itself.
+- **These numbers are not a like-for-like comparison.** Nabitab's figure is one tab added to a Chrome that is already running; the other figures include starting a whole browser, with its own browser, GPU, and network processes. Starting a plain Chrome with no extensions takes about 700 MB by itself. A 2026-12-21 recheck measured both sides under the same conditions: starting the browser and opening the page took about 700 MB for Chrome and about 720 MB for ego lite, and adding the page to an already open browser took 148 to 181 MB for Nabitab (Chrome with only the Nabitab extension) and about 210 MB for ego lite (its everyday profile). See [the recheck](agent/results/2026-12-21-ego-recheck/README.md).
 - Nabitab: the tab's renderer was measured as the Chrome process that disappears when the tab closes. The same page in a clean Chrome profile took 139 to 150 MB, plus 12 MB for the host. In the user's Chrome with extensions, the same tab took about 210 MB, because other extensions inject scripts into the page.
 - ego and Aside were started with `--disable-extensions` and an empty temporary profile, twice each. With their usual profiles (13 and up to 12 extensions), they used about 1,740 MB and 2,040 MB. Playwright and agent-browser run without extensions by default and were measured once.
 - In real use each tool also runs the extensions in its profile, so the gap grows with the number of extensions you have.
@@ -178,7 +177,7 @@ Extra memory (working set) used to open the same page, the English Wikipedia art
 - **Bot protection**: Nabitab passed all 5 bot-protected sites and read all 94 Reddit comments in all three five-tool runs (0.13.0, 0.20.1, 0.20.3); ego and Aside passed 5 sites in both runs on 2026-12-15 and 4 on 2026-12-14. The headless tools (Playwright and agent-browser) were blocked on Reddit, G2, and Zillow, and failed the automation checks.
 - **Tokens**: Nabitab has the smallest default snapshot (on the same Reddit thread, about 1/5.5 of ego's and 1/12.2 of Aside's).
 - **Accuracy**: Nabitab and Playwright passed all 7 checks.
-- **Memory**: Nabitab adds about 160 MB to open a page. The other tools start a whole browser and use 4 to 7 times as much.
+- **Memory**: Nabitab adds about 160 MB to open a page because it reuses the Chrome you already run. Started from scratch, a plain Chrome takes about 700 MB, close to ego lite (about 720 MB, 2026-12-21). Playwright and agent-browser always start their own browser (665 MB and 979 MB), and Aside took about 1,100 MB.
 - **Speed**: Nabitab is fastest at first launch, form fill, infinite-scroll scraping, and the X feed. Aside has the fastest snapshot. The full Reddit read of Nabitab, ego, and Aside (2.3 to 3.0 s) is within run-to-run variance.
 
 ## Limitations

@@ -134,26 +134,28 @@ Claude エージェントが、ブラウザツールを 1 つだけ使って実�
 | ツール | 完全成功率 | 1 タスクの平均時間 | 1 タスクの平均コスト |
 |---|---|---|---|
 | **Nabitab** | **100% (60/60)** | **9.8 秒** | **$0.0018** |
-| ego lite | 95.0% | 20.7 秒 | $0.0035 |
 | Aside | 93.3% | 13.3 秒 | $0.0020 |
+| ego lite\* | 93.3% | 15.3 秒 | $0.0025 |
 | playwright-cli | 75.0% | 17.2 秒 | $0.0020 |
 | agent-browser | 75.0% | 20.9 秒 | $0.0037 |
+
+\* ego lite は、ベンチマークの権限設定が一部のコマンドを妨げていたのを直したうえで、2026-12-21 に測り直しました([詳細](bench/agent/results/2026-12-21-ego-recheck/README.md)、韓国語)。同じ設定はその回の playwright-cli と agent-browser のコマンドも一部妨げていましたが、この 2 つは測り直していません。
 
 タスクには、フォーム、iframe、Shadow DOM、ダイアログ、エディター、アップロード、公開サイト、ボット対策サイト(Reddit、G2、nowsecure)、X・Instagram・Gmail のあなたのアカウントが含まれます。測定方法と生データ(英語)は [bench/agent/README.md](bench/agent/README.md) にあります。コマンド単位の比較は下の [コマンド単位のベンチマーク](#コマンド単位のベンチマーク) にあります。
 
 ### メモリ
 
-同じページ(Wikipedia の Rust の記事)を 1 つ開くときに増えるメモリです。すべてのツールをブラウザ拡張機能なしで測りました。Nabitab はすでに動いている Chrome にタブを 1 つ足すだけで、他のツールはブラウザを丸ごと起動します。
+拡張機能なしのブラウザを新しく起動して、同じページ(Wikipedia の Rust の記事)を開いたときのメモリです。
 
-| ツール | 追加メモリ | Nabitab 比 |
-|---|---|---|
-| **Nabitab** | **約 160 MB** | **1 倍** |
-| Playwright CLI | 665 MB | 4.2 倍 |
-| ego lite | 761〜780 MB | 4.8 倍 |
-| agent-browser | 979 MB | 6.1 倍 |
-| Aside | 約 1,100 MB | 6.9 倍 |
+| ツール | メモリ |
+|---|---|
+| Playwright CLI(ヘッドレス) | 665 MB |
+| **Chrome(Nabitab が使うブラウザ)** | **約 700 MB** |
+| ego lite | 約 720 MB |
+| agent-browser(ヘッドレス) | 979 MB |
+| Aside | 約 1,100 MB |
 
-普段のプロファイルと拡張機能のままでは、ego が約 1,740 MB、Aside が約 2,040 MB でした。測定方法(英語)は [bench/REPORT.md](bench/REPORT.md) の 7 節にあります。
+Nabitab は起動中の Chrome の中で動くため、ふだんはページの分だけ増えます。Nabitab の拡張機能だけを入れた Chrome では 148〜181 MB、ほかの拡張機能も動く普段のプロファイルでは 241〜279 MB でした。ego lite も起動済みなら、普段のプロファイルでページ 1 つあたり約 210 MB 増えます。Playwright CLI と agent-browser は毎回自分のブラウザを起動します。Chrome と ego lite は 2026-12-21、ほかは 2026-12-15 に測りました。測定方法(英語)は [bench/REPORT.md](bench/REPORT.md) の 7 節と [2026-12-21 の再検証](bench/agent/results/2026-12-21-ego-recheck/README.md)(韓国語)にあります。
 
 ### コマンド単位のベンチマーク
 

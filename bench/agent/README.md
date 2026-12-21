@@ -29,6 +29,8 @@ Failures:
 - Aside: G2 (DataDome) blocked all 3 runs.
 - ego: its own profile was signed in to a different X account, so the answer was wrong.
 
+**Correction (2026-12-21).** The tool permissions in this run blocked part of ego's commands: `Bash(ego-browser:*)` rejected the heredoc form its official guide recommends, and the helper commands that write script files. ego had 82 denials in 38 of 60 runs, and the agent retried each time, so its time and cost above are inflated. With Bash fully allowed, ego scored 56/60, 15.3 s, and $0.0025 per task (Nabitab 60/60, 10.1 s, $0.0020 in the same run). playwright-cli (16 denials in 16 runs) and agent-browser (86 denials across all 60 runs) were also blocked in part and were not re-measured. Details: [results/2026-12-21-ego-recheck/README.md](results/2026-12-21-ego-recheck/README.md).
+
 Nabitab ran with the Chrome Web Store build of the extension (0.20.5) and the 0.20.6 host. Claude in Chrome 1.0.120 was also run but is not in the table: in most runs its extension reported tab-group connection errors, and reading pages kept failing after the run, so the result (15/60) reflects a broken connection rather than the tool. It needs a rerun after restarting Chrome. GPT (Codex CLI 0.177 browser use) was left out: its browser host was unavailable from the CLI.
 
 ## Memory (2026-12-20)
@@ -44,6 +46,7 @@ Extra working-set memory to open the same page (the Wikipedia article on Rust), 
 | Aside | 1,119 MB | 1,121 MB | A whole Aside browser (no extensions, empty profile) and its daemon (about 165 MB) |
 
 - Nabitab was measured in the user's own Chrome, with its extensions running on the new page, so it is not extension-free like ego and Aside. The earlier extension-free measurement was about 160 MB (bench/REPORT.md, section 7).
+- This table is not a like-for-like comparison: Nabitab adds a window to a running Chrome, while ego and Aside start a whole browser. Measured under the same conditions on 2026-12-21, starting the browser took about 700 MB for Chrome and about 720 MB for ego lite, and one more page in an already open browser took about 240 to 280 MB for Nabitab and about 210 MB for ego lite, both in everyday profiles ([recheck](results/2026-12-21-ego-recheck/README.md)).
 - Raw data: [../results/memory-2026-12-20T07-57-29-797Z.json](../results/memory-2026-12-20T07-57-29-797Z.json)
 
 ## Method

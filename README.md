@@ -135,26 +135,28 @@ A Claude agent completed 20 real web tasks, 3 times each, with one browser tool 
 | Tool | Full success rate | Avg. time per task | Avg. cost per task |
 |---|---|---|---|
 | **Nabitab** | **100% (60/60)** | **9.8 s** | **$0.0018** |
-| ego lite | 95.0% | 20.7 s | $0.0035 |
 | Aside | 93.3% | 13.3 s | $0.0020 |
+| ego lite\* | 93.3% | 15.3 s | $0.0025 |
 | playwright-cli | 75.0% | 17.2 s | $0.0020 |
 | agent-browser | 75.0% | 20.9 s | $0.0037 |
+
+\* ego lite was re-measured on 2026-12-21 after fixing a permission setting in the benchmark that had blocked some of its commands ([details](bench/agent/results/2026-12-21-ego-recheck/README.md)). The same setting also blocked some playwright-cli and agent-browser commands in that run; those two were not re-measured.
 
 The tasks cover forms, iframes, Shadow DOM, dialogs, editors, uploads, public sites, bot-protected sites (Reddit, G2, nowsecure), and your own accounts on X, Instagram, and Gmail. Method and raw data: [bench/agent/README.md](bench/agent/README.md). A command-level comparison is further down, under [Command-level benchmark](#command-level-benchmark).
 
 ### Memory
 
-Extra memory to open the same page (the Wikipedia article on Rust), with no browser extensions. Nabitab adds one tab to the Chrome you already run; the other tools start a whole browser.
+Memory to start a browser with no extensions and open the same page (the Wikipedia article on Rust):
 
-| Tool | Extra memory | vs. Nabitab |
-|---|---|---|
-| **Nabitab** | **about 160 MB** | **1×** |
-| Playwright CLI | 665 MB | 4.2× |
-| ego lite | 761 to 780 MB | 4.8× |
-| agent-browser | 979 MB | 6.1× |
-| Aside | about 1,100 MB | 6.9× |
+| Tool | Memory |
+|---|---|
+| Playwright CLI (headless) | 665 MB |
+| **Chrome, which Nabitab uses** | **about 700 MB** |
+| ego lite | about 720 MB |
+| agent-browser (headless) | 979 MB |
+| Aside | about 1,100 MB |
 
-With their usual profiles and extensions, ego and Aside used about 1,740 MB and 2,040 MB. Method: [bench/REPORT.md](bench/REPORT.md), section 7.
+Nabitab runs in the Chrome you already have open, so it usually adds only the page: 148 to 181 MB in a Chrome with only the Nabitab extension, and 241 to 279 MB in an everyday profile whose other extensions also run on the page. ego lite, when already open, adds about 210 MB per page in its everyday profile. Playwright CLI and agent-browser always start their own browser. Chrome and ego lite were measured on 2026-12-21, the others on 2026-12-15. Method: [bench/REPORT.md](bench/REPORT.md) section 7 and the [2026-12-21 recheck](bench/agent/results/2026-12-21-ego-recheck/README.md).
 
 ### Command-level benchmark
 

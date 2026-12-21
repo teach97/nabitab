@@ -378,7 +378,10 @@
 - 계기: 지난 에이전트 벤치마크(2026-12-20)가 ego 공식 스킬 없이 잰 것 아니냐는 지적.
 - 확인 결과: 공식 안내(`ego-browser skill` 전문)는 들어갔지만, `--allowedTools 'Bash(ego-browser:*)'`가 안내서의 heredoc 명령 일부를 거부해 ego가 느려졌습니다. 메모리 "약 160MB 대 761~780MB"는 크롬 탭 하나와 ego 브라우저 전체를 비교한 값입니다.
 - 추가: `bench/agent/run.mjs`에 `ego-bash`(Bash 전체 허용) 구성과 토큰·명령 기록, `bench/memory-pair.mjs`(같은 조건 메모리 비교).
-- 결과와 판정: `bench/agent/results/2026-12-21-ego-recheck/README.md`. README·사이트·홍보 문구는 아직 바꾸지 않았습니다(사용자 결정 대기).
+- 결과와 판정: `bench/agent/results/2026-12-21-ego-recheck/README.md`.
+- 반영(2026-12-21): README 4개 언어·사이트(4개 언어)·`bench/REPORT*.md`·`bench/agent/README*.md`의 ego lite 행을 재측정값(93.3%, 15.3초, $0.0025)으로 바꾸고 각주를 달았습니다. 메모리는 배수 비교를 없애고 "브라우저를 새로 켤 때(크롬 약 700MB, ego 약 720MB 등)"와 "켜 둔 브라우저에 페이지 하나(Nabitab 148~181MB, ego 약 210MB)"로 나눴습니다. 사이트 제목에서 "lighter"를 뺐습니다.
+- 그림: `bench/agent/results/2026-12-14-ego-corrected.json`, `2026-12-20-ego-corrected.json`(ego 행만 재검증의 ego-bash 행으로 바꾼 파일)로 `report.mjs`를 돌려 `benchmark-hero.png`·`benchmark-agent.png`를 다시 만들었습니다. `report.mjs`는 JSON의 `footnote`를 그림 아래에 붙입니다. PNG는 report.html에서 #hero 또는 #wrap만 보이게 한 뒤 Playwright Chromium으로 1280px 폭, 배율 1.5로 찍었습니다.
+- 남은 점: 2026-12-14·12-20 회차에서 playwright-cli(16~19건)와 agent-browser(84~86건)도 같은 권한 규칙에 일부 명령이 거부되었으나 다시 재지 않았습니다. 이미 게시한 X·디시·레딧 글은 고치지 않았습니다.
 
 ## 다음 후보 작업
 

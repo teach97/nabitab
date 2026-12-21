@@ -134,26 +134,28 @@ Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页�
 | 工具 | 完全成功率 | 每个任务平均时间 | 每个任务平均成本 |
 |---|---|---|---|
 | **Nabitab** | **100% (60/60)** | **9.8 秒** | **$0.0018** |
-| ego lite | 95.0% | 20.7 秒 | $0.0035 |
 | Aside | 93.3% | 13.3 秒 | $0.0020 |
+| ego lite\* | 93.3% | 15.3 秒 | $0.0025 |
 | playwright-cli | 75.0% | 17.2 秒 | $0.0020 |
 | agent-browser | 75.0% | 20.9 秒 | $0.0037 |
+
+\* 基准测试的权限设置曾阻止 ego lite 的部分命令,修正后于 2026-12-21 重新测量了 ego lite([详情](bench/agent/results/2026-12-21-ego-recheck/README.md),韩语)。同一设置在那一轮也阻止了 playwright-cli 和 agent-browser 的部分命令,这两个工具没有重新测量。
 
 任务涵盖表单、iframe、Shadow DOM、对话框、编辑器、上传、公开网站、有机器人防护的网站(Reddit、G2、nowsecure),以及你在 X、Instagram、Gmail 上的账号。测试方法和原始数据(英语)见 [bench/agent/README.md](bench/agent/README.md)。命令级对比见下方的 [命令级基准测试](#命令级基准测试)。
 
 ### 内存
 
-打开同一个页面(维基百科的 Rust 条目)时增加的内存。所有工具都在不启用浏览器扩展的情况下测量。Nabitab 只是在你已经运行的 Chrome 中多开一个标签页,其他工具则要启动一整个浏览器。
+在不启用扩展的情况下新启动浏览器并打开同一个页面(维基百科的 Rust 条目)时的内存:
 
-| 工具 | 增加的内存 | 相对 Nabitab |
-|---|---|---|
-| **Nabitab** | **约 160 MB** | **1 倍** |
-| Playwright CLI | 665 MB | 4.2 倍 |
-| ego lite | 761~780 MB | 4.8 倍 |
-| agent-browser | 979 MB | 6.1 倍 |
-| Aside | 约 1,100 MB | 6.9 倍 |
+| 工具 | 内存 |
+|---|---|
+| Playwright CLI(无界面) | 665 MB |
+| **Chrome(Nabitab 使用的浏览器)** | **约 700 MB** |
+| ego lite | 约 720 MB |
+| agent-browser(无界面) | 979 MB |
+| Aside | 约 1,100 MB |
 
-使用平时的配置文件和扩展时,ego 约为 1,740 MB,Aside 约为 2,040 MB。测量方法(英语)见 [bench/REPORT.md](bench/REPORT.md) 第 7 节。
+Nabitab 在你已经打开的 Chrome 里运行,所以通常只增加页面本身:只装 Nabitab 扩展的 Chrome 中为 148~181 MB,其他扩展也在页面上运行的日常配置文件中为 241~279 MB。ego lite 如果已经打开,日常配置文件中每个页面约增加 210 MB。Playwright CLI 和 agent-browser 每次都要启动自己的浏览器。Chrome 和 ego lite 于 2026-12-21 测量,其余于 2026-12-15 测量。测量方法(英语)见 [bench/REPORT.md](bench/REPORT.md) 第 7 节和 [2026-12-21 复核](bench/agent/results/2026-12-21-ego-recheck/README.md)(韩语)。
 
 ### 命令级基准测试
 
