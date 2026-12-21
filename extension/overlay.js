@@ -8,10 +8,10 @@
     return;
   }
   const TEXT = {
-    en: { use: 'Nabitab agent in use', idle: 'Nabitab agent standing by', owned: 'You are in control', stop: 'Stop', resume: 'Resume agent', ask: 'Agent wants to click', askReclaim: 'Agent wants to take the window back', askSettings: 'Agent wants to open Nabitab settings', allow: 'Allow', deny: 'Deny', drag: 'Drag to move · double-click to reset' },
-    ko: { use: 'Nabitab 에이전트 사용 중', idle: 'Nabitab 에이전트 대기 중', owned: '사용자가 조작 중', stop: '정지', resume: '에이전트에게 돌려주기', ask: '에이전트가 누르려고 합니다', askReclaim: '에이전트가 창을 돌려받으려고 합니다', askSettings: '에이전트가 Nabitab 설정을 열려고 합니다', allow: '허용', deny: '거부', drag: '끌어서 옮기기 · 두 번 눌러 제자리' },
-    ja: { use: 'Nabitab エージェント使用中', idle: 'Nabitab エージェント待機中', owned: 'ユーザーが操作中', stop: '停止', resume: 'エージェントに戻す', ask: 'エージェントがクリックしようとしています', askReclaim: 'エージェントがウィンドウを戻してほしいと求めています', askSettings: 'エージェントが Nabitab の設定を開こうとしています', allow: '許可', deny: '拒否', drag: 'ドラッグで移動 · ダブルクリックで元に戻す' },
-    zh: { use: 'Nabitab 代理使用中', idle: 'Nabitab 代理待命中', owned: '由你控制', stop: '停止', resume: '交还代理', ask: '代理想要点击', askReclaim: '代理想要取回窗口', askSettings: '代理想要打开 Nabitab 设置', allow: '允许', deny: '拒绝', drag: '拖动以移动 · 双击复位' },
+    en: { use: 'Nabitab agent in use', idle: 'Nabitab agent standing by', owned: 'You are in control', stop: 'Stop', resume: 'Resume agent', end: 'Disconnect Nabitab from this window. To reconnect, send a page to the agent from the right-click menu.', ask: 'Agent wants to click', askReclaim: 'Agent wants to take the window back', askSettings: 'Agent wants to open Nabitab settings', allow: 'Allow', deny: 'Deny', drag: 'Drag to move · double-click to reset' },
+    ko: { use: 'Nabitab 에이전트 사용 중', idle: 'Nabitab 에이전트 대기 중', owned: '사용자가 조작 중', stop: '정지', resume: '에이전트에게 돌려주기', end: '이 창에서 Nabitab 연결을 끊습니다. 다시 연결하려면 우클릭 메뉴로 에이전트에게 전달하십시오.', ask: '에이전트가 누르려고 합니다', askReclaim: '에이전트가 창을 돌려받으려고 합니다', askSettings: '에이전트가 Nabitab 설정을 열려고 합니다', allow: '허용', deny: '거부', drag: '끌어서 옮기기 · 두 번 눌러 제자리' },
+    ja: { use: 'Nabitab エージェント使用中', idle: 'Nabitab エージェント待機中', owned: 'ユーザーが操作中', stop: '停止', resume: 'エージェントに戻す', end: 'このウィンドウの Nabitab 接続を切ります。再接続するには右クリックメニューからエージェントに送ってください。', ask: 'エージェントがクリックしようとしています', askReclaim: 'エージェントがウィンドウを戻してほしいと求めています', askSettings: 'エージェントが Nabitab の設定を開こうとしています', allow: '許可', deny: '拒否', drag: 'ドラッグで移動 · ダブルクリックで元に戻す' },
+    zh: { use: 'Nabitab 代理使用中', idle: 'Nabitab 代理待命中', owned: '由你控制', stop: '停止', resume: '交还代理', end: '断开此窗口的 Nabitab 连接。要重新连接，请用右键菜单发送给代理。', ask: '代理想要点击', askReclaim: '代理想要取回窗口', askSettings: '代理想要打开 Nabitab 设置', allow: '允许', deny: '拒绝', drag: '拖动以移动 · 双击复位' },
   };
   // 확장을 다시 불러오거나 업데이트하면 예전 스크립트가 넣은 표시가 페이지에 남습니다. 새 표시와 겹치지 않도록 먼저 지웁니다.
   for (const old of document.querySelectorAll('nabitab-ui')) old.remove();
@@ -71,12 +71,15 @@
     .toggle { box-shadow: 0 0 10px 1px rgba(229,72,77,.55), 0 0 22px 4px rgba(229,72,77,.22), inset 0 .5px 0 rgba(255,255,255,.35); transition: box-shadow .25s, filter .15s; }
     .toggle:hover { box-shadow: 0 0 14px 2px rgba(229,72,77,.75), 0 0 30px 8px rgba(229,72,77,.32), inset 0 .5px 0 rgba(255,255,255,.4); }
     .owned .pill button { background: rgba(255,255,255,.9); color: #111; box-shadow: 0 0 12px 1px rgba(255,255,255,.28); }
+    /* 닫기(×)는 사용자가 조작 중일 때만 보입니다. */
+    .pill .end { display: none; padding: 6px 9px; }
+    .owned .pill .end { display: inline-block; background: rgba(255,255,255,.14); color: #f2f4f7; box-shadow: none; }
     .allow { background: #fff; color: #111; }
     .deny { background: rgba(255,255,255,.14); }
     button:hover { filter: brightness(1.1); }
   </style><div class="wrap"><div class="frame"></div><div class="box">
     <div class="ask"><span class="q"></span><span class="what"></span><button class="allow"></button><button class="deny"></button></div>
-    <div class="pill"><span class="fly"><canvas width="40" height="40"></canvas></span><span class="label"></span><button class="toggle"></button></div>
+    <div class="pill"><span class="fly"><canvas width="40" height="40"></canvas></span><span class="label"></span><button class="toggle"></button><button class="end">✕</button></div>
   </div></div>`;
   const $ = (s) => root.querySelector(s);
   const wrap = $('.wrap');
@@ -120,6 +123,8 @@
     const active = busy || Date.now() < activeUntil;
     $('.label').textContent = state.owned ? t.owned : active ? t.use : t.idle;
     $('.toggle').textContent = state.owned ? t.resume : t.stop;
+    $('.end').title = t.end;
+    $('.end').setAttribute('aria-label', t.end);
     const kind = state.approvalKind;
     $('.q').textContent = kind === 'reclaim' ? t.askReclaim : kind === 'settings' ? t.askSettings : t.ask;
     $('.what').textContent = kind === 'click' ? state.approval || '' : '';
@@ -141,6 +146,7 @@
   on('.toggle', () => (state.owned ? 'resume' : 'stop'));
   $('.toggle').addEventListener('pointerdown', () => rim?.press());
   on('.allow', 'allow');
+  on('.end', 'end');
   drawIcon($('.fly canvas'));
   draggable($('.box'), $('.pill'));
   on('.deny', 'deny');

@@ -430,6 +430,7 @@ chrome.runtime.onMessage.addListener((m, sender) => {
     if (m.nabitabUi === 'resume') s.userOwned = false;
     else if (m.nabitabUi === 'stop') s.userOwned = 'stopped';
     else if (m.nabitabUi === 'allow' || m.nabitabUi === 'deny') return void answerApproval(name, m.nabitabUi === 'allow');
+    else if (m.nabitabUi === 'end') return void detachSpace(name);
     else return;
     await saveSpaces();
     await refreshSpaceUi(name);
@@ -546,6 +547,7 @@ async function readFrame(tabId, frameId, what) {
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === 'nabitab-chat') return openChat(tab?.windowId);
   if (info.menuItemId !== 'nabitab-forward') return;
+  if (tab?.windowId != null) await reattachSpace(tab.windowId);
   const item = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString(), url: info.pageUrl || tab?.url || '', title: tab?.title || '' };
   if (info.frameUrl && info.frameUrl !== item.url) item.frame = info.frameUrl;
   if (info.selectionText) Object.assign(item, { kind: 'selection', selection: (tab?.id != null && (await readFrame(tab.id, info.frameId, 'selection'))) || info.selectionText });
@@ -800,7 +802,8 @@ chrome.windows.onBoundsChanged.addListener((w) => {
 // 서비스 워커가 다시 시작되면 session 저장소에서, 확장을 다시 불러왔으면 reload 직전에 넘겨 둔 값에서 복원합니다.
 // 브라우저를 다시 시작했으면 둘 다 없으므로 주소 목록과 창 위치로 찾습니다.
 const ready = (async () => {
-  const { spaces: saved = {} } = await chrome.storage.session.get('spaces');
+  const { spaces: saved = {}, detached: cut = [] } = await chrome.storage.session.get(['spaces', 'detached']);
+  for (const [winId, name] of cut) if (await chrome.windows.get(winId).catch(() => null)) detached.set(winId, name);
   const local = await chrome.storage.local.get(['reloadSpaces', 'reloadWinId']);
   await chrome.storage.local.remove(['reloadSpaces', 'reloadWinId']);
   // reloadWinId는 작업 공간이 없던 0.5.0 이전 형식입니다.
@@ -820,7 +823,7 @@ const ready = (async () => {
 async function saveSpaces() {
   const out = {};
   for (const [name, s] of spaces) out[name] = { winId: s.winId, currentTab: s.currentTab, popupWins: s.popupWins, userOwned: s.userOwned };
-  await chrome.storage.session.set({ spaces: out });
+  await chrome.storage.session.set({ spaces: out, detached: [...detached] });
   saveSigsSoon();
 }
 
@@ -865,6 +868,7 @@ chrome.tabs.onCreated.addListener(async (tab) => {
 
 chrome.windows.onRemoved.addListener(async (id) => {
   await ready;
+  detached.delete(id);
   for (const [name, s] of spaces) {
     if (s.winId === id) spaces.delete(name);
     else s.popupWins = s.popupWins.filter((w) => w !== id);
@@ -944,6 +948,37 @@ async function openUserTab(a, url) {
     `The user already has this page open in tab [${t.id}] ${t.title || ''} — ${t.url}. "Use your open tabs first" is on, so nothing new was opened: pass tab ${t.id} to read or act on it.`,
     `ユーザーはこのページをタブ [${t.id}] ${t.title || ''} — ${t.url} ですでに開いています。「開いているタブを先に使う」がオンのため、新しく開きませんでした。tab ${t.id} を指定して読み取り・操作してください。`,
     `用户已在标签页 [${t.id}] ${t.title || ''} — ${t.url} 中打开了此页面。"优先使用已打开的标签页"已开启，因此没有新开页面：请指定 tab ${t.id} 来读取或操作它。`);
+}
+
+// 사용자가 창 표시의 닫기(×)로 연결을 끊은 창입니다(창 id → 작업 공간 이름). 창과 탭은 일반 창으로 그대로 두고,
+// 그 창에서 우클릭 메뉴로 에이전트에게 전달하면 같은 작업 공간으로 다시 붙입니다.
+const detached = new Map();
+async function detachSpace(name) {
+  const s = spaces.get(name);
+  if (!s) return;
+  const tabs = await chrome.tabs.query({ windowId: s.winId }).catch(() => []);
+  spaces.delete(name);
+  detached.set(s.winId, name);
+  await saveSpaces();
+  await saveSigs(name);
+  for (const t of tabs) {
+    pushUi(t.id, { hidden: true });
+    chrome.debugger.detach({ tabId: t.id }).catch(() => {}).finally(() => onDetached(t.id));
+    chrome.tabs.update(t.id, { muted: false }).catch(() => {});
+  }
+}
+async function reattachSpace(winId) {
+  const name = detached.get(winId);
+  if (!name) return;
+  detached.delete(winId);
+  const w = await chrome.windows.get(winId, { populate: true }).catch(() => null);
+  // 그사이 에이전트가 같은 이름으로 새 창을 열었으면 그 창을 그대로 씁니다.
+  if (!w || spaces.has(name)) return void (await saveSpaces());
+  spaces.set(name, { winId, currentTab: w.tabs.find((t) => t.active)?.id ?? null, popupWins: [], notes: [], userOwned: false, lastUsed: Date.now() });
+  for (const t of w.tabs) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
+  await saveSpaces();
+  for (const t of w.tabs) pushUi(t.id, { hidden: false });
+  await refreshSpaceUi(name);
 }
 
 async function closeSpace(name) {
