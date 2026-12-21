@@ -145,17 +145,19 @@ Claude 에이전트가 브라우저 도구 하나만으로 실제 웹 작업 20�
 
 ### 메모리
 
-확장 없는 브라우저를 새로 켜고 같은 페이지(위키백과의 Rust 문서)를 열 때의 메모리입니다.
+크롬을 이미 켜 둔 PC에서 같은 페이지(위키백과의 Rust 문서)를 열 때 추가로 드는 메모리입니다.
 
-| 도구 | 메모리 |
-|---|---|
-| Playwright CLI (화면 없음) | 665MB |
-| **크롬 (Nabitab이 쓰는 브라우저)** | **약 700MB** |
-| ego lite | 약 720MB |
-| agent-browser (화면 없음) | 979MB |
-| Aside | 약 1,100MB |
+| 도구 | 추가 메모리 | 이유 |
+|---|---|---|
+| **Nabitab** | **약 150~180MB** | 켜 둔 크롬에 창 하나만 더합니다 |
+| Playwright CLI | 665MB | 화면 없는 브라우저를 하나 더 띄웁니다 |
+| ego lite | 약 720MB | 브라우저를 하나 더 띄웁니다 |
+| agent-browser | 979MB | 화면 없는 브라우저를 하나 더 띄웁니다 |
+| Aside | 약 1,100MB | 브라우저를 하나 더 띄웁니다 |
 
-Nabitab은 이미 켜 둔 크롬 안에서 동작하므로 보통은 페이지만큼만 늘어납니다. Nabitab 확장만 켠 크롬에서는 148~181MB, 다른 확장도 함께 도는 평소 프로필에서는 241~279MB였습니다. ego lite도 이미 켜 두었다면 평소 프로필에서 페이지 하나에 약 210MB가 늘어납니다. Playwright CLI와 agent-browser는 항상 자기 브라우저를 새로 띄웁니다. 크롬과 ego lite는 2026-12-21, 나머지는 2026-12-15에 쟀습니다. 측정 방법은 [bench/REPORT.ko.md](bench/REPORT.ko.md) 7절과 [2026-12-21 재검증](bench/agent/results/2026-12-21-ego-recheck/README.md)에 있습니다.
+- 다른 확장이 많이 깔린 크롬 프로필에서는 그 확장들도 페이지에서 함께 돌아 Nabitab 페이지가 약 240~280MB였습니다.
+- ego lite와 Aside는 평소 쓰는 브라우저로도 쓰도록 만든 제품입니다. 크롬 대신 이 둘 중 하나를 주 브라우저로 쓴다면 페이지 하나를 더할 때 드는 메모리는 Nabitab과 비슷하고(ego lite 약 210MB), 브라우저를 처음부터 켜는 메모리도 크롬(약 700MB)과 비슷합니다.
+- Nabitab·크롬·ego lite는 2026-12-21, 나머지는 2026-12-15에 Windows 11에서 쟀습니다. 측정 방법은 [bench/REPORT.ko.md](bench/REPORT.ko.md) 7절과 [2026-12-21 재검증](bench/agent/results/2026-12-21-ego-recheck/README.md)에 있습니다.
 
 ### 명령 단위 벤치마크
 

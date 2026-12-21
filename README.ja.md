@@ -145,17 +145,19 @@ Claude エージェントが、ブラウザツールを 1 つだけ使って実�
 
 ### メモリ
 
-拡張機能なしのブラウザを新しく起動して、同じページ(Wikipedia の Rust の記事)を開いたときのメモリです。
+Chrome をすでに起動している PC で、同じページ(Wikipedia の Rust の記事)を開くときに追加でかかるメモリです。
 
-| ツール | メモリ |
-|---|---|
-| Playwright CLI(ヘッドレス) | 665 MB |
-| **Chrome(Nabitab が使うブラウザ)** | **約 700 MB** |
-| ego lite | 約 720 MB |
-| agent-browser(ヘッドレス) | 979 MB |
-| Aside | 約 1,100 MB |
+| ツール | 追加メモリ | 理由 |
+|---|---|---|
+| **Nabitab** | **約 150〜180 MB** | 起動中の Chrome にウィンドウを 1 つ足すだけ |
+| Playwright CLI | 665 MB | ヘッドレスのブラウザをもう 1 つ起動 |
+| ego lite | 約 720 MB | ブラウザをもう 1 つ起動 |
+| agent-browser | 979 MB | ヘッドレスのブラウザをもう 1 つ起動 |
+| Aside | 約 1,100 MB | ブラウザをもう 1 つ起動 |
 
-Nabitab は起動中の Chrome の中で動くため、ふだんはページの分だけ増えます。Nabitab の拡張機能だけを入れた Chrome では 148〜181 MB、ほかの拡張機能も動く普段のプロファイルでは 241〜279 MB でした。ego lite も起動済みなら、普段のプロファイルでページ 1 つあたり約 210 MB 増えます。Playwright CLI と agent-browser は毎回自分のブラウザを起動します。Chrome と ego lite は 2026-12-21、ほかは 2026-12-15 に測りました。測定方法(英語)は [bench/REPORT.md](bench/REPORT.md) の 7 節と [2026-12-21 の再検証](bench/agent/results/2026-12-21-ego-recheck/README.md)(韓国語)にあります。
+- ほかの拡張機能が多い Chrome プロファイルでは、それらもページ上で動くため、Nabitab のページは約 240〜280 MB でした。
+- ego lite と Aside は普段使いのブラウザとしても使える製品です。Chrome の代わりにどちらかをメインのブラウザにしている場合、ページを 1 つ足すメモリは Nabitab とほぼ同じで(ego lite は約 210 MB)、ブラウザを一から起動するメモリも Chrome(約 700 MB)とほぼ同じです。
+- Nabitab・Chrome・ego lite は 2026-12-21、ほかは 2026-12-15 に Windows 11 で測りました。測定方法(英語)は [bench/REPORT.md](bench/REPORT.md) の 7 節と [2026-12-21 の再検証](bench/agent/results/2026-12-21-ego-recheck/README.md)(韓国語)にあります。
 
 ### コマンド単位のベンチマーク
 

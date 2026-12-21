@@ -46,7 +46,7 @@ Extra working-set memory to open the same page (the Wikipedia article on Rust), 
 | Aside | 1,119 MB | 1,121 MB | A whole Aside browser (no extensions, empty profile) and its daemon (about 165 MB) |
 
 - Nabitab was measured in the user's own Chrome, with its extensions running on the new page, so it is not extension-free like ego and Aside. The earlier extension-free measurement was about 160 MB (bench/REPORT.md, section 7).
-- This table is not a like-for-like comparison: Nabitab adds a window to a running Chrome, while ego and Aside start a whole browser. Measured under the same conditions on 2026-12-21, starting the browser took about 700 MB for Chrome and about 720 MB for ego lite, and one more page in an already open browser took about 240 to 280 MB for Nabitab and about 210 MB for ego lite, both in everyday profiles ([recheck](results/2026-12-21-ego-recheck/README.md)).
+- This table is the extra memory on a PC where Chrome is already open: Nabitab adds a window to that Chrome, while the other tools start a second browser. If ego lite or Aside is your main browser instead of Chrome, compare differently: on 2026-12-21, starting the browser took about 700 MB for Chrome and about 720 MB for ego lite, and one more page in an already open browser took about 240 to 280 MB for Nabitab and about 210 MB for ego lite, both in everyday profiles ([recheck](results/2026-12-21-ego-recheck/README.md)).
 - Raw data: [../results/memory-2026-12-20T07-57-29-797Z.json](../results/memory-2026-12-20T07-57-29-797Z.json)
 
 ## Method

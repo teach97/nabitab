@@ -145,17 +145,19 @@ Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页�
 
 ### 内存
 
-在不启用扩展的情况下新启动浏览器并打开同一个页面(维基百科的 Rust 条目)时的内存:
+在已经打开 Chrome 的电脑上,打开同一个页面(维基百科的 Rust 条目)时额外增加的内存:
 
-| 工具 | 内存 |
-|---|---|
-| Playwright CLI(无界面) | 665 MB |
-| **Chrome(Nabitab 使用的浏览器)** | **约 700 MB** |
-| ego lite | 约 720 MB |
-| agent-browser(无界面) | 979 MB |
-| Aside | 约 1,100 MB |
+| 工具 | 额外内存 | 原因 |
+|---|---|---|
+| **Nabitab** | **约 150~180 MB** | 只在已打开的 Chrome 里多开一个窗口 |
+| Playwright CLI | 665 MB | 再启动一个无界面浏览器 |
+| ego lite | 约 720 MB | 再启动一个浏览器 |
+| agent-browser | 979 MB | 再启动一个无界面浏览器 |
+| Aside | 约 1,100 MB | 再启动一个浏览器 |
 
-Nabitab 在你已经打开的 Chrome 里运行,所以通常只增加页面本身:只装 Nabitab 扩展的 Chrome 中为 148~181 MB,其他扩展也在页面上运行的日常配置文件中为 241~279 MB。ego lite 如果已经打开,日常配置文件中每个页面约增加 210 MB。Playwright CLI 和 agent-browser 每次都要启动自己的浏览器。Chrome 和 ego lite 于 2026-12-21 测量,其余于 2026-12-15 测量。测量方法(英语)见 [bench/REPORT.md](bench/REPORT.md) 第 7 节和 [2026-12-21 复核](bench/agent/results/2026-12-21-ego-recheck/README.md)(韩语)。
+- 在装了很多其他扩展的 Chrome 配置文件中,这些扩展也会在页面上运行,Nabitab 的页面约为 240~280 MB。
+- ego lite 和 Aside 也可以当作日常浏览器使用。如果你用它们之一代替 Chrome 作为主浏览器,多开一个页面的内存与 Nabitab 差不多(ego lite 约 210 MB),从头启动浏览器的内存也与 Chrome(约 700 MB)差不多。
+- Nabitab、Chrome 和 ego lite 于 2026-12-21 测量,其余于 2026-12-15 测量,均在 Windows 11 上。测量方法(英语)见 [bench/REPORT.md](bench/REPORT.md) 第 7 节和 [2026-12-21 复核](bench/agent/results/2026-12-21-ego-recheck/README.md)(韩语)。
 
 ### 命令级基准测试
 

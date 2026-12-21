@@ -146,17 +146,19 @@ The tasks cover forms, iframes, Shadow DOM, dialogs, editors, uploads, public si
 
 ### Memory
 
-Memory to start a browser with no extensions and open the same page (the Wikipedia article on Rust):
+Extra memory to open the same page (the Wikipedia article on Rust) on a PC where Chrome is already open:
 
-| Tool | Memory |
-|---|---|
-| Playwright CLI (headless) | 665 MB |
-| **Chrome, which Nabitab uses** | **about 700 MB** |
-| ego lite | about 720 MB |
-| agent-browser (headless) | 979 MB |
-| Aside | about 1,100 MB |
+| Tool | Extra memory | Why |
+|---|---|---|
+| **Nabitab** | **about 150 to 180 MB** | Adds a window to the Chrome you already run |
+| Playwright CLI | 665 MB | Starts a second, headless browser |
+| ego lite | about 720 MB | Starts a second browser |
+| agent-browser | 979 MB | Starts a second, headless browser |
+| Aside | about 1,100 MB | Starts a second browser |
 
-Nabitab runs in the Chrome you already have open, so it usually adds only the page: 148 to 181 MB in a Chrome with only the Nabitab extension, and 241 to 279 MB in an everyday profile whose other extensions also run on the page. ego lite, when already open, adds about 210 MB per page in its everyday profile. Playwright CLI and agent-browser always start their own browser. Chrome and ego lite were measured on 2026-12-21, the others on 2026-12-15. Method: [bench/REPORT.md](bench/REPORT.md) section 7 and the [2026-12-21 recheck](bench/agent/results/2026-12-21-ego-recheck/README.md).
+- In a Chrome profile with many other extensions, Nabitab's page took about 240 to 280 MB, because those extensions also run on the page.
+- ego lite and Aside are also meant to be used as your main browser. If you use one of them instead of Chrome, one more page costs about the same as with Nabitab (ego lite: about 210 MB), and starting that browser from scratch costs about the same as starting Chrome (about 700 MB).
+- Nabitab, Chrome, and ego lite were measured on 2026-12-21, the others on 2026-12-15, all on Windows 11. Method: [bench/REPORT.md](bench/REPORT.md) section 7 and the [2026-12-21 recheck](bench/agent/results/2026-12-21-ego-recheck/README.md).
 
 ### Command-level benchmark
 
