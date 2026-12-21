@@ -1,0 +1,867 @@
+{
+ "url": "https://en.wikipedia.org/wiki/Rust_(programming_language)",
+ "settleMs": 7000,
+ "date": "2026-12-21T07:14:17.408Z",
+ "nabitabHostMb": 6,
+ "rows": [
+  {
+   "name": "nabitab-live",
+   "rep": 0,
+   "mb": 279,
+   "parts": {
+    "chrome.exe": 267,
+    "nabitab.exe": 12
+   },
+   "processes": 4,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 32,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "nabitab.exe",
+     "mb": 6,
+     "type": "browser",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 235,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    },
+    {
+     "name": "nabitab.exe",
+     "mb": 6,
+     "type": "browser",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  },
+  {
+   "name": "ego-live",
+   "rep": 0,
+   "mb": 219,
+   "parts": {
+    "ego.exe": 219
+   },
+   "processes": 2,
+   "list": [
+    {
+     "name": "ego.exe",
+     "mb": 36,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 183,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  },
+  {
+   "name": "chrome-tab",
+   "rep": 0,
+   "mb": 177,
+   "parts": {
+    "chrome.exe": 177
+   },
+   "processes": 2,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 29,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 148,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  },
+  {
+   "name": "ego-tab",
+   "rep": 0,
+   "mb": 246,
+   "parts": {
+    "ego.exe": 246
+   },
+   "processes": 3,
+   "list": [
+    {
+     "name": "ego.exe",
+     "mb": 67,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 32,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 147,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    }
+   ]
+  },
+  {
+   "name": "chrome-cold",
+   "rep": 0,
+   "mb": 695,
+   "parts": {
+    "chrome.exe": 695
+   },
+   "processes": 11,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 158,
+     "type": "browser",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 13,
+     "type": "crashpad-handler",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 91,
+     "type": "gpu-process",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 39,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 21,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 85,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 144,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 38,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 38,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 40,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 29,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    }
+   ]
+  },
+  {
+   "name": "ego-cold",
+   "rep": 0,
+   "mb": 729,
+   "parts": {
+    "ego.exe": 729
+   },
+   "processes": 9,
+   "list": [
+    {
+     "name": "ego.exe",
+     "mb": 147,
+     "type": "browser",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 13,
+     "type": "crashpad-handler",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 205,
+     "type": "gpu-process",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 40,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 20,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 33,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 188,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 40,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 43,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    }
+   ]
+  },
+  {
+   "name": "nabitab-live",
+   "rep": 1,
+   "mb": 241,
+   "parts": {
+    "chrome.exe": 234,
+    "nabitab.exe": 6
+   },
+   "processes": 3,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 34,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 200,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    },
+    {
+     "name": "nabitab.exe",
+     "mb": 6,
+     "type": "browser",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  },
+  {
+   "name": "ego-live",
+   "rep": 1,
+   "mb": 210,
+   "parts": {
+    "ego.exe": 210
+   },
+   "processes": 2,
+   "list": [
+    {
+     "name": "ego.exe",
+     "mb": 33,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 177,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  },
+  {
+   "name": "chrome-tab",
+   "rep": 1,
+   "mb": 178,
+   "parts": {
+    "chrome.exe": 178
+   },
+   "processes": 2,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 29,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 148,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  },
+  {
+   "name": "ego-tab",
+   "rep": 1,
+   "mb": 246,
+   "parts": {
+    "ego.exe": 246
+   },
+   "processes": 3,
+   "list": [
+    {
+     "name": "ego.exe",
+     "mb": 66,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 33,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 148,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    }
+   ]
+  },
+  {
+   "name": "chrome-cold",
+   "rep": 1,
+   "mb": 699,
+   "parts": {
+    "chrome.exe": 699
+   },
+   "processes": 11,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 157,
+     "type": "browser",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 13,
+     "type": "crashpad-handler",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 91,
+     "type": "gpu-process",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 39,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 21,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 85,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 144,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 40,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 38,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 40,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 29,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    }
+   ]
+  },
+  {
+   "name": "ego-cold",
+   "rep": 1,
+   "mb": 720,
+   "parts": {
+    "ego.exe": 720
+   },
+   "processes": 9,
+   "list": [
+    {
+     "name": "ego.exe",
+     "mb": 147,
+     "type": "browser",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 13,
+     "type": "crashpad-handler",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 214,
+     "type": "gpu-process",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 40,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 20,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 32,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 173,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 40,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 40,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    }
+   ]
+  },
+  {
+   "name": "nabitab-live",
+   "rep": 2,
+   "mb": 465,
+   "parts": {
+    "chrome.exe": 458,
+    "nabitab.exe": 6
+   },
+   "processes": 6,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 32,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 54,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 60,
+     "type": "renderer",
+     "extension": true,
+     "reused": true
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 71,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 241,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    },
+    {
+     "name": "nabitab.exe",
+     "mb": 6,
+     "type": "browser",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  },
+  {
+   "name": "ego-live",
+   "rep": 2,
+   "mb": 208,
+   "parts": {
+    "ego.exe": 208
+   },
+   "processes": 2,
+   "list": [
+    {
+     "name": "ego.exe",
+     "mb": 33,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 175,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  },
+  {
+   "name": "chrome-tab",
+   "rep": 2,
+   "mb": 176,
+   "parts": {
+    "chrome.exe": 176
+   },
+   "processes": 2,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 29,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 147,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  },
+  {
+   "name": "ego-tab",
+   "rep": 2,
+   "mb": 247,
+   "parts": {
+    "ego.exe": 247
+   },
+   "processes": 3,
+   "list": [
+    {
+     "name": "ego.exe",
+     "mb": 67,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 32,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 148,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    }
+   ]
+  },
+  {
+   "name": "chrome-cold",
+   "rep": 2,
+   "mb": 706,
+   "parts": {
+    "chrome.exe": 706
+   },
+   "processes": 11,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 158,
+     "type": "browser",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 13,
+     "type": "crashpad-handler",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 94,
+     "type": "gpu-process",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 39,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 21,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 85,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 149,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 38,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 40,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 40,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 29,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    }
+   ]
+  },
+  {
+   "name": "ego-cold",
+   "rep": 2,
+   "mb": 721,
+   "parts": {
+    "ego.exe": 721
+   },
+   "processes": 9,
+   "list": [
+    {
+     "name": "ego.exe",
+     "mb": 149,
+     "type": "browser",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 13,
+     "type": "crashpad-handler",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 191,
+     "type": "gpu-process",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 40,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 20,
+     "type": "utility",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 189,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 35,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 40,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    },
+    {
+     "name": "ego.exe",
+     "mb": 44,
+     "type": "renderer",
+     "extension": true,
+     "reused": false
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,91 @@
+{
+ "url": "https://en.wikipedia.org/wiki/Rust_(programming_language)",
+ "settleMs": 7000,
+ "date": "2026-12-21T07:22:01.618Z",
+ "nabitabHostMb": 6,
+ "rows": [
+  {
+   "name": "nabitab-clean",
+   "rep": 0,
+   "mb": 181,
+   "parts": {
+    "chrome.exe": 181
+   },
+   "processes": 2,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 30,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 151,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  },
+  {
+   "name": "nabitab-clean",
+   "rep": 1,
+   "mb": 148,
+   "parts": {
+    "chrome.exe": 148
+   },
+   "processes": 2,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 30,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 118,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  },
+  {
+   "name": "nabitab-clean",
+   "rep": 2,
+   "mb": 156,
+   "parts": {
+    "chrome.exe": 151,
+    "nabitab.exe": 6
+   },
+   "processes": 3,
+   "list": [
+    {
+     "name": "chrome.exe",
+     "mb": 30,
+     "type": "renderer",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "nabitab.exe",
+     "mb": 6,
+     "type": "browser",
+     "extension": false,
+     "reused": false
+    },
+    {
+     "name": "chrome.exe",
+     "mb": 121,
+     "type": "renderer",
+     "extension": false,
+     "reused": true
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3653 @@
+{
+ "model": "haiku",
+ "date": "2026-12-21T08:10:06.200Z",
+ "rows": [
+  {
+   "tool": "nabitab",
+   "task": "form",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 12992,
+   "cost": 0.0021659,
+   "turns": 12,
+   "denials": 0,
+   "toolCalls": 11,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3091,
+    "cacheRead": 106650,
+    "output": 960
+   },
+   "answer": "579E33"
+  },
+  {
+   "tool": "ego",
+   "task": "form",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 21827,
+   "cost": 0.0041356399999999995,
+   "turns": 7,
+   "denials": 2,
+   "toolCalls": 6,
+   "otherCommands": [
+    "cat",
+    "cat"
+   ],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 5026,
+    "cacheRead": 141954,
+    "output": 3419
+   },
+   "answer": "60B393"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "form",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 16143,
+   "cost": 0.00283789,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3739,
+    "cacheRead": 118939,
+    "output": 1799
+   },
+   "answer": "8E008F"
+  },
+  {
+   "tool": "nabitab",
+   "task": "wizard",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 13659,
+   "cost": 0.00349254,
+   "turns": 16,
+   "denials": 0,
+   "toolCalls": 15,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 7105,
+    "cacheRead": 142244,
+    "output": 1295
+   },
+   "answer": "58A3CF"
+  },
+  {
+   "tool": "ego",
+   "task": "wizard",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 24915,
+   "cost": 0.00504833,
+   "turns": 11,
+   "denials": 1,
+   "toolCalls": 10,
+   "otherCommands": [],
+   "tokens": {
+    "input": 22,
+    "cacheWrite": 7787,
+    "cacheRead": 221723,
+    "output": 2543
+   },
+   "answer": "876501"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "wizard",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 20432,
+   "cost": 0.0035341599999999997,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 4318,
+    "cacheRead": 161696,
+    "output": 2104
+   },
+   "answer": "EBC0C2"
+  },
+  {
+   "tool": "nabitab",
+   "task": "iframe",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 10507,
+   "cost": 0.0031735,
+   "turns": 9,
+   "denials": 0,
+   "toolCalls": 8,
+   "otherCommands": [],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 6967,
+    "cacheRead": 123770,
+    "output": 1082
+   },
+   "answer": "BA8EA7"
+  },
+  {
+   "tool": "ego",
+   "task": "iframe",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 21617,
+   "cost": 0.004238200000000001,
+   "turns": 8,
+   "denials": 1,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 7468,
+    "cacheRead": 137020,
+    "output": 2746
+   },
+   "answer": "2655A0"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "iframe",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 18274,
+   "cost": 0.00307488,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3829,
+    "cacheRead": 118538,
+    "output": 2245
+   },
+   "answer": "8292BB"
+  },
+  {
+   "tool": "nabitab",
+   "task": "shadow",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 6363,
+   "cost": 0.0017009700000000002,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 4861,
+    "cacheRead": 47567,
+    "output": 505
+   },
+   "answer": "F28982"
+  },
+  {
+   "tool": "ego",
+   "task": "shadow",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 10543,
+   "cost": 0.00222217,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 5104,
+    "cacheRead": 72607,
+    "output": 949
+   },
+   "answer": "00BC89"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "shadow",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 12670,
+   "cost": 0.00161079,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 1934,
+    "cacheRead": 75819,
+    "output": 930
+   },
+   "answer": "306882"
+  },
+  {
+   "tool": "nabitab",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 10911,
+   "cost": 0.00217612,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 5367,
+    "cacheRead": 83422,
+    "output": 535
+   },
+   "answer": "BAC098"
+  },
+  {
+   "tool": "ego",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 36645,
+   "cost": 0.0062195900000000005,
+   "turns": 10,
+   "denials": 2,
+   "toolCalls": 9,
+   "otherCommands": [
+    "cat",
+    "cat",
+    "cat",
+    "cat",
+    "cat",
+    "cat"
+   ],
+   "tokens": {
+    "input": 20,
+    "cacheWrite": 10301,
+    "cacheRead": 207789,
+    "output": 4159
+   },
+   "answer": "19242C"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 45263,
+   "cost": 0.0044985,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 5621,
+    "cacheRead": 165620,
+    "output": 3433
+   },
+   "answer": "C79BC1"
+  },
+  {
+   "tool": "nabitab",
+   "task": "feed",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 13912,
+   "cost": 0.0020172500000000004,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 5092,
+    "cacheRead": 65205,
+    "output": 692
+   },
+   "answer": "3200"
+  },
+  {
+   "tool": "ego",
+   "task": "feed",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 10972,
+   "cost": 0.0023868200000000004,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 5464,
+    "cacheRead": 73022,
+    "output": 1126
+   },
+   "answer": "47300"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "feed",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 9020,
+   "cost": 0.00165968,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 2113,
+    "cacheRead": 75978,
+    "output": 953
+   },
+   "answer": "77900"
+  },
+  {
+   "tool": "nabitab",
+   "task": "table",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 8673,
+   "cost": 0.00243415,
+   "turns": 11,
+   "denials": 0,
+   "toolCalls": 10,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 6688,
+    "cacheRead": 47795,
+    "output": 1236
+   },
+   "answer": "187"
+  },
+  {
+   "tool": "ego",
+   "task": "table",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 43899,
+   "cost": 0.0077372100000000004,
+   "turns": 11,
+   "denials": 4,
+   "toolCalls": 10,
+   "otherCommands": [
+    "cat",
+    "cat",
+    "cat",
+    "cat",
+    "cat"
+   ],
+   "tokens": {
+    "input": 20,
+    "cacheWrite": 12381,
+    "cacheRead": 209901,
+    "output": 6320
+   },
+   "answer": "161"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "table",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 16725,
+   "cost": 0.0030245999999999997,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 5351,
+    "cacheRead": 99990,
+    "output": 1907
+   },
+   "answer": "231"
+  },
+  {
+   "tool": "nabitab",
+   "task": "editor",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 11060,
+   "cost": 0.00227342,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 5321,
+    "cacheRead": 83122,
+    "output": 754
+   },
+   "answer": "86EFC0"
+  },
+  {
+   "tool": "ego",
+   "task": "editor",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 26156,
+   "cost": 0.00500887,
+   "turns": 9,
+   "denials": 2,
+   "toolCalls": 8,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 8358,
+    "cacheRead": 159367,
+    "output": 3484
+   },
+   "answer": "EF64A3"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "editor",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 17105,
+   "cost": 0.00278599,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3188,
+    "cacheRead": 117619,
+    "output": 1942
+   },
+   "answer": "FD8D69"
+  },
+  {
+   "tool": "nabitab",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 7904,
+   "cost": 0.00189747,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 4916,
+    "cacheRead": 65147,
+    "output": 524
+   },
+   "answer": "B3416C"
+  },
+  {
+   "tool": "ego",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 13340,
+   "cost": 0.00286121,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 5831,
+    "cacheRead": 93351,
+    "output": 1521
+   },
+   "answer": "AA524D"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 12848,
+   "cost": 0.00217564,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 2610,
+    "cacheRead": 96514,
+    "output": 1375
+   },
+   "answer": "2C6647"
+  },
+  {
+   "tool": "nabitab",
+   "task": "popup",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 15390,
+   "cost": 0.004187960000000001,
+   "turns": 12,
+   "denials": 0,
+   "toolCalls": 11,
+   "otherCommands": [],
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 9523,
+    "cacheRead": 165356,
+    "output": 1256
+   },
+   "answer": "B24A8A"
+  },
+  {
+   "tool": "ego",
+   "task": "popup",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 16478,
+   "cost": 0.0033775199999999997,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 6476,
+    "cacheRead": 114312,
+    "output": 1876
+   },
+   "answer": "3C0D4E"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "popup",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 16654,
+   "cost": 0.00288495,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3457,
+    "cacheRead": 117935,
+    "output": 2026
+   },
+   "answer": "3A4353"
+  },
+  {
+   "tool": "nabitab",
+   "task": "menu",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 8300,
+   "cost": 0.0022111300000000004,
+   "turns": 9,
+   "denials": 0,
+   "toolCalls": 8,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 5374,
+    "cacheRead": 83233,
+    "output": 606
+   },
+   "answer": "311495"
+  },
+  {
+   "tool": "ego",
+   "task": "menu",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 45613,
+   "cost": 0.01019647,
+   "turns": 18,
+   "denials": 5,
+   "toolCalls": 17,
+   "otherCommands": [],
+   "tokens": {
+    "input": 34,
+    "cacheWrite": 14613,
+    "cacheRead": 399447,
+    "output": 6552
+   },
+   "answer": "54F34C"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "menu",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 26653,
+   "cost": 0.00429864,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 5869,
+    "cacheRead": 166124,
+    "output": 2924
+   },
+   "answer": "2F7AAD"
+  },
+  {
+   "tool": "nabitab",
+   "task": "drag",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 9199,
+   "cost": 0.00229202,
+   "turns": 7,
+   "denials": 0,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 5801,
+    "cacheRead": 66002,
+    "output": 942
+   },
+   "answer": "038E11"
+  },
+  {
+   "tool": "ego",
+   "task": "drag",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 37851,
+   "cost": 0.00797895,
+   "turns": 12,
+   "denials": 5,
+   "toolCalls": 11,
+   "otherCommands": [
+    "mkdir"
+   ],
+   "tokens": {
+    "input": 24,
+    "cacheWrite": 11410,
+    "cacheRead": 258355,
+    "output": 6222
+   },
+   "answer": "2D40F6"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "drag",
+   "kind": "시험 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 15138,
+   "cost": 0.0027661800000000005,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 4056,
+    "cacheRead": 98748,
+    "output": 1933
+   },
+   "answer": "D373E1"
+  },
+  {
+   "tool": "nabitab",
+   "task": "wiki",
+   "kind": "공개 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 22532,
+   "cost": 0.00165724,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 4728,
+    "cacheRead": 47504,
+    "output": 472
+   },
+   "answer": "2012"
+  },
+  {
+   "tool": "ego",
+   "task": "wiki",
+   "kind": "공개 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 24044,
+   "cost": 0.00547772,
+   "turns": 6,
+   "denials": 2,
+   "toolCalls": 5,
+   "otherCommands": [
+    "mkdir",
+    "cat"
+   ],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 15463,
+    "cacheRead": 94162,
+    "output": 2885
+   },
+   "answer": "2012년 (2012년 1월 20일)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "wiki",
+   "kind": "공개 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 9021,
+   "cost": 0.0013570700000000002,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 1933,
+    "cacheRead": 56537,
+    "output": 809
+   },
+   "answer": "2012"
+  },
+  {
+   "tool": "nabitab",
+   "task": "github",
+   "kind": "공개 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 10182,
+   "cost": 0.00255889,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 8164,
+    "cacheRead": 67879,
+    "output": 493
+   },
+   "answer": "Apache License 2.0"
+  },
+  {
+   "tool": "ego",
+   "task": "github",
+   "kind": "공개 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 15530,
+   "cost": 0.00407256,
+   "turns": 4,
+   "denials": 1,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 12957,
+    "cacheRead": 77086,
+    "output": 1419
+   },
+   "answer": "Apache License 2.0"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "github",
+   "kind": "공개 사이트",
+   "rep": 0,
+   "ok": true,
+   "ms": 9982,
+   "cost": 0.00243465,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 6606,
+    "cacheRead": 61035,
+    "output": 1005
+   },
+   "answer": "Apache-2.0"
+  },
+  {
+   "tool": "nabitab",
+   "task": "reddit",
+   "kind": "봇 차단",
+   "rep": 0,
+   "ok": true,
+   "ms": 8006,
+   "cost": 0.00204674,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 6814,
+    "cacheRead": 47434,
+    "output": 418
+   },
+   "answer": "Porespellar"
+  },
+  {
+   "tool": "ego",
+   "task": "reddit",
+   "kind": "봇 차단",
+   "rep": 0,
+   "ok": true,
+   "ms": 11928,
+   "cost": 0.00234209,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 7015,
+    "cacheRead": 55199,
+    "output": 773
+   },
+   "answer": "Porespellar"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "reddit",
+   "kind": "봇 차단",
+   "rep": 0,
+   "ok": true,
+   "ms": 11147,
+   "cost": 0.0017020800000000001,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3795,
+    "cacheRead": 58348,
+    "output": 718
+   },
+   "answer": "Porespellar"
+  },
+  {
+   "tool": "nabitab",
+   "task": "g2",
+   "kind": "봇 차단",
+   "rep": 0,
+   "ok": true,
+   "ms": 10839,
+   "cost": 0.0013834300000000002,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 4489,
+    "cacheRead": 30073,
+    "output": 369
+   },
+   "answer": "December 2026"
+  },
+  {
+   "tool": "ego",
+   "task": "g2",
+   "kind": "봇 차단",
+   "rep": 0,
+   "ok": true,
+   "ms": 11044,
+   "cost": 0.0019208099999999998,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 4766,
+    "cacheRead": 52951,
+    "output": 875
+   },
+   "answer": "December 2026 (2026년 12월)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "g2",
+   "kind": "봇 차단",
+   "rep": 0,
+   "ok": true,
+   "ms": 10184,
+   "cost": 0.0011657899999999999,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 1396,
+    "cacheRead": 55999,
+    "output": 652
+   },
+   "answer": "December 2026"
+  },
+  {
+   "tool": "nabitab",
+   "task": "nowsecure",
+   "kind": "봇 차단",
+   "rep": 0,
+   "ok": true,
+   "ms": 9113,
+   "cost": 0.00137396,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 4510,
+    "cacheRead": 30056,
+    "output": 342
+   },
+   "answer": "NODRIVER"
+  },
+  {
+   "tool": "ego",
+   "task": "nowsecure",
+   "kind": "봇 차단",
+   "rep": 0,
+   "ok": true,
+   "ms": 9852,
+   "cost": 0.00201204,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 5284,
+    "cacheRead": 53514,
+    "output": 839
+   },
+   "answer": "NODRIVER"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "nowsecure",
+   "kind": "봇 차단",
+   "rep": 0,
+   "ok": true,
+   "ms": 10468,
+   "cost": 0.00154297,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 2256,
+    "cacheRead": 56517,
+    "output": 1052
+   },
+   "answer": "NODRIVER"
+  },
+  {
+   "tool": "nabitab",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 0,
+   "ok": true,
+   "ms": 12304,
+   "cost": 0.00176138,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 4778,
+    "cacheRead": 47468,
+    "output": 661
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 0,
+   "ok": false,
+   "ms": 11247,
+   "cost": 0.0021463000000000003,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 6492,
+    "cacheRead": 54730,
+    "output": 600
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 0,
+   "ok": false,
+   "ms": 9549,
+   "cost": 0.0017519800000000002,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3854,
+    "cacheRead": 58408,
+    "output": 793
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "nabitab",
+   "task": "instagram",
+   "kind": "로그인",
+   "rep": 0,
+   "ok": true,
+   "ms": 22325,
+   "cost": 0.0031385600000000003,
+   "turns": 9,
+   "denials": 0,
+   "toolCalls": 8,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 8559,
+    "cacheRead": 89626,
+    "output": 1059
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego",
+   "task": "instagram",
+   "kind": "로그인",
+   "rep": 0,
+   "ok": true,
+   "ms": 21625,
+   "cost": 0.00379026,
+   "turns": 5,
+   "denials": 1,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 9967,
+    "cacheRead": 102236,
+    "output": 1547
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "instagram",
+   "kind": "로그인",
+   "rep": 0,
+   "ok": true,
+   "ms": 10545,
+   "cost": 0.00194544,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 4746,
+    "cacheRead": 59264,
+    "output": 806
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "nabitab",
+   "task": "gmail",
+   "kind": "로그인",
+   "rep": 0,
+   "ok": true,
+   "ms": 14126,
+   "cost": 0.00137063,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 4471,
+    "cacheRead": 30103,
+    "output": 350
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego",
+   "task": "gmail",
+   "kind": "로그인",
+   "rep": 0,
+   "ok": true,
+   "ms": 14715,
+   "cost": 0.00341099,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 12175,
+    "cacheRead": 60439,
+    "output": 742
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "gmail",
+   "kind": "로그인",
+   "rep": 0,
+   "ok": true,
+   "ms": 10811,
+   "cost": 0.0028896499999999997,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 9110,
+    "cacheRead": 63705,
+    "output": 860
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "nabitab",
+   "task": "form",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 12334,
+   "cost": 0.0020284200000000004,
+   "turns": 12,
+   "denials": 0,
+   "toolCalls": 11,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 2923,
+    "cacheRead": 106012,
+    "output": 765
+   },
+   "answer": "C7845E"
+  },
+  {
+   "tool": "ego",
+   "task": "form",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 26750,
+   "cost": 0.004822020000000001,
+   "turns": 10,
+   "denials": 2,
+   "toolCalls": 9,
+   "otherCommands": [],
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 6095,
+    "cacheRead": 189322,
+    "output": 3416
+   },
+   "answer": "BFFB99"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "form",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 14201,
+   "cost": 0.0027771799999999998,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3715,
+    "cacheRead": 118698,
+    "output": 1692
+   },
+   "answer": "A47D51"
+  },
+  {
+   "tool": "nabitab",
+   "task": "wizard",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 13774,
+   "cost": 0.0030407,
+   "turns": 16,
+   "denials": 0,
+   "toolCalls": 15,
+   "otherCommands": [],
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 3886,
+    "cacheRead": 163520,
+    "output": 1253
+   },
+   "answer": "19B8BA"
+  },
+  {
+   "tool": "ego",
+   "task": "wizard",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 26349,
+   "cost": 0.00505504,
+   "turns": 11,
+   "denials": 2,
+   "toolCalls": 10,
+   "otherCommands": [
+    "cat",
+    "cat",
+    "cat",
+    "cat",
+    "cat"
+   ],
+   "tokens": {
+    "input": 20,
+    "cacheWrite": 5598,
+    "cacheRead": 205894,
+    "output": 3749
+   },
+   "answer": "3C7008"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "wizard",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 19056,
+   "cost": 0.0035265699999999997,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 4050,
+    "cacheRead": 159847,
+    "output": 2233
+   },
+   "answer": "3A8307"
+  },
+  {
+   "tool": "nabitab",
+   "task": "iframe",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 10080,
+   "cost": 0.00224456,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3747,
+    "cacheRead": 105296,
+    "output": 882
+   },
+   "answer": "34AA2B"
+  },
+  {
+   "tool": "ego",
+   "task": "iframe",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 18398,
+   "cost": 0.0031111400000000005,
+   "turns": 6,
+   "denials": 1,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3616,
+    "cacheRead": 117774,
+    "output": 2418
+   },
+   "answer": "B9A7F3"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "iframe",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 18805,
+   "cost": 0.00342833,
+   "turns": 7,
+   "denials": 0,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 4682,
+    "cacheRead": 140903,
+    "output": 2163
+   },
+   "answer": "A2EAB0"
+  },
+  {
+   "tool": "nabitab",
+   "task": "shadow",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 16349,
+   "cost": 0.00356504,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 8882,
+    "cacheRead": 110194,
+    "output": 1371
+   },
+   "answer": "3D6D38"
+  },
+  {
+   "tool": "ego",
+   "task": "shadow",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 9711,
+   "cost": 0.00159178,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 1907,
+    "cacheRead": 75758,
+    "output": 904
+   },
+   "answer": "583A3F"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "shadow",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 9411,
+   "cost": 0.0015747,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 1865,
+    "cacheRead": 75740,
+    "output": 887
+   },
+   "answer": "726669"
+  },
+  {
+   "tool": "nabitab",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 8301,
+   "cost": 0.00170684,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 2424,
+    "cacheRead": 86654,
+    "output": 709
+   },
+   "answer": "DA0F53"
+  },
+  {
+   "tool": "ego",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 26589,
+   "cost": 0.0033247999999999997,
+   "turns": 7,
+   "denials": 1,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 4522,
+    "cacheRead": 141050,
+    "output": 2017
+   },
+   "answer": "DDD8C4"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 41037,
+   "cost": 0.00285926,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3553,
+    "cacheRead": 118096,
+    "output": 1933
+   },
+   "answer": "16CCB0"
+  },
+  {
+   "tool": "nabitab",
+   "task": "feed",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 13627,
+   "cost": 0.0020895199999999997,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 5550,
+    "cacheRead": 68122,
+    "output": 595
+   },
+   "answer": "41000"
+  },
+  {
+   "tool": "ego",
+   "task": "feed",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 31332,
+   "cost": 0.005931630000000001,
+   "turns": 10,
+   "denials": 3,
+   "toolCalls": 9,
+   "otherCommands": [
+    "cat"
+   ],
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 7339,
+    "cacheRead": 191003,
+    "output": 5104
+   },
+   "answer": "28600"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "feed",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 11567,
+   "cost": 0.00186909,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 2424,
+    "cacheRead": 76249,
+    "output": 1242
+   },
+   "answer": "9400"
+  },
+  {
+   "tool": "nabitab",
+   "task": "table",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 8262,
+   "cost": 0.00180359,
+   "turns": 11,
+   "denials": 0,
+   "toolCalls": 10,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3730,
+    "cacheRead": 50749,
+    "output": 1099
+   },
+   "answer": "97"
+  },
+  {
+   "tool": "ego",
+   "task": "table",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 46346,
+   "cost": 0.008188110000000002,
+   "turns": 15,
+   "denials": 4,
+   "toolCalls": 14,
+   "otherCommands": [
+    "cat"
+   ],
+   "tokens": {
+    "input": 28,
+    "cacheWrite": 9860,
+    "cacheRead": 319831,
+    "output": 6030
+   },
+   "answer": "134"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "table",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 16180,
+   "cost": 0.00278108,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 4365,
+    "cacheRead": 99058,
+    "output": 1833
+   },
+   "answer": "180"
+  },
+  {
+   "tool": "nabitab",
+   "task": "editor",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 9369,
+   "cost": 0.00177177,
+   "turns": 7,
+   "denials": 0,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 2376,
+    "cacheRead": 86607,
+    "output": 859
+   },
+   "answer": "14A6C6"
+  },
+  {
+   "tool": "ego",
+   "task": "editor",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 25302,
+   "cost": 0.004614190000000001,
+   "turns": 10,
+   "denials": 4,
+   "toolCalls": 9,
+   "otherCommands": [],
+   "tokens": {
+    "input": 20,
+    "cacheWrite": 4726,
+    "cacheRead": 203999,
+    "output": 3254
+   },
+   "answer": "63A5B1"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "editor",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 30012,
+   "cost": 0.00497464,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 5993,
+    "cacheRead": 163644,
+    "output": 4276
+   },
+   "answer": "EE006C"
+  },
+  {
+   "tool": "nabitab",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 6706,
+   "cost": 0.00134394,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 2021,
+    "cacheRead": 68294,
+    "output": 512
+   },
+   "answer": "4A9D3A"
+  },
+  {
+   "tool": "ego",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 12058,
+   "cost": 0.00220662,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 2566,
+    "cacheRead": 96392,
+    "output": 1457
+   },
+   "answer": "FBFA4A"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 11846,
+   "cost": 0.00217657,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 2551,
+    "cacheRead": 96387,
+    "output": 1403
+   },
+   "answer": "DC2B99"
+  },
+  {
+   "tool": "nabitab",
+   "task": "popup",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 14126,
+   "cost": 0.0036217000000000003,
+   "turns": 12,
+   "denials": 0,
+   "toolCalls": 11,
+   "otherCommands": [],
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 6600,
+    "cacheRead": 168440,
+    "output": 1231
+   },
+   "answer": "2747E5"
+  },
+  {
+   "tool": "ego",
+   "task": "popup",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 26832,
+   "cost": 0.00458877,
+   "turns": 10,
+   "denials": 2,
+   "toolCalls": 9,
+   "otherCommands": [],
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 5190,
+    "cacheRead": 185647,
+    "output": 3385
+   },
+   "answer": "8D039E"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "popup",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 15520,
+   "cost": 0.00275035,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3232,
+    "cacheRead": 117475,
+    "output": 1856
+   },
+   "answer": "C30EA6"
+  },
+  {
+   "tool": "nabitab",
+   "task": "menu",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 8875,
+   "cost": 0.0018268699999999998,
+   "turns": 10,
+   "denials": 0,
+   "toolCalls": 9,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 2544,
+    "cacheRead": 104137,
+    "output": 551
+   },
+   "answer": "AC994E"
+  },
+  {
+   "tool": "ego",
+   "task": "menu",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 12763,
+   "cost": 0.00210075,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 2440,
+    "cacheRead": 95975,
+    "output": 1304
+   },
+   "answer": "0201F6"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "menu",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 29708,
+   "cost": 0.00413768,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 5048,
+    "cacheRead": 163398,
+    "output": 2985
+   },
+   "answer": "27AF99"
+  },
+  {
+   "tool": "nabitab",
+   "task": "drag",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 6457,
+   "cost": 0.00183607,
+   "turns": 7,
+   "denials": 0,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 4467,
+    "cacheRead": 69437,
+    "output": 495
+   },
+   "answer": "B9E823"
+  },
+  {
+   "tool": "ego",
+   "task": "drag",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 19983,
+   "cost": 0.00375622,
+   "turns": 8,
+   "denials": 2,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 4534,
+    "cacheRead": 139952,
+    "output": 2897
+   },
+   "answer": "9F2865"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "drag",
+   "kind": "시험 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 15047,
+   "cost": 0.0028613999999999996,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 4390,
+    "cacheRead": 99490,
+    "output": 1975
+   },
+   "answer": "FDF27B"
+  },
+  {
+   "tool": "nabitab",
+   "task": "wiki",
+   "kind": "공개 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 4857,
+   "cost": 0.00103779,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 2953,
+    "cacheRead": 33029,
+    "output": 233
+   },
+   "answer": "2012"
+  },
+  {
+   "tool": "ego",
+   "task": "wiki",
+   "kind": "공개 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 15869,
+   "cost": 0.0035891000000000004,
+   "turns": 4,
+   "denials": 1,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 10549,
+    "cacheRead": 84450,
+    "output": 1268
+   },
+   "answer": "2012"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "wiki",
+   "kind": "공개 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 6932,
+   "cost": 0.00100893,
+   "turns": 2,
+   "denials": 0,
+   "toolCalls": 1,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 1346,
+    "cacheRead": 36783,
+    "output": 743
+   },
+   "answer": "2012"
+  },
+  {
+   "tool": "nabitab",
+   "task": "github",
+   "kind": "공개 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 8453,
+   "cost": 0.00280403,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 10474,
+    "cacheRead": 50363,
+    "output": 410
+   },
+   "answer": "Apache License 2.0"
+  },
+  {
+   "tool": "ego",
+   "task": "github",
+   "kind": "공개 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 21212,
+   "cost": 0.00448501,
+   "turns": 7,
+   "denials": 2,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 8238,
+    "cacheRead": 134021,
+    "output": 2992
+   },
+   "answer": "Apache License 2.0 (Apache-2.0)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "github",
+   "kind": "공개 사이트",
+   "rep": 1,
+   "ok": true,
+   "ms": 10440,
+   "cost": 0.0025534200000000003,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 6832,
+    "cacheRead": 60692,
+    "output": 1159
+   },
+   "answer": "Apache-2.0 license"
+  },
+  {
+   "tool": "nabitab",
+   "task": "reddit",
+   "kind": "봇 차단",
+   "rep": 1,
+   "ok": true,
+   "ms": 10394,
+   "cost": 0.0014617100000000002,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3898,
+    "cacheRead": 50301,
+    "output": 357
+   },
+   "answer": "Porespellar"
+  },
+  {
+   "tool": "ego",
+   "task": "reddit",
+   "kind": "봇 차단",
+   "rep": 1,
+   "ok": true,
+   "ms": 11883,
+   "cost": 0.0017784699999999999,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3852,
+    "cacheRead": 58397,
+    "output": 847
+   },
+   "answer": "Porespellar"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "reddit",
+   "kind": "봇 차단",
+   "rep": 1,
+   "ok": true,
+   "ms": 11060,
+   "cost": 0.0017261899999999998,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3756,
+    "cacheRead": 58339,
+    "output": 782
+   },
+   "answer": "Porespellar"
+  },
+  {
+   "tool": "nabitab",
+   "task": "g2",
+   "kind": "봇 차단",
+   "rep": 1,
+   "ok": true,
+   "ms": 8500,
+   "cost": 0.00074085,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 1483,
+    "cacheRead": 33035,
+    "output": 227
+   },
+   "answer": "December 2026"
+  },
+  {
+   "tool": "ego",
+   "task": "g2",
+   "kind": "봇 차단",
+   "rep": 1,
+   "ok": true,
+   "ms": 10947,
+   "cost": 0.0011812,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 1450,
+    "cacheRead": 56010,
+    "output": 661
+   },
+   "answer": "2026년 12월"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "g2",
+   "kind": "봇 차단",
+   "rep": 1,
+   "ok": true,
+   "ms": 9781,
+   "cost": 0.00118782,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 1415,
+    "cacheRead": 56022,
+    "output": 688
+   },
+   "answer": "December 2026"
+  },
+  {
+   "tool": "nabitab",
+   "task": "nowsecure",
+   "kind": "봇 차단",
+   "rep": 1,
+   "ok": true,
+   "ms": 4462,
+   "cost": 0.0007522099999999999,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 1469,
+    "cacheRead": 33001,
+    "output": 256
+   },
+   "answer": "NODRIVER"
+  },
+  {
+   "tool": "ego",
+   "task": "nowsecure",
+   "kind": "봇 차단",
+   "rep": 1,
+   "ok": true,
+   "ms": 16386,
+   "cost": 0.00309983,
+   "turns": 7,
+   "denials": 2,
+   "toolCalls": 6,
+   "otherCommands": [
+    "mkdir"
+   ],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3746,
+    "cacheRead": 118893,
+    "output": 2321
+   },
+   "answer": "NODRIVER"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "nowsecure",
+   "kind": "봇 차단",
+   "rep": 1,
+   "ok": true,
+   "ms": 9135,
+   "cost": 0.00158721,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 2668,
+    "cacheRead": 57051,
+    "output": 965
+   },
+   "answer": "NODRIVER"
+  },
+  {
+   "tool": "nabitab",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 1,
+   "ok": true,
+   "ms": 6375,
+   "cost": 0.0014604,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3261,
+    "cacheRead": 51810,
+    "output": 579
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 1,
+   "ok": false,
+   "ms": 9147,
+   "cost": 0.00160718,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3226,
+    "cacheRead": 57738,
+    "output": 768
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 1,
+   "ok": false,
+   "ms": 8902,
+   "cost": 0.00163329,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3651,
+    "cacheRead": 58199,
+    "output": 641
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "nabitab",
+   "task": "instagram",
+   "kind": "로그인",
+   "rep": 1,
+   "ok": true,
+   "ms": 12684,
+   "cost": 0.00134481,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3140,
+    "cacheRead": 50421,
+    "output": 424
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego",
+   "task": "instagram",
+   "kind": "로그인",
+   "rep": 1,
+   "ok": true,
+   "ms": 10452,
+   "cost": 0.00189639,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 4189,
+    "cacheRead": 58549,
+    "output": 945
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "instagram",
+   "kind": "로그인",
+   "rep": 1,
+   "ok": true,
+   "ms": 10863,
+   "cost": 0.0018873600000000003,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 4184,
+    "cacheRead": 58546,
+    "output": 929
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "nabitab",
+   "task": "gmail",
+   "kind": "로그인",
+   "rep": 1,
+   "ok": true,
+   "ms": 8841,
+   "cost": 0.0012011500000000002,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 2959,
+    "cacheRead": 33095,
+    "output": 556
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego",
+   "task": "gmail",
+   "kind": "로그인",
+   "rep": 1,
+   "ok": true,
+   "ms": 42763,
+   "cost": 0.00537506,
+   "turns": 8,
+   "denials": 1,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 12378,
+    "cacheRead": 151456,
+    "output": 2767
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "gmail",
+   "kind": "로그인",
+   "rep": 1,
+   "ok": true,
+   "ms": 36640,
+   "cost": 0.00396189,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 10749,
+    "cacheRead": 105809,
+    "output": 1506
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "nabitab",
+   "task": "form",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 9801,
+   "cost": 0.0020335,
+   "turns": 12,
+   "denials": 0,
+   "toolCalls": 11,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 3134,
+    "cacheRead": 87970,
+    "output": 1052
+   },
+   "answer": "A16536"
+  },
+  {
+   "tool": "ego",
+   "task": "form",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 38096,
+   "cost": 0.008204880000000001,
+   "turns": 15,
+   "denials": 5,
+   "toolCalls": 14,
+   "otherCommands": [
+    "mkdir",
+    "mkdir",
+    "ls"
+   ],
+   "tokens": {
+    "input": 28,
+    "cacheWrite": 9402,
+    "cacheRead": 316968,
+    "output": 6304
+   },
+   "answer": "7217E6"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "form",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 13652,
+   "cost": 0.00290728,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3815,
+    "cacheRead": 119058,
+    "output": 1905
+   },
+   "answer": "D1B826"
+  },
+  {
+   "tool": "nabitab",
+   "task": "wizard",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 14429,
+   "cost": 0.00281121,
+   "turns": 16,
+   "denials": 0,
+   "toolCalls": 15,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 3761,
+    "cacheRead": 144141,
+    "output": 1232
+   },
+   "answer": "18A620"
+  },
+  {
+   "tool": "ego",
+   "task": "wizard",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 28058,
+   "cost": 0.005500869999999999,
+   "turns": 13,
+   "denials": 3,
+   "toolCalls": 12,
+   "otherCommands": [],
+   "tokens": {
+    "input": 24,
+    "cacheWrite": 5920,
+    "cacheRead": 253497,
+    "output": 3559
+   },
+   "answer": "704363"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "wizard",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 16489,
+   "cost": 0.0033221100000000005,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 3891,
+    "cacheRead": 160131,
+    "output": 1882
+   },
+   "answer": "2A7D43"
+  },
+  {
+   "tool": "nabitab",
+   "task": "iframe",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 10118,
+   "cost": 0.00250678,
+   "turns": 9,
+   "denials": 0,
+   "toolCalls": 8,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 4209,
+    "cacheRead": 106678,
+    "output": 1194
+   },
+   "answer": "980ACB"
+  },
+  {
+   "tool": "ego",
+   "task": "iframe",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 28432,
+   "cost": 0.0053006,
+   "turns": 9,
+   "denials": 3,
+   "toolCalls": 8,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 6345,
+    "cacheRead": 165250,
+    "output": 4755
+   },
+   "answer": "C4DDA5"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "iframe",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 21072,
+   "cost": 0.0039577,
+   "turns": 7,
+   "denials": 0,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 5106,
+    "cacheRead": 141910,
+    "output": 3032
+   },
+   "answer": "B505EA"
+  },
+  {
+   "tool": "nabitab",
+   "task": "shadow",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 6058,
+   "cost": 0.00157086,
+   "turns": 7,
+   "denials": 0,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 3295,
+    "cacheRead": 69356,
+    "output": 435
+   },
+   "answer": "293B7A"
+  },
+  {
+   "tool": "ego",
+   "task": "shadow",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 15898,
+   "cost": 0.00287217,
+   "turns": 7,
+   "denials": 1,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 12,
+    "cacheWrite": 3393,
+    "cacheRead": 117287,
+    "output": 2039
+   },
+   "answer": "77752C"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "shadow",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 9815,
+   "cost": 0.00167437,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 2030,
+    "cacheRead": 75957,
+    "output": 1016
+   },
+   "answer": "556892"
+  },
+  {
+   "tool": "nabitab",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 8817,
+   "cost": 0.00211741,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 2528,
+    "cacheRead": 123091,
+    "output": 759
+   },
+   "answer": "EB79E0"
+  },
+  {
+   "tool": "ego",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 47289,
+   "cost": 0.0047263999999999995,
+   "turns": 10,
+   "denials": 2,
+   "toolCalls": 9,
+   "otherCommands": [
+    "cat"
+   ],
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 5889,
+    "cacheRead": 185330,
+    "output": 3387
+   },
+   "answer": "C53266"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "dialog",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 23192,
+   "cost": 0.0033657500000000003,
+   "turns": 7,
+   "denials": 0,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 4616,
+    "cacheRead": 141365,
+    "output": 2055
+   },
+   "answer": "A26800"
+  },
+  {
+   "tool": "nabitab",
+   "task": "feed",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 11466,
+   "cost": 0.0011622000000000002,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 1820,
+    "cacheRead": 50410,
+    "output": 587
+   },
+   "answer": "5000"
+  },
+  {
+   "tool": "ego",
+   "task": "feed",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 49300,
+   "cost": 0.00642656,
+   "turns": 11,
+   "denials": 3,
+   "toolCalls": 10,
+   "otherCommands": [
+    "cat"
+   ],
+   "tokens": {
+    "input": 20,
+    "cacheWrite": 8133,
+    "cacheRead": 215796,
+    "output": 5280
+   },
+   "answer": "15000"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "feed",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 10558,
+   "cost": 0.00206777,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 3513,
+    "cacheRead": 77387,
+    "output": 1181
+   },
+   "answer": "95500"
+  },
+  {
+   "tool": "nabitab",
+   "task": "table",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 10209,
+   "cost": 0.0019817899999999998,
+   "turns": 11,
+   "denials": 0,
+   "toolCalls": 10,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3709,
+    "cacheRead": 50689,
+    "output": 1465
+   },
+   "answer": "123"
+  },
+  {
+   "tool": "ego",
+   "task": "table",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 22230,
+   "cost": 0.00522999,
+   "turns": 9,
+   "denials": 2,
+   "toolCalls": 8,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 8833,
+    "cacheRead": 168329,
+    "output": 3557
+   },
+   "answer": "208"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "table",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 13196,
+   "cost": 0.00275932,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 4330,
+    "cacheRead": 99182,
+    "output": 1801
+   },
+   "answer": "123"
+  },
+  {
+   "tool": "nabitab",
+   "task": "editor",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 10103,
+   "cost": 0.00177904,
+   "turns": 8,
+   "denials": 0,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 2488,
+    "cacheRead": 86494,
+    "output": 831
+   },
+   "answer": "FD75D6"
+  },
+  {
+   "tool": "ego",
+   "task": "editor",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 23413,
+   "cost": 0.00425165,
+   "turns": 9,
+   "denials": 2,
+   "toolCalls": 8,
+   "otherCommands": [],
+   "tokens": {
+    "input": 16,
+    "cacheWrite": 4799,
+    "cacheRead": 161675,
+    "output": 3347
+   },
+   "answer": "25EBBB"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "editor",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 12256,
+   "cost": 0.0023120500000000004,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 2709,
+    "cacheRead": 96425,
+    "output": 1610
+   },
+   "answer": "CE35B0"
+  },
+  {
+   "tool": "nabitab",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 6596,
+   "cost": 0.001349,
+   "turns": 6,
+   "denials": 0,
+   "toolCalls": 5,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 2039,
+    "cacheRead": 68340,
+    "output": 514
+   },
+   "answer": "EABF34"
+  },
+  {
+   "tool": "ego",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 28786,
+   "cost": 0.00607288,
+   "turns": 11,
+   "denials": 3,
+   "toolCalls": 10,
+   "otherCommands": [
+    "mkdir"
+   ],
+   "tokens": {
+    "input": 20,
+    "cacheWrite": 7211,
+    "cacheRead": 214668,
+    "output": 4964
+   },
+   "answer": "64C69F"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "upload",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": false,
+   "ms": 10958,
+   "cost": 0.00222916,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 2614,
+    "cacheRead": 96436,
+    "output": 1482
+   },
+   "answer": ""
+  },
+  {
+   "tool": "nabitab",
+   "task": "popup",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 13172,
+   "cost": 0.00360449,
+   "turns": 12,
+   "denials": 0,
+   "toolCalls": 11,
+   "otherCommands": [],
+   "tokens": {
+    "input": 18,
+    "cacheWrite": 6381,
+    "cacheRead": 167999,
+    "output": 1293
+   },
+   "answer": "3F764C"
+  },
+  {
+   "tool": "ego",
+   "task": "popup",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 17440,
+   "cost": 0.0036256500000000002,
+   "turns": 8,
+   "denials": 1,
+   "toolCalls": 7,
+   "otherCommands": [],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 4343,
+    "cacheRead": 139765,
+    "output": 2716
+   },
+   "answer": "A4DEFD"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "popup",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 11906,
+   "cost": 0.0023056500000000002,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 2719,
+    "cacheRead": 96385,
+    "output": 1594
+   },
+   "answer": "2AE041"
+  },
+  {
+   "tool": "nabitab",
+   "task": "menu",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 8647,
+   "cost": 0.00250711,
+   "turns": 11,
+   "denials": 0,
+   "toolCalls": 10,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 6172,
+    "cacheRead": 89871,
+    "output": 746
+   },
+   "answer": "768852"
+  },
+  {
+   "tool": "ego",
+   "task": "menu",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 43745,
+   "cost": 0.008326240000000002,
+   "turns": 14,
+   "denials": 3,
+   "toolCalls": 13,
+   "otherCommands": [],
+   "tokens": {
+    "input": 26,
+    "cacheWrite": 10428,
+    "cacheRead": 297454,
+    "output": 6527
+   },
+   "answer": "5AE46A"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "menu",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 19316,
+   "cost": 0.00350026,
+   "turns": 7,
+   "denials": 0,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 4528,
+    "cacheRead": 140776,
+    "output": 2371
+   },
+   "answer": "8D5444"
+  },
+  {
+   "tool": "nabitab",
+   "task": "drag",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 7488,
+   "cost": 0.00186147,
+   "turns": 7,
+   "denials": 0,
+   "toolCalls": 6,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 4444,
+    "cacheRead": 69287,
+    "output": 558
+   },
+   "answer": "5043C1"
+  },
+  {
+   "tool": "ego",
+   "task": "drag",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 19743,
+   "cost": 0.00398625,
+   "turns": 8,
+   "denials": 2,
+   "toolCalls": 7,
+   "otherCommands": [
+    "mkdir"
+   ],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 4504,
+    "cacheRead": 140355,
+    "output": 3361
+   },
+   "answer": "3F9C63"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "drag",
+   "kind": "시험 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 13641,
+   "cost": 0.00260102,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 3673,
+    "cacheRead": 98242,
+    "output": 1766
+   },
+   "answer": "7F4924"
+  },
+  {
+   "tool": "nabitab",
+   "task": "wiki",
+   "kind": "공개 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 4472,
+   "cost": 0.00102479,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 2953,
+    "cacheRead": 33029,
+    "output": 207
+   },
+   "answer": "2012"
+  },
+  {
+   "tool": "ego",
+   "task": "wiki",
+   "kind": "공개 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 11984,
+   "cost": 0.00219354,
+   "turns": 4,
+   "denials": 1,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 2830,
+    "cacheRead": 76124,
+    "output": 1731
+   },
+   "answer": "2012"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "wiki",
+   "kind": "공개 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 11523,
+   "cost": 0.0029717199999999997,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 9919,
+    "cacheRead": 64482,
+    "output": 685
+   },
+   "answer": "2012"
+  },
+  {
+   "tool": "nabitab",
+   "task": "github",
+   "kind": "공개 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 6280,
+   "cost": 0.0016505600000000001,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 8,
+    "cacheWrite": 3750,
+    "cacheRead": 69576,
+    "output": 408
+   },
+   "answer": "Apache License 2.0 (Apache-2.0)"
+  },
+  {
+   "tool": "ego",
+   "task": "github",
+   "kind": "공개 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 17143,
+   "cost": 0.00280544,
+   "turns": 5,
+   "denials": 1,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 3943,
+    "cacheRead": 98584,
+    "output": 2060
+   },
+   "answer": "Apache License 2.0"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "github",
+   "kind": "공개 사이트",
+   "rep": 2,
+   "ok": true,
+   "ms": 15681,
+   "cost": 0.0035323100000000003,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 7710,
+    "cacheRead": 110031,
+    "output": 1778
+   },
+   "answer": "Apache License 2.0"
+  },
+  {
+   "tool": "nabitab",
+   "task": "reddit",
+   "kind": "봇 차단",
+   "rep": 2,
+   "ok": true,
+   "ms": 9485,
+   "cost": 0.0014051,
+   "turns": 4,
+   "denials": 0,
+   "toolCalls": 3,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3456,
+    "cacheRead": 50430,
+    "output": 418
+   },
+   "answer": "Porespellar"
+  },
+  {
+   "tool": "ego",
+   "task": "reddit",
+   "kind": "봇 차단",
+   "rep": 2,
+   "ok": true,
+   "ms": 10338,
+   "cost": 0.00168421,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3753,
+    "cacheRead": 58351,
+    "output": 699
+   },
+   "answer": "Porespellar"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "reddit",
+   "kind": "봇 차단",
+   "rep": 2,
+   "ok": true,
+   "ms": 9901,
+   "cost": 0.0017096200000000002,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3766,
+    "cacheRead": 58332,
+    "output": 745
+   },
+   "answer": "Porespellar"
+  },
+  {
+   "tool": "nabitab",
+   "task": "g2",
+   "kind": "봇 차단",
+   "rep": 2,
+   "ok": true,
+   "ms": 7289,
+   "cost": 0.00078035,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 1483,
+    "cacheRead": 33035,
+    "output": 306
+   },
+   "answer": "December 2026"
+  },
+  {
+   "tool": "ego",
+   "task": "g2",
+   "kind": "봇 차단",
+   "rep": 2,
+   "ok": true,
+   "ms": 9899,
+   "cost": 0.0008442899999999999,
+   "turns": 2,
+   "denials": 0,
+   "toolCalls": 1,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 1170,
+    "cacheRead": 36789,
+    "output": 484
+   },
+   "answer": "December 2026"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "g2",
+   "kind": "봇 차단",
+   "rep": 2,
+   "ok": true,
+   "ms": 9493,
+   "cost": 0.00121237,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 1505,
+    "cacheRead": 56077,
+    "output": 700
+   },
+   "answer": "December 2026"
+  },
+  {
+   "tool": "nabitab",
+   "task": "nowsecure",
+   "kind": "봇 차단",
+   "rep": 2,
+   "ok": true,
+   "ms": 4751,
+   "cost": 0.0007652099999999999,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 1469,
+    "cacheRead": 33001,
+    "output": 282
+   },
+   "answer": "NODRIVER"
+  },
+  {
+   "tool": "ego",
+   "task": "nowsecure",
+   "kind": "봇 차단",
+   "rep": 2,
+   "ok": true,
+   "ms": 18653,
+   "cost": 0.00387177,
+   "turns": 8,
+   "denials": 2,
+   "toolCalls": 7,
+   "otherCommands": [
+    "mkdir"
+   ],
+   "tokens": {
+    "input": 14,
+    "cacheWrite": 5109,
+    "cacheRead": 140607,
+    "output": 2885
+   },
+   "answer": "NODRIVER"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "nowsecure",
+   "kind": "봇 차단",
+   "rep": 2,
+   "ok": true,
+   "ms": 9106,
+   "cost": 0.00151928,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 2579,
+    "cacheRead": 57038,
+    "output": 865
+   },
+   "answer": "NODRIVER"
+  },
+  {
+   "tool": "nabitab",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 2,
+   "ok": true,
+   "ms": 8478,
+   "cost": 0.0015281000000000001,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 4131,
+    "cacheRead": 51780,
+    "output": 367
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 2,
+   "ok": false,
+   "ms": 8877,
+   "cost": 0.00172794,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3585,
+    "cacheRead": 58034,
+    "output": 860
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "x",
+   "kind": "로그인",
+   "rep": 2,
+   "ok": false,
+   "ms": 7712,
+   "cost": 0.0016070800000000003,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3528,
+    "cacheRead": 58088,
+    "output": 640
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "nabitab",
+   "task": "instagram",
+   "kind": "로그인",
+   "rep": 2,
+   "ok": true,
+   "ms": 11644,
+   "cost": 0.00140681,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 3150,
+    "cacheRead": 50421,
+    "output": 544
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego",
+   "task": "instagram",
+   "kind": "로그인",
+   "rep": 2,
+   "ok": true,
+   "ms": 9556,
+   "cost": 0.00190697,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 4243,
+    "cacheRead": 58677,
+    "output": 942
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "instagram",
+   "kind": "로그인",
+   "rep": 2,
+   "ok": true,
+   "ms": 9536,
+   "cost": 0.00188623,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 4245,
+    "cacheRead": 58663,
+    "output": 900
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "nabitab",
+   "task": "gmail",
+   "kind": "로그인",
+   "rep": 2,
+   "ok": true,
+   "ms": 7676,
+   "cost": 0.0008678500000000001,
+   "turns": 2,
+   "denials": 0,
+   "toolCalls": 1,
+   "otherCommands": [],
+   "tokens": {
+    "input": 4,
+    "cacheWrite": 1465,
+    "cacheRead": 33095,
+    "output": 487
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego",
+   "task": "gmail",
+   "kind": "로그인",
+   "rep": 2,
+   "ok": true,
+   "ms": 37197,
+   "cost": 0.00394378,
+   "turns": 5,
+   "denials": 0,
+   "toolCalls": 4,
+   "otherCommands": [],
+   "tokens": {
+    "input": 10,
+    "cacheWrite": 10810,
+    "cacheRead": 106178,
+    "output": 1438
+   },
+   "answer": "(가림)"
+  },
+  {
+   "tool": "ego-bash",
+   "task": "gmail",
+   "kind": "로그인",
+   "rep": 2,
+   "ok": true,
+   "ms": 24462,
+   "cost": 0.0017690800000000001,
+   "turns": 3,
+   "denials": 0,
+   "toolCalls": 2,
+   "otherCommands": [],
+   "tokens": {
+    "input": 6,
+    "cacheWrite": 2642,
+    "cacheRead": 56808,
+    "output": 1344
+   },
+   "answer": "(가림)"
+  }
+ ]
+}
