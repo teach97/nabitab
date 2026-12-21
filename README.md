@@ -156,6 +156,7 @@ Extra memory to open the same page (the Wikipedia article on Rust) on a PC where
 | agent-browser | 979 MB | Starts a second, headless browser |
 | Aside | about 1,100 MB | Starts a second browser |
 
+- Nabitab's number is only the page and its host. The other tools' numbers include the page plus the whole browser they start for it.
 - In a Chrome profile with many other extensions, Nabitab's page took about 240 to 280 MB, because those extensions also run on the page.
 - ego lite and Aside are also meant to be used as your main browser. If you use one of them instead of Chrome, one more page costs about the same as with Nabitab (ego lite: about 210 MB), and starting that browser from scratch costs about the same as starting Chrome (about 700 MB).
 - Nabitab, Chrome, and ego lite were measured on 2026-12-21, the others on 2026-12-15, all on Windows 11. Method: [bench/REPORT.md](bench/REPORT.md) section 7 and the [2026-12-21 recheck](bench/agent/results/2026-12-21-ego-recheck/README.md).

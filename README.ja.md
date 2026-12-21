@@ -155,6 +155,7 @@ Chrome をすでに起動している PC で、同じページ(Wikipedia の Rus
 | agent-browser | 979 MB | ヘッドレスのブラウザをもう 1 つ起動 |
 | Aside | 約 1,100 MB | ブラウザをもう 1 つ起動 |
 
+- Nabitab の値はページとホストだけです。ほかのツールの値には、ページに加えて新しく起動したブラウザ全体が含まれます。
 - ほかの拡張機能が多い Chrome プロファイルでは、それらもページ上で動くため、Nabitab のページは約 240〜280 MB でした。
 - ego lite と Aside は普段使いのブラウザとしても使える製品です。Chrome の代わりにどちらかをメインのブラウザにしている場合、ページを 1 つ足すメモリは Nabitab とほぼ同じで(ego lite は約 210 MB)、ブラウザを一から起動するメモリも Chrome(約 700 MB)とほぼ同じです。
 - Nabitab・Chrome・ego lite は 2026-12-21、ほかは 2026-12-15 に Windows 11 で測りました。測定方法(英語)は [bench/REPORT.md](bench/REPORT.md) の 7 節と [2026-12-21 の再検証](bench/agent/results/2026-12-21-ego-recheck/README.md)(韓国語)にあります。

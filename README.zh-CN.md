@@ -155,6 +155,7 @@ Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页�
 | agent-browser | 979 MB | 再启动一个无界面浏览器 |
 | Aside | 约 1,100 MB | 再启动一个浏览器 |
 
+- Nabitab 的数值只包括页面和宿主程序。其他工具的数值除了页面，还包括它们新启动的整个浏览器。
 - 在装了很多其他扩展的 Chrome 配置文件中,这些扩展也会在页面上运行,Nabitab 的页面约为 240~280 MB。
 - ego lite 和 Aside 也可以当作日常浏览器使用。如果你用它们之一代替 Chrome 作为主浏览器,多开一个页面的内存与 Nabitab 差不多(ego lite 约 210 MB),从头启动浏览器的内存也与 Chrome(约 700 MB)差不多。
 - Nabitab、Chrome 和 ego lite 于 2026-12-21 测量,其余于 2026-12-15 测量,均在 Windows 11 上。测量方法(英语)见 [bench/REPORT.md](bench/REPORT.md) 第 7 节和 [2026-12-21 复核](bench/agent/results/2026-12-21-ego-recheck/README.md)(韩语)。
