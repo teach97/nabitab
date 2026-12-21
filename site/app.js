@@ -11,7 +11,6 @@ const AGENT_INSTALL_PROMPT = [
   '3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.',
   '4. Remind me to restart you so the Nabitab tools appear.',
 ].join('\n');
-document.querySelectorAll('.agent-prompt').forEach((b) => { b.dataset.copy = AGENT_INSTALL_PROMPT; });
 
 const I18N = {
   en: {
@@ -68,7 +67,7 @@ const I18N = {
     'bench.cmpNote': 'A Claude agent ran 20 real web tasks 3 times with each tool: forms, iframes, dialogs, uploads, bot-protected sites, and signed-in X, Instagram and Gmail.',
     'agents.title': 'Works with the agents you already use',
     'install.title': 'Give your agent your Chrome.', 'install.soon': 'The Chrome Web Store listing is under review. Until then, install from GitHub.',
-    'install.prompt': 'Or let your agent install it: copy a prompt', 'install.promptNote': 'Paste it into Claude Code in a terminal, Codex, Gemini CLI, or any agent that can run commands.',
+    'os.agent': 'Prompt', 'install.agentCode': 'Install prompt for your AI agent', 'install.promptNote': 'Paste it into Claude Code in a terminal, Codex, Gemini CLI, or any agent that can run commands.',
     'cta.gh': 'Install from GitHub', 'cta.ghFree': "Install from GitHub — it's free",
     'contact.title': 'Send an inquiry', 'contact.lead': 'Questions, bug reports, or ideas about Nabitab are all welcome. It is fine if your thoughts are not fully organized yet. We reply by email.', 'contact.email': 'Email for our reply', 'contact.message': 'Message', 'contact.hint': 'Including your OS, the agent you use, and what happened helps us reply faster.', 'contact.counter': '{length} / {max}', 'contact.consent': '[Required] I agree to the collection and use of personal information for replying to my inquiry.', 'contact.more': 'View details', 'contact.itemsK': 'Items collected: ', 'contact.itemsV': 'Email address, message, and a hash of your IP address to prevent spam', 'contact.purposeK': 'Purpose: ', 'contact.purposeV': 'Reviewing and replying to your inquiry', 'contact.keepK': 'Retention: ', 'contact.keepV': 'Deleted without delay once the purpose is fulfilled. Records on consumer complaints and dispute handling are kept for 3 years under the Act on the Consumer Protection in Electronic Commerce and then deleted.', 'contact.decline': 'You may decline, but you will not be able to use the inquiry form. Inquiries are handled by SET-UP, the maker of Nabitab. For details, see the <a href="https://set-up.cloud/privacy" target="_blank" rel="noopener">Privacy Policy</a>.', 'contact.submit': 'Send inquiry', 'contact.sending': 'Sending…', 'contact.sent': 'Your inquiry has been sent. We will reply to the email address you provided.', 'contact.check': 'Please check what you entered.', 'contact.kept': '{error} What you wrote is still here.', 'contact.failed': 'We could not send your inquiry. Please try again shortly.', 'contact.offline': 'We could not send your inquiry. Please check your internet connection and try again. What you wrote is still here.', 'contact.emailInvalid': 'Please check the email address format. Example: name@example.com', 'contact.emailEmpty': 'Please enter the email address where you want to receive our reply.', 'contact.short': 'Please write at least {min} characters.', 'contact.long': 'Your message can be up to {max} characters. It is now {n} characters.', 'contact.consentMissing': 'You need to agree to the collection and use of personal information to send an inquiry.',
     'foot.license': 'MIT License', 'foot.support': 'Support on Ko-fi',
@@ -127,7 +126,7 @@ const I18N = {
     'bench.cmpNote': 'Claude 에이전트가 도구마다 실제 웹 작업 20개를 3번씩 수행했습니다. 폼, iframe, 대화상자, 업로드, 봇 차단 사이트, 로그인된 X·인스타그램·Gmail이 포함됩니다.',
     'agents.title': '지금 쓰는 에이전트와 함께 작동합니다',
     'install.title': '에이전트에게 내 크롬을 맡기세요.', 'install.soon': '크롬 웹스토어 등록 심사가 진행 중입니다. 그 전에는 GitHub에서 설치할 수 있습니다.',
-    'install.prompt': '또는 에이전트에게 맡기기: 프롬프트 복사', 'install.promptNote': '터미널의 Claude Code, Codex, Gemini CLI 등 명령을 실행할 수 있는 에이전트에 붙여 넣으세요.',
+    'os.agent': '프롬프트', 'install.agentCode': 'AI 에이전트에게 붙여 넣을 설치 프롬프트', 'install.promptNote': '터미널의 Claude Code, Codex, Gemini CLI 등 명령을 실행할 수 있는 에이전트에 붙여 넣으세요.',
     'cta.gh': 'GitHub에서 설치', 'cta.ghFree': 'GitHub에서 무료로 설치',
     'contact.title': '문의 보내기', 'contact.lead': 'Nabitab에 관한 질문, 버그 제보, 제안 모두 좋습니다. 정리가 덜 됐어도 괜찮습니다. 답장은 메일로 드립니다.', 'contact.email': '답장받을 이메일', 'contact.message': '문의 내용', 'contact.hint': '사용 중인 OS와 에이전트, 겪은 일을 적어 주시면 답이 빨라집니다.', 'contact.counter': '{length} / {max}자', 'contact.consent': '[필수] 문의 답변을 위한 개인정보 수집·이용에 동의합니다.', 'contact.more': '내용 보기', 'contact.itemsK': '수집 항목: ', 'contact.itemsV': '이메일 주소, 문의 내용, 도배 방지를 위한 접속 IP의 해시값', 'contact.purposeK': '이용 목적: ', 'contact.purposeV': '문의 확인과 답변', 'contact.keepK': '보관 기간: ', 'contact.keepV': '목적을 이룬 뒤 지체 없이 파기합니다. 소비자 불만·분쟁 처리에 관한 기록은 전자상거래법에 따라 3년간 보관 후 파기합니다.', 'contact.decline': '동의하지 않으실 수 있으나, 이 경우 문의 폼을 쓸 수 없습니다. 문의는 Nabitab을 만든 셋업(SET-UP)이 처리합니다. 자세한 내용은 <a href="https://set-up.cloud/privacy" target="_blank" rel="noopener">개인정보 처리방침</a>을 확인해 주세요.', 'contact.submit': '문의 보내기', 'contact.sending': '보내는 중…', 'contact.sent': '문의를 보냈습니다. 적어 주신 메일로 답장드리겠습니다.', 'contact.check': '입력한 내용을 확인해 주세요.', 'contact.kept': '{error} 적은 내용은 그대로 남아 있습니다.', 'contact.failed': '문의를 보내지 못했습니다. 잠시 뒤 다시 보내 주세요.', 'contact.offline': '문의를 보내지 못했습니다. 인터넷 연결을 확인한 뒤 다시 보내 주세요. 적은 내용은 그대로 남아 있습니다.', 'contact.emailInvalid': '이메일 주소 형식을 확인해 주세요. 예: name@example.com', 'contact.emailEmpty': '답장받을 이메일 주소를 적어 주세요.', 'contact.short': '문의 내용을 {min}자 이상 적어 주세요.', 'contact.long': '문의 내용은 {max}자까지 보낼 수 있습니다. 지금 {n}자입니다.', 'contact.consentMissing': '개인정보 수집·이용에 동의해야 문의를 보낼 수 있습니다.',
     'foot.license': 'MIT 라이선스', 'foot.support': 'Ko-fi로 후원하기',
@@ -186,7 +185,7 @@ const I18N = {
     'bench.cmpNote': 'Claude エージェントが各ツールで実際の Web タスク 20 件を 3 回ずつ実行しました。フォーム、iframe、ダイアログ、アップロード、ボット対策のあるサイト、ログイン済みの X・Instagram・Gmail を含みます。',
     'agents.title': 'いつものエージェントで動きます',
     'install.title': 'エージェントにあなたの Chrome を。', 'install.soon': 'Chrome ウェブストアの審査中です。それまでは GitHub からインストールできます。',
-    'install.prompt': 'またはエージェントに任せる: プロンプトをコピー', 'install.promptNote': 'ターミナルの Claude Code、Codex、Gemini CLI など、コマンドを実行できるエージェントに貼り付けてください。',
+    'os.agent': 'プロンプト', 'install.agentCode': 'AI エージェントに貼り付けるインストール用プロンプト', 'install.promptNote': 'ターミナルの Claude Code、Codex、Gemini CLI など、コマンドを実行できるエージェントに貼り付けてください。',
     'cta.gh': 'GitHub からインストール', 'cta.ghFree': 'GitHub から無料でインストール',
     'contact.title': 'お問い合わせを送る', 'contact.lead': 'Nabitab についての質問、不具合の報告、ご提案など、なんでもお送りください。まとまっていなくても大丈夫です。返信はメールでお送りします。', 'contact.email': '返信先のメールアドレス', 'contact.message': 'お問い合わせ内容', 'contact.hint': 'お使いの OS とエージェント、起きたことを書いていただくと、返信が早くなります。', 'contact.counter': '{length} / {max}文字', 'contact.consent': '［必須］お問い合わせへの回答のための個人情報の収集・利用に同意します。', 'contact.more': '詳細を見る', 'contact.itemsK': '収集項目：', 'contact.itemsV': 'メールアドレス、お問い合わせ内容、連続投稿防止のための接続IPのハッシュ値', 'contact.purposeK': '利用目的：', 'contact.purposeV': 'お問い合わせの確認と回答', 'contact.keepK': '保管期間：', 'contact.keepV': '目的を達成した後、遅滞なく破棄します。消費者の苦情・紛争処理に関する記録は、電子商取引等における消費者保護に関する法律に基づき3年間保管した後に破棄します。', 'contact.decline': '同意しないこともできますが、その場合はお問い合わせフォームをご利用いただけません。お問い合わせは Nabitab を開発した SET-UP が対応します。詳しくは<a href="https://set-up.cloud/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>をご確認ください。', 'contact.submit': 'お問い合わせを送信', 'contact.sending': '送信中…', 'contact.sent': 'お問い合わせを送信しました。ご入力いただいたメールアドレスに返信いたします。', 'contact.check': '入力内容をご確認ください。', 'contact.kept': '{error}入力した内容はそのまま残っています。', 'contact.failed': 'お問い合わせを送信できませんでした。しばらくしてから再度お送りください。', 'contact.offline': 'お問い合わせを送信できませんでした。インターネット接続を確認してから再度お送りください。入力した内容はそのまま残っています。', 'contact.emailInvalid': 'メールアドレスの形式をご確認ください。例：name@example.com', 'contact.emailEmpty': '返信を受け取るメールアドレスを入力してください。', 'contact.short': 'お問い合わせ内容を{min}文字以上入力してください。', 'contact.long': 'お問い合わせ内容は{max}文字まで送信できます。現在{n}文字です。', 'contact.consentMissing': 'お問い合わせを送信するには、個人情報の収集・利用への同意が必要です。',
     'foot.license': 'MIT ライセンス', 'foot.support': 'Ko-fi で支援する',
@@ -245,7 +244,7 @@ const I18N = {
     'bench.cmpNote': 'Claude 代理用每个工具把 20 个真实网页任务各执行 3 次，包括表单、iframe、对话框、上传、有机器人防护的网站，以及已登录的 X、Instagram 和 Gmail。',
     'agents.title': '支持你正在使用的代理',
     'install.title': '把你的 Chrome 交给代理。', 'install.soon': 'Chrome 应用商店上架审核中。在此之前可以从 GitHub 安装。',
-    'install.prompt': '或者交给代理: 复制提示词', 'install.promptNote': '粘贴给终端里的 Claude Code、Codex、Gemini CLI 等能运行命令的代理。',
+    'os.agent': '提示词', 'install.agentCode': '粘贴给 AI 代理的安装提示词', 'install.promptNote': '粘贴给终端里的 Claude Code、Codex、Gemini CLI 等能运行命令的代理。',
     'cta.gh': '从 GitHub 安装', 'cta.ghFree': '从 GitHub 免费安装',
     'contact.title': '发送咨询', 'contact.lead': '关于 Nabitab 的问题、错误反馈或建议都欢迎发来。还没整理好也没关系。我们会通过邮件回复。', 'contact.email': '接收回复的邮箱', 'contact.message': '咨询内容', 'contact.hint': '写明您使用的操作系统、代理以及遇到的情况，我们能更快回复。', 'contact.counter': '{length} / {max} 字', 'contact.consent': '[必填] 我同意为答复咨询而收集和使用个人信息。', 'contact.more': '查看详情', 'contact.itemsK': '收集项目：', 'contact.itemsV': '邮箱地址、咨询内容，以及用于防止刷屏的访问 IP 哈希值', 'contact.purposeK': '使用目的：', 'contact.purposeV': '确认并答复咨询', 'contact.keepK': '保存期限：', 'contact.keepV': '目的达成后立即销毁。有关消费者投诉和纠纷处理的记录，依据《电子商务等消费者保护法》保存 3 年后销毁。', 'contact.decline': '您可以不同意，但这样将无法使用咨询表单。咨询由 Nabitab 的开发者 SET-UP 处理。详情请查看<a href="https://set-up.cloud/privacy" target="_blank" rel="noopener">隐私政策</a>。', 'contact.submit': '发送咨询', 'contact.sending': '发送中…', 'contact.sent': '咨询已发送。我们会回复到您填写的邮箱。', 'contact.check': '请检查您填写的内容。', 'contact.kept': '{error}您填写的内容仍会保留。', 'contact.failed': '咨询未能发送。请稍后再试。', 'contact.offline': '咨询未能发送。请检查网络连接后重试。您填写的内容仍会保留。', 'contact.emailInvalid': '请检查邮箱地址格式。例如：name@example.com', 'contact.emailEmpty': '请填写用于接收回复的邮箱地址。', 'contact.short': '咨询内容请至少填写 {min} 个字。', 'contact.long': '咨询内容最多可发送 {max} 个字，当前为 {n} 个字。', 'contact.consentMissing': '需同意收集和使用个人信息后才能发送咨询。',
     'foot.license': 'MIT 许可证', 'foot.support': '在 Ko-fi 上赞助',
@@ -264,13 +263,18 @@ if (!STORE_URL) {
 // ── 언어 ──
 const langSel = document.querySelector('.lang');
 let lang = localStorage.getItem('lang') || ({ ko: 'ko', ja: 'ja', zh: 'zh' }[navigator.language.slice(0, 2)] || 'en');
-// 설치 명령은 운영체제마다 다릅니다. 처음에는 접속한 기기로 고르고, 설치 버튼 아래 스위치로 바꿀 수 있습니다.
+// 설치는 기본으로 에이전트에게 맡기는 프롬프트를 보여 줍니다(프롬프트에 두 운영체제 명령이 다 있어 에이전트가 고릅니다).
+// 스위치로 Windows·macOS 명령을 직접 고를 수도 있습니다. 설명 문구의 명령은 접속한 기기 기준입니다.
 const CMD = { win: 'irm https://nabitab.set-up.cloud/install.ps1 | iex', mac: 'curl -fsSL https://nabitab.set-up.cloud/install.sh | sh' };
-let os = /Mac/i.test(navigator.platform || navigator.userAgent) ? 'mac' : 'win';
-const t = (k) => (I18N[lang][k] ?? I18N.en[k] ?? k).replace('{cmd}', CMD[os]).replace('{shell}', os === 'mac' ? (I18N[lang]['shell.mac'] ?? 'Terminal') : 'PowerShell');
+const deviceOs = /Mac/i.test(navigator.platform || navigator.userAgent) ? 'mac' : 'win';
+let os = 'agent';
+const cmdOs = () => (os === 'agent' ? deviceOs : os);
+const t = (k) => (I18N[lang][k] ?? I18N.en[k] ?? k).replace('{cmd}', CMD[cmdOs()]).replace('{shell}', cmdOs() === 'mac' ? (I18N[lang]['shell.mac'] ?? 'Terminal') : 'PowerShell');
 function applyOs() {
-  document.querySelectorAll('.install-cmd').forEach((b) => { b.dataset.copy = CMD[os]; b.querySelector('code').textContent = CMD[os]; });
+  const agent = os === 'agent';
+  document.querySelectorAll('.install-cmd').forEach((b) => { b.dataset.copy = agent ? AGENT_INSTALL_PROMPT : CMD[os]; b.querySelector('code').textContent = agent ? t('install.agentCode') : CMD[os]; b.classList.toggle('is-prompt', agent); });
   document.querySelectorAll('.os-switch button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.os === os)));
+  document.querySelectorAll('.prompt-note').forEach((el) => { el.hidden = !agent; });
 }
 document.querySelectorAll('.os-switch button').forEach((b) => b.addEventListener('click', () => {
   os = b.dataset.os; applyOs();

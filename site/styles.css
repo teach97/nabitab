@@ -44,6 +44,8 @@ section { position: relative; padding: 92px 24px; }
 .cmd { display: inline-flex; align-items: center; gap: 14px; padding: 14px 20px; border-radius: 999px; font: inherit; font-size: 14.5px; cursor: pointer; color: var(--ink); background: rgba(255, 255, 255, .7); border: 1px solid var(--line); transition: background .2s; }
 .cmd:hover { background: #fff; }
 .cmd-tip { font-size: 13px; color: var(--ink-2); min-width: 46px; text-align: left; }
+/* 프롬프트를 고르면 명령 대신 안내 문구가 들어가므로 본문 글꼴로 보입니다. */
+.cmd.is-prompt code { font-family: inherit; font-weight: 500; }
 .cmd.dark { color: #fff; background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22); }
 .cmd.dark .cmd-tip { color: #b8c4e2; }
 .cmd.copied .cmd-tip { color: var(--blue); }
