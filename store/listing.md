@@ -91,7 +91,7 @@ No. All extension code is in the package. Commands come from the user's own AI a
 
 ### Data usage
 
-Nabitab handles **website content** (page text, structure and screenshots of pages the agent opens, the user's own tabs when the user allows it, and pages or images the user sends to the agent). This data goes only to the local native host and from there to the AI agent the user connected. Nabitab itself has no servers and does not send data to its developer.
+Nabitab handles **website content** (page text, structure and screenshots of pages the agent opens, the user's own tabs when the user allows it, and pages or images the user sends to the agent). This data goes only to the local native host and from there to the AI agent the user connected. Nabitab sends data to its developer only when the user submits the in-app feedback form: the email address and message the user typed, version and OS details, and, if the user ticks the box, the user's recent agent actions (time, command, site domain, result, error). This is used only to reply to that feedback.
 
 Certify:
 - I do not sell or transfer user data to third parties, apart from the approved use cases.

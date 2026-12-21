@@ -1,11 +1,11 @@
-// 설정 메뉴(에이전트·안전·창·알림·기록·일반)의 내용입니다. 설정 페이지와 툴바 패널이 함께 씁니다.
-import { useEffect, useId, useState, type ReactNode } from 'react';
+// 설정 메뉴(에이전트·안전·창·알림·일반)와 피드백 화면의 내용입니다. 설정 페이지와 툴바 패널이 함께 씁니다.
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { call, type Agent, type Lang, type LogEntry, type Settings, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
 import { AGENT_ICONS } from './agentIcons';
-import type { Section } from './nav';
+import { envLine, type Section } from './nav';
 import SpotlightCard from './reactbits/SpotlightCard';
 import './sections.css';
 
@@ -279,59 +279,108 @@ function Notify({ t, s, save }: { t: Dict; s: Settings; save: (p: Partial<Settin
   );
 }
 
-function Log({ t, s, save, lang }: { t: Dict; s: Settings; save: (p: Partial<Settings>) => void; lang: Lang }) {
+// 피드백: 사이트의 문의 양식과 같은 곳으로 보냅니다(서버가 받는 내용은 3,000자까지).
+// 내용 뒤에 환경 정보 한 줄을 붙이고, 사용자가 고르면 최근 동작 기록을 남은 글자 수만큼 붙입니다.
+// 기록에는 시각·명령·사이트·결과·오류만 넣고, 명령에 넘긴 값(주소, 선택자, 입력한 글자)은 넣지 않습니다.
+const FB_MAX = 3000, FB_MIN = 10, FB_PREFIX = '[Nabitab] ';
+const pad = (n: number) => String(n).padStart(2, '0');
+const fbTime = (t: number) => { const d = new Date(t); return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+type FbField = 'email' | 'message' | 'consent';
+function Feedback({ t, state }: { t: Dict; state: State }) {
+  const [email, setEmail] = useState('');
+  const [text, setText] = useState('');
+  const [withLog, setWithLog] = useState(false);
+  const [agree, setAgree] = useState(false);
   const [log, setLog] = useState<LogEntry[]>([]);
-  useEffect(() => {
-    const load = () => call<LogEntry[]>('getLog').then(setLog);
-    load();
-    const timer = setInterval(load, 2000);
-    return () => clearInterval(timer);
-  }, []);
-  const exportLog = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(log, null, 2)], { type: 'application/json' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `nabitab-log-${new Date().toISOString().slice(0, 10)}.json` });
-    a.click();
-    URL.revokeObjectURL(url);
+  const [errs, setErrs] = useState<Partial<Record<FbField, string>>>({});
+  const [status, setStatus] = useState<{ ok?: boolean; text: string }>({ text: '' });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { call<LogEntry[]>('getLog').then(setLog); }, []);
+  // 고친 칸의 오류 문구는 바로 지웁니다.
+  const fix = (k: FbField) => { if (errs[k]) setErrs({ ...errs, [k]: undefined }); };
+  const body = text.trim();
+  const env = `\n\n---\n${envLine(state.connected ? state.version : undefined, state.lang)}`;
+  const room = FB_MAX - FB_PREFIX.length - env.length;
+  const lines: string[] = [];
+  if (withLog) {
+    let left = room - body.length - 24;
+    for (const r of [...log].reverse()) {
+      const line = `${fbTime(r.t)} ${r.cmd} ${r.site || '-'} ${r.ok ? 'ok' : 'FAIL'} ${r.ms}ms${r.error ? ' ' + r.error.replace(/\s+/g, ' ').slice(0, 120) : ''}`;
+      if (line.length + 1 > left) break;
+      lines.push(line);
+      left -= line.length + 1;
+    }
+  }
+  const attach = env + (lines.length ? `\n--- log (${lines.length}) ---\n${lines.join('\n')}` : '');
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    const next: Partial<Record<FbField, string>> = {};
+    if (!email.trim()) next.email = t.fbEmailEmpty;
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = t.fbEmailInvalid;
+    if (body.length < FB_MIN) next.message = t.fbShort(FB_MIN);
+    else if (body.length > room) next.message = t.fbLong(room, body.length);
+    if (!agree) next.consent = t.fbConsentMissing;
+    setErrs(next);
+    setStatus({ text: Object.keys(next).length ? t.fbCheck : '' });
+    if (Object.keys(next).length) return;
+    setBusy(true);
+    try {
+      const r = await call<{ ok: boolean; error?: string; field?: string }>('sendFeedback', { email: email.trim(), message: FB_PREFIX + body + attach, privacyAgreed: agree, lang: state.lang });
+      if (r.ok) { setText(''); setWithLog(false); setAgree(false); setStatus({ ok: true, text: t.fbSent }); return; }
+      if (r.field === 'email' || r.field === 'message' || r.field === 'consent') setErrs({ [r.field]: r.error });
+      setStatus({ text: t.fbKept(r.error || t.fbFailed) });
+    } catch {
+      setStatus({ text: t.fbOffline });
+    } finally {
+      setBusy(false);
+    }
   };
-  const time = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-  const full = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'medium' });
-  const rows = [...log].reverse().slice(0, 300);
   return (
     <>
-      <h1>{t.navLog}</h1>
-      <div className="group">
-        <Item title={t.logTitle} desc={t.logDesc}><Toggle on={s.logActions} label={t.logTitle} onChange={(logActions) => save({ logActions })} /></Item>
-      </div>
-      <div className="log-tools">
-        <span className="muted">{log.length.toLocaleString(lang)}</span>
-        <button className="pill ghost sm" onClick={exportLog} disabled={!log.length}>{t.exportLog}</button>
-        <button className="pill ghost sm" onClick={() => call('clearLog').then(() => setLog([]))} disabled={!log.length}>{t.clearLog}</button>
-      </div>
-      {!rows.length ? <div className="empty">{t.logEmpty}</div> : (
-        <div className="table-wrap">
-          <table className="log">
-            <colgroup><col className="c-time" /><col className="c-space" /><col /><col className="c-site" /><col className="c-res" /></colgroup>
-            <thead><tr><th>{t.colTime}</th><th>{t.colSpace}</th><th>{t.colAction}</th><th>{t.colSite}</th><th>{t.colResult}</th></tr></thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i}>
-                  <td className="muted" title={full.format(r.t)}>{time.format(r.t)}</td>
-                  <td>{r.space}</td>
-                  <td title={`${r.cmd} ${r.argv.join(' ')}`}><b>{r.cmd}</b> <span className="muted">{r.argv.join(' ')}</span></td>
-                  <td className="muted">{r.site}</td>
-                  <td className={r.ok ? 'ok' : 'bad'} title={r.error}>{r.ok ? t.ok : t.failed} <span className="muted">{r.ms}ms</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <h1>{t.feedback}</h1>
+      <p className="fb-lead muted">{t.fbLead}</p>
+      <form className="fb" onSubmit={submit} noValidate>
+        <label className="fb-field">
+          <span className="fb-label">{t.fbEmail}</span>
+          <input type="email" value={email} autoComplete="email" placeholder="name@example.com" aria-invalid={!!errs.email} onChange={(e) => { setEmail(e.target.value); fix('email'); }} />
+          {errs.email && <span className="fb-err">{errs.email}</span>}
+        </label>
+        <label className="fb-field">
+          <span className="fb-label">{t.fbMessage}</span>
+          <textarea rows={6} value={text} placeholder={t.fbPlaceholder} aria-invalid={!!errs.message} onChange={(e) => { setText(e.target.value); fix('message'); }} />
+          <span className="fb-meta"><span>{t.fbEnv}</span><span className={body.length > room ? 'fb-over' : ''}>{body.length.toLocaleString()} / {room.toLocaleString()}</span></span>
+          {errs.message && <span className="fb-err">{errs.message}</span>}
+        </label>
+        <label className="fb-check">
+          <input type="checkbox" checked={withLog} disabled={!log.length} onChange={(e) => setWithLog(e.target.checked)} />
+          <span>{t.fbLog}<small>{log.length ? t.fbLogDesc : t.logEmpty}</small></span>
+        </label>
+        <details className="fb-more">
+          <summary>{t.fbPreview}</summary>
+          <pre className="fb-preview">{(body || '…') + attach}</pre>
+        </details>
+        <label className="fb-check">
+          <input type="checkbox" checked={agree} aria-invalid={!!errs.consent} onChange={(e) => { setAgree(e.target.checked); fix('consent'); }} />
+          <span>{t.fbConsent}</span>
+        </label>
+        <details className="fb-more">
+          <summary>{t.fbMore}</summary>
+          <p><b>{t.fbItemsK}</b>{t.fbItemsV}<br /><b>{t.fbPurposeK}</b>{t.fbPurposeV}<br /><b>{t.fbKeepK}</b>{t.fbKeepV}</p>
+        </details>
+        {errs.consent && <span className="fb-err">{errs.consent}</span>}
+        <div className="fb-send">
+          <button className="pill white sm" type="submit" disabled={busy}>{busy ? t.fbSending : t.fbSend}</button>
+          <span className={`fb-status ${status.ok ? 'ok' : ''}`} role="status">{status.text}</span>
         </div>
-      )}
+      </form>
     </>
   );
 }
 
 function General({ t, s, save, state }: { t: Dict; s: Settings; save: (p: Partial<Settings>) => void; state: State }) {
   const [confirming, setConfirming] = useState(false);
+  const [cleared, setCleared] = useState(false);
   // 설정을 기본값으로 되돌린 뒤, 언어(기본: 자동)를 저장하는 경로로 화면 상태 전체를 다시 불러옵니다.
   const reset = async () => {
     setConfirming(false);
@@ -350,6 +399,12 @@ function General({ t, s, save, state }: { t: Dict; s: Settings; save: (p: Partia
             <option value="ja">日本語</option>
             <option value="zh">中文</option>
           </select>
+        </Item>
+      </div>
+      <div className="group">
+        <Item title={t.logTitle} desc={t.logDesc}><Toggle on={s.logActions} label={t.logTitle} onChange={(logActions) => save({ logActions })} /></Item>
+        <Item title={t.clearLogTitle} desc={cleared ? t.clearLogDone : t.clearLogDesc}>
+          <button className="pill ghost sm" onClick={() => call('clearLog').then(() => setCleared(true))}>{t.clearLog}</button>
         </Item>
       </div>
       <div className="group">
@@ -382,8 +437,8 @@ export function SectionBody({ id, t, state, save }: { id: Section; t: Dict; stat
       {id === 'safety' && <Safety t={t} s={s} save={save} />}
       {id === 'window' && <WindowSec t={t} s={s} save={save} />}
       {id === 'notify' && <Notify t={t} s={s} save={save} />}
-      {id === 'log' && <Log t={t} s={s} save={save} lang={state.lang} />}
       {id === 'general' && <General t={t} s={s} save={save} state={state} />}
+      {id === 'feedback' && <Feedback t={t} state={state} />}
     </>
   );
 }

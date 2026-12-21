@@ -630,7 +630,7 @@ chrome.tabs.onRemoved.addListener((id) => panelTabs.delete(id));
 // ---- 팝업·설정 페이지·패널용 API ----
 // 확장 자신의 화면(ui/)과, 사용자가 아이콘을 눌러 패널을 넣은 탭의 최상위 문서에서 온 요청만 받습니다.
 // 에이전트 창에 넣은 표시(overlay.js)는 이 API를 쓸 수 없습니다.
-const SECTIONS = new Set(['agents', 'safety', 'window', 'notify', 'log', 'general']);
+const SECTIONS = new Set(['agents', 'safety', 'window', 'notify', 'general', 'feedback']);
 function apiAllowed(sender) {
   if (sender.id !== chrome.runtime.id) return false;
   if (sender.url?.startsWith(chrome.runtime.getURL('ui/'))) return true;
@@ -703,6 +703,13 @@ const API = {
   async resetPace() { await chrome.storage.local.remove('pace'); paceCache = null; return paceRules(); },
   async getLog() { if (logBuf) return logBuf; return (await chrome.storage.local.get('actionLog')).actionLog || []; },
   async clearLog() { logBuf = []; await chrome.storage.local.set({ actionLog: [] }); },
+  // 피드백 화면에서 쓴 내용을 사이트의 문의 API(사이트 설정에서 set-up.cloud로 전달)로 보냅니다.
+  // 패널은 웹페이지 안에서 돌아 그 페이지의 보안 정책을 받으므로, 전송은 여기서 합니다.
+  async sendFeedback({ email, message, privacyAgreed, lang }) {
+    const res = await fetch('https://nabitab.set-up.cloud/api/inquiry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, message, privacyAgreed, website: '', lang }) });
+    const j = await res.json().catch(() => ({}));
+    return { ok: res.ok && !!j.ok, error: j.error, field: j.field };
+  },
   // 설정 페이지의 한 메뉴를 엽니다. 이미 열린 설정 탭이 있으면 그 탭에서 메뉴만 바꿉니다(탭이 쌓이지 않게).
   async openSection({ id }) {
     if (!SECTIONS.has(id)) throw new Error(T(`알 수 없는 메뉴입니다: ${id}`, `Unknown menu: ${id}`, `不明なメニューです: ${id}`, `未知菜单：${id}`));

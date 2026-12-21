@@ -4,7 +4,7 @@ import { AnimatePresence, MotionConfig, motion, type Variants } from 'motion/rea
 import { call, type Agent, type Settings, type Space, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
-import { AGENT_INSTALL_PROMPT, INSTALL_CMD, IS_MAC, NAV, REPO_URL, SITE_URL, SUPPORT_URL, feedbackUrl, type Section } from './nav';
+import { AGENT_INSTALL_PROMPT, ALL_SECTIONS, INSTALL_CMD, IS_MAC, NAV, REPO_URL, SITE_URL, SUPPORT_URL, type Section } from './nav';
 import Counter from './reactbits/Counter';
 import { SectionBody, saveSettings } from './sections';
 import iconUrl from '../../extension/icons/icon-32.png';
@@ -106,7 +106,7 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
 
   let view;
   if (section && state) {
-    const nav = NAV.find((n) => n.id === section)!;
+    const nav = ALL_SECTIONS.find((n) => n.id === section)!;
     view = (
       <motion.div key={section} className="sec-view" custom={dir} variants={slide} initial="enter" animate="center" exit="exit">
         <div className="sec-head">
@@ -240,7 +240,7 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
           <span className="ext-links">
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer" title={t.repo}><Icon name="github" size={13} />{t.repo}</a>
             <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" title={t.support}><Icon name="heart" size={13} />{t.support}</a>
-            <a href={feedbackUrl(state?.connected ? state.version : undefined, state?.lang || 'en')} target="_blank" rel="noopener noreferrer" title={t.feedback}><Icon name="message" size={13} />{t.feedback}</a>
+            <a href="#feedback" onClick={(e) => { e.preventDefault(); go('feedback'); }} title={t.feedback}><Icon name="message" size={13} />{t.feedback}</a>
           </span>
         </div>
       </motion.div>

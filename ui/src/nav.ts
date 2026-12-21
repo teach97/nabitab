@@ -6,14 +6,12 @@ import type { Dict } from './i18n';
 export const REPO_URL = 'https://github.com/teach97/nabitab';
 export const SITE_URL = 'https://nabitab.set-up.cloud';
 export const SUPPORT_URL = 'https://ko-fi.com/setup_cloud';
-// 피드백: 서버를 두지 않으므로 GitHub 이슈 양식(.github/ISSUE_TEMPLATE/feedback.yml)을 엽니다.
-// 환경 칸에는 버전·OS·크롬 버전·화면 언어만 미리 채웁니다(방문 기록이나 작업 내용은 넣지 않습니다).
-export function feedbackUrl(hostVersion: string | undefined, lang: string): string {
+// 피드백 화면에서 내용과 함께 보내는 환경 정보입니다. 버전·OS·크롬 버전·화면 언어만 넣습니다(방문 기록이나 작업 내용은 넣지 않습니다).
+export function envLine(hostVersion: string | undefined, lang: string): string {
   const ext = chrome.runtime?.getManifest?.().version || '?';
   const os = /Mac/i.test(navigator.platform || navigator.userAgent) ? 'macOS' : /Win/i.test(navigator.platform || navigator.userAgent) ? 'Windows' : navigator.platform || '?';
   const chromeVer = navigator.userAgent.match(/Chrome\/([\d.]+)/)?.[1] || '?';
-  const env = `Extension ${ext} · Host ${hostVersion || 'not connected'} · ${os} · Chrome ${chromeVer} · UI ${lang}`;
-  return `${REPO_URL}/issues/new?template=feedback.yml&environment=${encodeURIComponent(env)}`;
+  return `Extension ${ext} · Host ${hostVersion || 'not connected'} · ${os} · Chrome ${chromeVer} · UI ${lang}`;
 }
 // 도우미(nabitab.exe)가 없을 때 패널이 보여 주는 한 줄 설치 명령입니다. macOS에서는 터미널용 명령을 보여 줍니다.
 export const IS_MAC = /Mac/i.test(navigator.platform || navigator.userAgent);
@@ -27,12 +25,14 @@ export const AGENT_INSTALL_PROMPT = [
   '4. Remind me to restart you so the Nabitab tools appear.',
 ].join('\n');
 
-export type Section = 'agents' | 'safety' | 'window' | 'notify' | 'log' | 'general';
+export type Section = 'agents' | 'safety' | 'window' | 'notify' | 'general' | 'feedback';
 export const NAV: { id: Section; icon: Parameters<typeof Icon>[0]['name']; key: keyof Dict }[] = [
   { id: 'agents', icon: 'plug', key: 'navAgents' },
   { id: 'safety', icon: 'shield', key: 'navSafety' },
   { id: 'window', icon: 'window', key: 'navWindow' },
   { id: 'notify', icon: 'bell', key: 'navNotify' },
-  { id: 'log', icon: 'history', key: 'navLog' },
   { id: 'general', icon: 'adjust', key: 'navGeneral' },
 ];
+// 피드백 화면은 메뉴 목록에 두지 않고, 아래쪽 '피드백' 링크로 엽니다.
+export const FEEDBACK: (typeof NAV)[number] = { id: 'feedback', icon: 'message', key: 'feedback' };
+export const ALL_SECTIONS = [...NAV, FEEDBACK];

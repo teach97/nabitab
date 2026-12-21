@@ -1,4 +1,4 @@
-// 설정 페이지: 왼쪽 메뉴(에이전트·안전·창·알림·기록·일반)와 내용. 주소의 #으로 메뉴를 고릅니다.
+// 설정 페이지: 왼쪽 메뉴(에이전트·안전·창·알림·일반)와 내용. 피드백은 아래쪽 링크로 엽니다. 주소의 #으로 메뉴를 고릅니다.
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './theme.css';
@@ -6,12 +6,12 @@ import './options.css';
 import { call, type Settings, type State } from './api';
 import { DICTS } from './i18n';
 import { Icon } from './icons';
-import { NAV, REPO_URL, SUPPORT_URL, feedbackUrl, type Section } from './nav';
+import { ALL_SECTIONS, NAV, REPO_URL, SUPPORT_URL, type Section } from './nav';
 import DecryptedText from './reactbits/DecryptedText';
 import GradientASCII from './reactbits/GradientASCII';
 import { SectionBody, saveSettings } from './sections';
 
-const sectionFromHash = (): Section => (NAV.some((n) => `#${n.id}` === location.hash) ? (location.hash.slice(1) as Section) : 'agents');
+const sectionFromHash = (): Section => (ALL_SECTIONS.some((n) => `#${n.id}` === location.hash) ? (location.hash.slice(1) as Section) : 'agents');
 
 function Options() {
   const [state, setState] = useState<State | null>(null);
@@ -55,7 +55,7 @@ function Options() {
           <span className="ext-links">
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer" title={t.repo}><Icon name="github" size={13} />{t.repo}</a>
             <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" title={t.support}><Icon name="heart" size={13} />{t.support}</a>
-            <a href={feedbackUrl(state.connected ? state.version : undefined, state?.lang || 'en')} target="_blank" rel="noopener noreferrer" title={t.feedback}><Icon name="message" size={13} />{t.feedback}</a>
+            <a href="#feedback" title={t.feedback}><Icon name="message" size={13} />{t.feedback}</a>
           </span>
         </nav>
         <main className="content">
