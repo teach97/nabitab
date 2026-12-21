@@ -232,7 +232,7 @@ Playwright CLI, agent-browser, ego lite, Aside와 같은 시나리오로 비교�
 
 ## 에이전트용 스킬
 
-[skills/nabitab/SKILL.md](../skills/nabitab/SKILL.md)는 에이전트에게 언제 Nabitab을 쓰는지(사용자 크롬의 로그인이 필요한 작업)와 사용자 제어·SNS 쓰기 동작·디버깅 기능의 규칙을 알려 줍니다. 설치된 ego-browser 스킬이 "브라우저는 ego를 우선"이라고 안내하므로, 이 스킬이 있어야 로그인이 필요한 작업에서 Nabitab을 고릅니다. 설정 → 에이전트의 **연결**이 자동으로 설치하며, Claude Code에 직접 설치하려면:
+[skills/nabitab/SKILL.md](../skills/nabitab/SKILL.md)는 에이전트에게 언제 Nabitab을 쓰는지(사용자 크롬의 로그인이 필요한 작업)와 사용자 제어·SNS 쓰기 동작·디버깅 기능의 규칙을 알려 줍니다. 설치된 ego-browser 스킬이 "브라우저는 ego를 우선"이라고 안내하므로, 이 스킬이 있어야 로그인이 필요한 작업에서 Nabitab을 고릅니다. 설정 → 에이전트의 **연결**이 자동으로 설치하며, Nabitab을 업데이트하면 호스트가 시작되거나 설치될 때 연결된 모든 에이전트의 스킬을 새 버전의 내용으로 다시 씁니다. Claude Code에 직접 설치하려면:
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"

@@ -200,6 +200,19 @@ fn install_skill(id: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// 연결된 에이전트의 스킬 파일이 이 버전의 내용과 다르거나 없으면 새로 씁니다.
+/// 업데이트 뒤 설치(`nabitab install`)와 호스트 시작 때 불러, 예전에 연결한 사용자도 새 안내를 받게 합니다.
+pub fn refresh_skills() {
+    for a in agents().iter().filter(|a| connected(a)) {
+        for dir in skill_dirs(a.id) {
+            let file = dir.join("SKILL.md");
+            if std::fs::read_to_string(&file).ok().as_deref() != Some(SKILL) {
+                let _ = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&file, SKILL));
+            }
+        }
+    }
+}
+
 /// 연결을 푼 에이전트의 스킬 폴더를 지웁니다. 공용 폴더는 아직 연결된 다른 에이전트가 쓰면 남겨 둡니다.
 fn remove_skill(id: &str) {
     let still: Vec<PathBuf> = agents().iter().filter(|a| a.id != id && connected(a)).flat_map(|a| skill_dirs(a.id)).collect();
@@ -344,4 +357,34 @@ pub fn disconnect(id: &str) -> Result<String, String> {
     }
     remove_skill(a.id);
     { let n = a.name; Ok(t!("{n} 연결을 해제했습니다.", "Disconnected {n}.", "{n} の接続を解除しました。", "已断开 {n}。")) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 연결된 에이전트의 오래된 스킬은 새 내용으로 바뀌고, 연결되지 않은 에이전트 폴더는 만들지 않습니다.
+    #[test]
+    fn refresh_skills_updates_connected_agents_only() {
+        let h = std::env::temp_dir().join(format!("nabitab-skill-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&h);
+        std::fs::create_dir_all(&h).unwrap();
+        // 사용자 폴더와 앱 설정 폴더를 모두 임시 폴더로 돌려 실제 설정을 건드리지 않습니다.
+        unsafe {
+            for k in ["USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME"] {
+                std::env::set_var(k, &h);
+            }
+        }
+        std::fs::write(h.join(".claude.json"), r#"{"mcpServers":{"nabitab":{"command":"x","args":["mcp"]}}}"#).unwrap();
+        let claude = at(&h, ".claude/skills").join(SERVER);
+        std::fs::create_dir_all(&claude).unwrap();
+        std::fs::write(claude.join("SKILL.md"), "old").unwrap();
+
+        refresh_skills();
+
+        assert_eq!(std::fs::read_to_string(claude.join("SKILL.md")).unwrap(), SKILL);
+        assert!(!at(&h, ".agents/skills").join(SERVER).exists());
+        assert!(!at(&h, ".copilot/skills").join(SERVER).exists());
+        let _ = std::fs::remove_dir_all(&h);
+    }
 }

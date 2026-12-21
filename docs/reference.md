@@ -248,7 +248,7 @@ The side chat runs an agent on your computer from Chrome's side panel (`ui/sidep
 
 ## Agent skill
 
-[skills/nabitab/SKILL.md](../skills/nabitab/SKILL.md) tells an agent when to use Nabitab (tasks that need your Chrome logins) and the rules for user control, writing on social sites, and debugging tools. An installed ego-browser skill says to prefer ego for browsing, so this skill is what makes the agent pick Nabitab for logged-in tasks. **Connect** in Settings → Agents installs it automatically; to install it by hand for Claude Code:
+[skills/nabitab/SKILL.md](../skills/nabitab/SKILL.md) tells an agent when to use Nabitab (tasks that need your Chrome logins) and the rules for user control, writing on social sites, and debugging tools. An installed ego-browser skill says to prefer ego for browsing, so this skill is what makes the agent pick Nabitab for logged-in tasks. **Connect** in Settings → Agents installs it automatically, and after a Nabitab update the host rewrites the skill of every connected agent when it starts or is installed, so it always matches the installed version. To install it by hand for Claude Code:
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills\nabitab"; Copy-Item skills\nabitab\SKILL.md "$env:USERPROFILE\.claude\skills\nabitab\SKILL.md"

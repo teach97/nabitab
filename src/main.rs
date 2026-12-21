@@ -73,6 +73,7 @@ fn write_native(out: &Mutex<io::Stdout>, msg: &Value) -> io::Result<()> {
 }
 
 fn run_host() {
+    agents::refresh_skills();
     let listener = TcpListener::bind("127.0.0.1:0").expect("포트를 열 수 없습니다.");
     let port = listener.local_addr().unwrap().port();
     let mut raw = [0u8; 32];
@@ -504,6 +505,7 @@ fn list_profiles() -> Result<(), String> {
 /// 실행 중인 호스트나 MCP 서버가 있어도 갱신되도록 기존 파일은 매번 다른 이름으로 바꿔 둡니다
 /// (Windows는 실행 중인 파일의 이름 변경을 허용합니다). 더 이상 쓰이지 않는 이전 파일은 삭제합니다.
 fn install() -> Result<(), String> {
+    agents::refresh_skills();
     let dir = state_dir();
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     for entry in std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {

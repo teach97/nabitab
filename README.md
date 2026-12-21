@@ -74,7 +74,7 @@ Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my 
 
 ### 2. Connect your agent
 
-Click the Nabitab icon in the Chrome toolbar, open **Settings → Agents**, and click **Connect** next to your agent. Nabitab registers its MCP server in that agent's config (backed up as `.nabitab.bak`), and installs the [agent skill](skills/nabitab/SKILL.md) too (every agent except the Claude Desktop chat, which only accepts skills uploaded in its settings). Supported: Claude Code, Claude Desktop, Codex (CLI, IDE extension, and app), Cursor, VS Code, Gemini CLI, Antigravity, and OpenCode. **Connect all** does every installed one at once. For any other agent, click **Copy prompt** and paste it into that agent: it connects itself and installs the skill. Restart the agent afterwards.
+Click the Nabitab icon in the Chrome toolbar, open **Settings → Agents**, and click **Connect** next to your agent. Nabitab registers its MCP server in that agent's config (backed up as `.nabitab.bak`), and installs the [agent skill](skills/nabitab/SKILL.md) too, keeping it up to date after Nabitab updates (every agent except the Claude Desktop chat, which only accepts skills uploaded in its settings). Supported: Claude Code, Claude Desktop, Codex (CLI, IDE extension, and app), Cursor, VS Code, Gemini CLI, Antigravity, and OpenCode. **Connect all** does every installed one at once. For any other agent, click **Copy prompt** and paste it into that agent: it connects itself and installs the skill. Restart the agent afterwards.
 
 From the command line:
 

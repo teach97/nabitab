@@ -73,7 +73,7 @@ Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my 
 
 ### 2. 连接你的智能体
 
-点击 Chrome 工具栏中的 Nabitab 图标,打开 **设置 → 代理**,在你使用的智能体旁点击 **连接**。Nabitab 会把 MCP 服务器注册到该智能体的配置中(原配置备份为 `.nabitab.bak`),并同时安装 [智能体技能](skills/nabitab/SKILL.md)(Claude Desktop 聊天除外,它只读取在设置中上传的技能)。支持 Claude Code、Claude Desktop、Codex(CLI、IDE 扩展和应用)、Cursor、VS Code、Gemini CLI、Antigravity 和 OpenCode。**全部连接** 可一次连接所有已安装的代理。列表中没有的代理,点击 **复制提示词** 并粘贴给该代理,它会自行连接并安装技能。连接后请重启智能体。
+点击 Chrome 工具栏中的 Nabitab 图标,打开 **设置 → 代理**,在你使用的智能体旁点击 **连接**。Nabitab 会把 MCP 服务器注册到该智能体的配置中(原配置备份为 `.nabitab.bak`),并同时安装 [智能体技能](skills/nabitab/SKILL.md),并在 Nabitab 更新后自动换成新内容(Claude Desktop 聊天除外,它只读取在设置中上传的技能)。支持 Claude Code、Claude Desktop、Codex(CLI、IDE 扩展和应用)、Cursor、VS Code、Gemini CLI、Antigravity 和 OpenCode。**全部连接** 可一次连接所有已安装的代理。列表中没有的代理,点击 **复制提示词** 并粘贴给该代理,它会自行连接并安装技能。连接后请重启智能体。
 
 也可以在命令行中连接:
 
