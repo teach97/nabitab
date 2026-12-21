@@ -81,8 +81,9 @@ select option { background: #16181c; }
 .fb-more p { margin: 6px 0 0; line-height: 1.55; }
 .fb-preview { margin: 6px 0 0; padding: 9px 11px; border-radius: 10px; background: rgba(0, 0, 0, .28); color: #c9d2de; font: 11px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; max-height: 180px; overflow-y: auto; }
 .fb-err { font-size: 12px; color: #ffb4b6; }
-.fb-send { display: flex; align-items: center; gap: 12px; }
-.fb-status { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.fb-send { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fb-issue { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.fb-status { flex-basis: 100%; font-size: 12px; color: var(--muted); line-height: 1.45; }
 .fb-status.ok { color: var(--ok); }
 .kv { display: flex; justify-content: space-between; max-width: 420px; padding: 6px 0; font-size: 13px; }
 .reset-actions { display: inline-flex; gap: 6px; flex: none; }

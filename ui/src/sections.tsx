@@ -5,7 +5,7 @@ import { call, type Agent, type Lang, type LogEntry, type Settings, type State }
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
 import { AGENT_ICONS } from './agentIcons';
-import { envLine, type Section } from './nav';
+import { envLine, issueUrl, type Section } from './nav';
 import SpotlightCard from './reactbits/SpotlightCard';
 import './sections.css';
 
@@ -371,6 +371,7 @@ function Feedback({ t, state }: { t: Dict; state: State }) {
         {errs.consent && <span className="fb-err">{errs.consent}</span>}
         <div className="fb-send">
           <button className="pill white sm" type="submit" disabled={busy}>{busy ? t.fbSending : t.fbSend}</button>
+          <a className="pill ghost sm fb-issue" href={issueUrl(state.connected ? state.version : undefined, state.lang)} target="_blank" rel="noopener noreferrer"><Icon name="github" size={13} />{t.fbGithub}</a>
           <span className={`fb-status ${status.ok ? 'ok' : ''}`} role="status">{status.text}</span>
         </div>
       </form>

@@ -13,6 +13,10 @@ export function envLine(hostVersion: string | undefined, lang: string): string {
   const chromeVer = navigator.userAgent.match(/Chrome\/([\d.]+)/)?.[1] || '?';
   return `Extension ${ext} · Host ${hostVersion || 'not connected'} · ${os} · Chrome ${chromeVer} · UI ${lang}`;
 }
+// 피드백 화면의 GitHub 버튼: 이슈 양식(.github/ISSUE_TEMPLATE/feedback.yml)을 열고 환경 칸만 미리 채웁니다.
+export function issueUrl(hostVersion: string | undefined, lang: string): string {
+  return `${REPO_URL}/issues/new?template=feedback.yml&environment=${encodeURIComponent(envLine(hostVersion, lang))}`;
+}
 // 도우미(nabitab.exe)가 없을 때 패널이 보여 주는 한 줄 설치 명령입니다. macOS에서는 터미널용 명령을 보여 줍니다.
 export const IS_MAC = /Mac/i.test(navigator.platform || navigator.userAgent);
 export const INSTALL_CMD = IS_MAC ? 'curl -fsSL https://nabitab.set-up.cloud/install.sh | sh' : 'irm https://nabitab.set-up.cloud/install.ps1 | iex';
