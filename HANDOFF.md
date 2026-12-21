@@ -387,7 +387,7 @@
 
 - `agents::refresh_skills()`: 연결된 에이전트의 스킬 폴더에 있는 `SKILL.md`가 이 버전의 내용과 다르거나 없으면 새로 씁니다. `nabitab install`과 네이티브 호스트 시작(`run_host`) 때 부릅니다. 연결되지 않은 에이전트의 폴더는 만들지 않습니다.
 - 시험: `cargo test --release refresh_skills`(임시 사용자 폴더에서 오래된 스킬이 바뀌고 연결 안 된 폴더는 생기지 않는지 확인). 실제 설치에서도 Claude Code 스킬을 일부러 옛 내용으로 바꾼 뒤 `nabitab install`로 되돌아오는 것을 확인했습니다.
-- 0.21.0 릴리스(2026-12-21): GitHub 릴리스 v0.21.0에 nabitab.exe, 키 포함 nabitab-extension.zip, SHA256SUMS.txt를 올렸습니다(Mac 파일은 GitHub Actions가 붙입니다). 새 시험 프로필 크롬에서 tests/mcp-smoke.mjs 모두 통과, 호스트를 0.21.0으로 설치했습니다. 웹스토어용 zip은 store/dist/nabitab-extension-0.21.0.zip으로 만들어 두었고 아직 제출하지 않았습니다(0.20.9 검토 대기 중).
+- 0.21.0 릴리스(2026-12-21): GitHub 릴리스 v0.21.0에 nabitab.exe, 키 포함 nabitab-extension.zip, SHA256SUMS.txt를 올렸습니다(Mac 파일은 GitHub Actions가 붙입니다). 새 시험 프로필 크롬에서 tests/mcp-smoke.mjs 모두 통과, 호스트를 0.21.0으로 설치했습니다. Mac 파일 두 개도 붙었습니다(Actions 실행 50791050787 성공). 웹스토어: 0.20.9는 게시됨(공개) 상태였고, 0.21.0 zip(store/dist/nabitab-extension-0.21.0.zip)을 올려 검토를 제출했습니다(자동 게시 켜짐, 상태 "검토 대기 중").
 
 ## 다음 후보 작업
 
