@@ -383,11 +383,11 @@
 - 그림: `bench/agent/results/2026-12-14-ego-corrected.json`, `2026-12-20-ego-corrected.json`(ego 행만 재검증의 ego-bash 행으로 바꾼 파일)로 `report.mjs`를 돌려 `benchmark-hero.png`·`benchmark-agent.png`를 다시 만들었습니다. `report.mjs`는 JSON의 `footnote`를 그림 아래에 붙입니다. PNG는 report.html에서 #hero 또는 #wrap만 보이게 한 뒤 Playwright Chromium으로 1280px 폭, 배율 1.5로 찍었습니다.
 - 남은 점: 2026-12-14·12-20 회차에서 playwright-cli(16~19건)와 agent-browser(84~86건)도 같은 권한 규칙에 일부 명령이 거부되었으나 다시 재지 않았습니다. 이미 게시한 X·디시·레딧 글은 고치지 않았습니다.
 
-### 스킬 자동 갱신 (2026-12-21, 다음 릴리스에 포함)
+### 스킬 자동 갱신 (2026-12-21, 0.21.0에 포함)
 
 - `agents::refresh_skills()`: 연결된 에이전트의 스킬 폴더에 있는 `SKILL.md`가 이 버전의 내용과 다르거나 없으면 새로 씁니다. `nabitab install`과 네이티브 호스트 시작(`run_host`) 때 부릅니다. 연결되지 않은 에이전트의 폴더는 만들지 않습니다.
 - 시험: `cargo test --release refresh_skills`(임시 사용자 폴더에서 오래된 스킬이 바뀌고 연결 안 된 폴더는 생기지 않는지 확인). 실제 설치에서도 Claude Code 스킬을 일부러 옛 내용으로 바꾼 뒤 `nabitab install`로 되돌아오는 것을 확인했습니다.
-- 아직 릴리스하지 않았습니다(현재 공개 버전 0.20.9에는 없음).
+- 0.21.0 릴리스(2026-12-21): GitHub 릴리스 v0.21.0에 nabitab.exe, 키 포함 nabitab-extension.zip, SHA256SUMS.txt를 올렸습니다(Mac 파일은 GitHub Actions가 붙입니다). 새 시험 프로필 크롬에서 tests/mcp-smoke.mjs 모두 통과, 호스트를 0.21.0으로 설치했습니다. 웹스토어용 zip은 store/dist/nabitab-extension-0.21.0.zip으로 만들어 두었고 아직 제출하지 않았습니다(0.20.9 검토 대기 중).
 
 ## 다음 후보 작업
 
