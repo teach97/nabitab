@@ -3,6 +3,15 @@ import type { Lang } from './api';
 
 export const UPDATES: { version: string; notes: Record<Lang, string[]> }[] = [
   {
+    version: '0.22.1',
+    notes: {
+      en: ['Fixed the status pill turning into a white box after a graphics driver reset or on pages with heavy 3D graphics.'],
+      ko: ['그래픽 드라이버가 재설정되거나 3D 그래픽을 많이 쓰는 페이지에서 상태 표시가 흰 상자로 깨지던 문제를 고쳤습니다.'],
+      ja: ['グラフィックドライバーのリセット後や 3D グラフィックスを多用するページで、ステータス表示が白い箱になる問題を修正しました。'],
+      zh: ['修复了显卡驱动重置后，或在大量使用 3D 图形的页面上，状态栏变成白色方块的问题。'],
+    },
+  },
+  {
     version: '0.22.0',
     notes: {
       en: ['Added a setting to mute or unmute agent tabs (Settings > Window).', 'Right-click a page to turn sound on or off for that tab only.', 'You can now see what changed in each version here.'],
@@ -18,15 +27,6 @@ export const UPDATES: { version: string; notes: Record<Lang, string[]> }[] = [
       ko: ['연결된 에이전트의 스킬 파일이 자동으로 최신 내용으로 바뀝니다.'],
       ja: ['接続済みエージェントのスキルファイルが自動で更新されます。'],
       zh: ['已连接代理的技能文件现在会自动更新。'],
-    },
-  },
-  {
-    version: '0.20.9',
-    notes: {
-      en: ['Added ✕ to the status pill to disconnect Nabitab from a window without closing it.', 'Right-click > Send to Nabitab agent reconnects that window.'],
-      ko: ['창을 닫지 않고 Nabitab 연결만 끊는 ✕ 버튼을 상태 표시에 추가했습니다.', '우클릭 > Nabitab 에이전트에게 전달하기로 그 창을 다시 연결합니다.'],
-      ja: ['ウィンドウを閉じずに Nabitab の接続だけを切る ✕ ボタンをステータス表示に追加しました。', '右クリック > Nabitab エージェントに送る で、そのウィンドウを再接続できます。'],
-      zh: ['状态栏新增 ✕ 按钮，可在不关闭窗口的情况下断开 Nabitab。', '右键 > 发送给 Nabitab 代理，可重新连接该窗口。'],
     },
   },
 ];
