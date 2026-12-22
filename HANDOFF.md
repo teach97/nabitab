@@ -410,7 +410,7 @@
 - 문제: README 4개 언어·사이트·`bench/REPORT*.md`·`benchmark-hero.png`가 2026-12-14 회차(Nabitab 9.8초)에 2026-12-21에 다시 잰 ego lite 값(15.3초)을 섞어 보여 주었습니다.
 - 수정: 다섯 도구를 함께 잰 2026-12-20 회차(Nabitab 100%·11.0초·$0.0021, Aside 95.0%·11.8초·$0.0024, playwright-cli 75.0%·17.8초·$0.0025, agent-browser 75.0%·20.6초·$0.0041)로 통일했습니다. ego lite는 2026-12-21 값을 유지하고, 같은 회차의 Nabitab 값(100%·10.1초·$0.0020)을 각주에 적었습니다. 값은 `results/2026-12-20-ego-corrected.json`으로 다시 계산해 맞는지 확인했습니다.
 - 그림: 두 장 모두 `report.mjs`에 `2026-12-20-ego-corrected.json`을 넣어 만들고, Playwright로 `#hero`와 `#wrap` 요소만 1280px 폭, 배율 1.5로 찍습니다(페이지 전체를 찍으면 바깥 여백이 들어갑니다). `2026-12-14-ego-corrected.json`은 이제 그림에 쓰지 않습니다.
-- 사이트: `site/index.html`과 `site/app.js`는 고쳤지만 아직 배포하지 않았습니다(`site`에서 `vercel deploy --prod`).
+- 사이트: `site/index.html`과 `site/app.js`는 고치고 2026-12-22에 배포했습니다(`site`에서 `vercel deploy --prod`). 실제 주소에서 11.0초로 나오는 것을 확인했습니다.
 
 ## 다음 후보 작업
 
