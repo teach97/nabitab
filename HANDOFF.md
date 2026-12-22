@@ -400,9 +400,10 @@
 ### 업데이트 내용 화면과 0.22.0 릴리스 (2026-12-22)
 
 - 설정 > 일반에 **업데이트 내용**(최근 3개 버전, 4개 언어)과 GitHub 릴리스 링크를 넣었습니다. 설정 페이지와 툴바 패널의 버전 글자를 누르면 이 화면이 열립니다. 내용은 `ui/src/updates.ts`에 있으며, 릴리스할 때마다 맨 위에 새 버전을 넣고 오래된 것은 지웁니다.
-- GitHub 릴리스 v0.22.0(nabitab.exe, 키 포함 nabitab-extension.zip, SHA256SUMS.txt, Mac 파일은 GitHub Actions가 붙임)을 게시하고 호스트를 0.22.0으로 설치했습니다. 스모크 테스트 75개 모두 통과.
+- GitHub 릴리스 v0.22.0(nabitab.exe, 키 포함 nabitab-extension.zip, SHA256SUMS.txt, GitHub Actions가 붙인 Mac 파일)을 게시하고 호스트를 0.22.0으로 설치했습니다. 스모크 테스트 75개 모두 통과.
 - 스모크 시험 방법: Playwright로 띄우면 대화상자와 다운로드를 Playwright가 가로채 5개가 실패합니다. Chromium을 직접 실행하고 `--disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion`을 주며, 새로 생긴 `~/.nabitab/sessions/<ID>.json`의 ID를 `NABITAB_PROFILE`로 지정합니다.
-- 웹스토어: 0.21.0은 공개된 상태입니다. 올릴 파일은 store/dist/nabitab-extension-0.22.0.zip(키 제거)이며, 대시보드가 Google 본인 인증을 요구해 아직 제출하지 못했습니다.
+- 웹스토어: 0.21.0이 공개된 것을 확인한 뒤 store/dist/nabitab-extension-0.22.0.zip(키 제거)을 올려 자동 게시를 켠 채 제출했고 상태가 "검토 대기 중"입니다. 권한과 설명은 그대로입니다.
+- 웹스토어 조작은 앞으로 ego lite 대신 Sightline으로 합니다(이번 제출로 확인). 사용자 크롬에 대시보드를 새 창으로 열고, 백그라운드 입력으로 새 패키지 업로드 → 파일 선택 → "열기" 창에 zip 전체 경로 입력 → 스토어 등록정보의 제출하여 검토받기를 누릅니다. Google 본인 인증이 나오면 사용자가 로그인해야 합니다.
 
 ## 다음 후보 작업
 
