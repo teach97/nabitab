@@ -533,11 +533,14 @@ const INBOX_MAX = 50;
 const INBOX_TEXT = 20000;
 const MENU_TITLE = { en: 'Send to Nabitab agent', ko: 'Nabitab 에이전트에게 전달하기', ja: 'Nabitab エージェントに送る', zh: '发送给 Nabitab 代理' };
 const CHAT_MENU_TITLE = { en: 'Open Nabitab chat', ko: 'Nabitab 채팅 열기', ja: 'Nabitab チャットを開く', zh: '打开 Nabitab 聊天' };
+// 확장이 건 음소거는 크롬의 탭 메뉴로 풀 수 없어, 그 탭만 소리를 켜고 끄는 항목을 둡니다.
+const SOUND_MENU_TITLE = { en: 'Turn sound on or off for this tab', ko: '이 탭 소리 켜기/끄기', ja: 'このタブの音をオン/オフ', zh: '打开/关闭此标签页的声音' };
 async function setupMenus() {
   const lang = uiLang(await settings());
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({ id: 'nabitab-forward', title: MENU_TITLE[lang], contexts: ['page', 'frame', 'selection', 'link', 'image'] }, () => void chrome.runtime.lastError);
   chrome.contextMenus.create({ id: 'nabitab-chat', title: CHAT_MENU_TITLE[lang], contexts: ['page', 'frame', 'selection', 'link', 'image'] }, () => void chrome.runtime.lastError);
+  chrome.contextMenus.create({ id: 'nabitab-sound', title: SOUND_MENU_TITLE[lang], contexts: ['page', 'frame', 'selection', 'link', 'image', 'video', 'audio'] }, () => void chrome.runtime.lastError);
 }
 chrome.runtime.onInstalled.addListener(setupMenus);
 chrome.runtime.onStartup.addListener(setupMenus);
@@ -561,6 +564,7 @@ async function readFrame(tabId, frameId, what) {
 }
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === 'nabitab-chat') return openChat(tab?.windowId);
+  if (info.menuItemId === 'nabitab-sound') return void chrome.tabs.update(tab.id, { muted: !tab.mutedInfo?.muted }).catch(() => {});
   if (info.menuItemId !== 'nabitab-forward') return;
   if (tab?.windowId != null) await reattachSpace(tab.windowId);
   const item = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: new Date().toISOString(), url: info.pageUrl || tab?.url || '', title: tab?.title || '' };

@@ -290,7 +290,7 @@ scroll: 0/0
 | | Behavior |
 |---|---|
 | Focus | Creating agent windows and tabs never takes focus from your windows. Input goes to the tab directly through CDP, never through your real mouse and keyboard. |
-| Sound | All agent tabs are muted, and muted again after the extension reloads. Turn this off in **Settings > Window > Mute agent tabs**. |
+| Sound | All agent tabs are muted, and muted again after the extension reloads. Turn this off in **Settings > Window > Mute agent tabs**. To change a single tab, right-click its page and choose **Turn sound on or off for this tab** (Chrome's own Unmute site does not lift a mute set by an extension). |
 | Debugging banner | After 30 seconds without a command, the debugger detaches and the banner disappears. Earlier snapshot refs still work after it reattaches. |
 | Popups | Popups opened by agent tabs are moved to the agent window's position, and focus goes back to the Chrome window you were using. The `opener` link is kept so login popups work, and the agent's current tab switches to the popup. |
 | Screenshots while minimized | By default the window is not restored and the reason is reported. `--restore` (MCP: `restore: true`) restores it briefly, captures, and minimizes it again. |
