@@ -389,6 +389,12 @@
 - 시험: `cargo test --release refresh_skills`(임시 사용자 폴더에서 오래된 스킬이 바뀌고 연결 안 된 폴더는 생기지 않는지 확인). 실제 설치에서도 Claude Code 스킬을 일부러 옛 내용으로 바꾼 뒤 `nabitab install`로 되돌아오는 것을 확인했습니다.
 - 0.21.0 릴리스(2026-12-21): GitHub 릴리스 v0.21.0에 nabitab.exe, 키 포함 nabitab-extension.zip, SHA256SUMS.txt를 올렸습니다(Mac 파일은 GitHub Actions가 붙입니다). 새 시험 프로필 크롬에서 tests/mcp-smoke.mjs 모두 통과, 호스트를 0.21.0으로 설치했습니다. Mac 파일 두 개도 붙었습니다(Actions 실행 50791050787 성공). 웹스토어: 0.20.9는 게시됨(공개) 상태였고, 0.21.0 zip(store/dist/nabitab-extension-0.21.0.zip)을 올려 검토를 제출했습니다(자동 게시 켜짐, 상태 "검토 대기 중").
 
+### 에이전트 탭 음소거 설정 (2026-12-22, 아직 릴리스 안 함)
+
+- 설정 > 창에 **에이전트 탭 음소거**(`muteTabs`, 기본 켜짐)를 추가했습니다. 음소거는 `muteTab()` 한 곳에서 걸고, 설정이 바뀌거나 초기화되면 `chrome.storage.onChanged`에서 `muteOpenTabs()`로 열린 에이전트 탭(팝업 창 포함)에 바로 적용합니다. 사용자 탭은 건드리지 않습니다.
+- 검증: 네이티브 호스트 이름을 바꾼 확장 복사본을 임시 프로필의 Playwright Chromium에 올려 기본값, 설정 화면에서 끄기·켜기, 새 탭·새 창, 사용자 탭 유지, 초기화를 확인했습니다(모두 통과). 팝업 창과 실제 소리 출력은 시험하지 않았습니다.
+- 크롬 동작(Chromium 소스 확인): 확장이 건 음소거는 탭 우클릭의 사이트 음소거 해제로 풀리지 않습니다(`SoundContentSettingObserver`가 `TabMutedReason::kExtension`이면 그대로 둠). 탭 하나만 풀려면 `chrome://flags/#enable-tab-audio-muting`(기본 꺼짐)을 켜고 탭의 스피커 아이콘을 눌러야 합니다.
+
 ## 다음 후보 작업
 
 - CLI·MCP 출력 메시지의 영어화(현재 한국어).

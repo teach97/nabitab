@@ -253,6 +253,7 @@ function WindowSec({ t, s, save }: { t: Dict; s: Settings; save: (p: Partial<Set
     <>
       <h1>{t.navWindow}</h1>
       <div className="group">
+        <Item title={t.muteTitle} desc={t.muteDesc}><Toggle on={s.muteTabs} label={t.muteTitle} onChange={(muteTabs) => save({ muteTabs })} /></Item>
         <Item title={t.glowTitle}><Toggle on={s.glow} label={t.glowTitle} onChange={(glow) => save({ glow })} /></Item>
         <Item title={t.pillTitle}><Seg value={s.pillPos} onChange={(pillPos) => save({ pillPos })} options={[['bottom', t.bottom], ['top', t.top]]} /></Item>
         <Item title={t.placementTitle} desc={s.placement === 'minimized' ? t.placementNote : undefined}>

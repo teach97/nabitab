@@ -85,6 +85,7 @@ const DEFAULT_SETTINGS = {
   userTabs: 'allow', // 사용자가 쓰는 일반 탭을 에이전트가 읽고 조작할 수 있는지: allow · block
   preferUserTabs: false, // 열린 탭 먼저 쓰기: 에이전트가 연 주소를 이미 보여 주는 사용자 탭이 있으면 새로 열지 않고 그 탭을 알려 줍니다(userTabs가 allow일 때만)
   detachNow: false, // 명령이 끝나면 디버거를 바로 끊습니다(끄면 30초 뒤)
+  muteTabs: true, // 에이전트 탭 음소거
   glow: true, // 에이전트 창 가장자리 빛
   pillPos: 'bottom', // 상태 표시 위치: bottom · top
   placement: 'auto', // 새 에이전트 창: auto(다른 모니터 우선) · minimized
@@ -121,6 +122,9 @@ chrome.storage.onChanged.addListener((c, area) => {
     settingsCache = null;
     refreshLang().then(sendHello);
     ready.then(() => { for (const name of spaces.keys()) refreshSpaceUi(name); });
+    // 음소거 설정을 바꾸면 이미 열린 에이전트 탭에도 바로 적용합니다.
+    const muted = c.settings.newValue?.muteTabs ?? true;
+    if (muted !== (c.settings.oldValue?.muteTabs ?? true)) ready.then(() => muteOpenTabs(muted));
   }
 });
 const hostIn = (host, list) => list.some((h) => host === h || host.endsWith(`.${h}`));
@@ -359,6 +363,17 @@ function josa(word, pair) {
 }
 
 // ---- 사용자 방해 줄이기: 음소거, 팝업 흡수, 포커스 복구 ----
+
+async function muteTab(id) {
+  if ((await settings()).muteTabs) await chrome.tabs.update(id, { muted: true }).catch(() => {});
+}
+async function muteOpenTabs(muted) {
+  for (const s of spaces.values()) {
+    for (const winId of [s.winId, ...s.popupWins]) {
+      for (const t of await chrome.tabs.query({ windowId: winId }).catch(() => [])) await chrome.tabs.update(t.id, { muted }).catch(() => {});
+    }
+  }
+}
 
 // 최근 포커스 기록입니다. chrome.windows.WINDOW_ID_NONE(-1)은 크롬 밖의 앱에 포커스가 있다는 뜻입니다.
 const NONE = chrome.windows.WINDOW_ID_NONE;
@@ -777,7 +792,7 @@ async function adoptRestored() {
     if (hits.length !== 1) continue;
     const w = hits[0];
     spaces.set(name, { winId: w.id, currentTab: w.tabs.find((t) => t.active)?.id ?? null, popupWins: [], notes: [], userOwned: false, lastUsed: Date.now() });
-    for (const t of w.tabs) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
+    for (const t of w.tabs) await muteTab(t.id);
     changed = true;
   }
   if (changed) await saveSpaces();
@@ -813,7 +828,7 @@ const ready = (async () => {
     spaces.set(name, { winId: v.winId, currentTab: v.currentTab ?? null, popupWins: v.popupWins || [], notes: [], userOwned: v.userOwned || false, lastUsed: Date.now() });
     // 확장을 다시 불러오면 확장이 건 음소거가 풀리므로 다시 겁니다.
     if (carried[name]) {
-      for (const t of await chrome.tabs.query({ windowId: v.winId })) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
+      for (const t of await chrome.tabs.query({ windowId: v.winId })) await muteTab(t.id);
     }
   }
   await adoptRestored();
@@ -841,7 +856,7 @@ chrome.tabs.onCreated.addListener(async (tab) => {
   await ready;
   const own = spaceOfWindow(tab.windowId);
   if (own) {
-    await chrome.tabs.update(tab.id, { muted: true }).catch(() => {});
+    await muteTab(tab.id);
     if (tab.windowId === spaces.get(own).winId) saveSigsSoon();
     if (tab.openerTabId != null) note(own, T(`새 탭이 열렸습니다: [${tab.id}] ${tab.pendingUrl || tab.url || ''}`, `A new tab opened: [${tab.id}] ${tab.pendingUrl || tab.url || ''}`, `新しいタブが開きました: [${tab.id}] ${tab.pendingUrl || tab.url || ''}`, `新标签页已打开：[${tab.id}] ${tab.pendingUrl || tab.url || ''}`));
     return;
@@ -855,7 +870,7 @@ chrome.tabs.onCreated.addListener(async (tab) => {
   s.popupWins.push(tab.windowId);
   s.currentTab = tab.id;
   await saveSpaces();
-  await chrome.tabs.update(tab.id, { muted: true }).catch(() => {});
+  await muteTab(tab.id);
   const agent = await chrome.windows.get(s.winId);
   await chrome.windows.update(tab.windowId, { left: agent.left + 40, top: agent.top + 40 }).catch(() => {});
   // 팝업은 생성 뒤에 포커스를 받으므로, 받은 것을 확인한 뒤(최대 1초) 직전에 쓰던 사용자 창을 찾아 돌려줍니다.
@@ -917,7 +932,7 @@ async function createSpaceWindow(name, url) {
     });
   spaces.set(name, { winId: w.id, currentTab: null, popupWins: [], notes: [], userOwned: false, lastUsed: Date.now() });
   await saveSpaces();
-  await chrome.tabs.update(w.tabs[0].id, { muted: true });
+  await muteTab(w.tabs[0].id);
   return w.id;
 }
 
@@ -975,7 +990,7 @@ async function reattachSpace(winId) {
   // 그사이 에이전트가 같은 이름으로 새 창을 열었으면 그 창을 그대로 씁니다.
   if (!w || spaces.has(name)) return void (await saveSpaces());
   spaces.set(name, { winId, currentTab: w.tabs.find((t) => t.active)?.id ?? null, popupWins: [], notes: [], userOwned: false, lastUsed: Date.now() });
-  for (const t of w.tabs) await chrome.tabs.update(t.id, { muted: true }).catch(() => {});
+  for (const t of w.tabs) await muteTab(t.id);
   await saveSpaces();
   for (const t of w.tabs) pushUi(t.id, { hidden: false });
   await refreshSpaceUi(name);
