@@ -98,6 +98,7 @@ const en = {
   fbConsentMissing: 'You need to agree to the collection and use of personal information to send this.',
   failed: 'Failed',
   langTitle: 'Language', langAuto: 'Browser language',
+  updatesTitle: 'What’s new', updatesAll: 'All releases',
   about: 'About', version: 'Version', profile: 'Chrome profile',
   saved: 'Saved',
 };
@@ -200,6 +201,7 @@ const ko: Dict = {
   fbConsentMissing: '개인정보 수집·이용에 동의해야 보낼 수 있습니다.',
   failed: '실패',
   langTitle: '언어', langAuto: '브라우저 언어',
+  updatesTitle: '업데이트 내용', updatesAll: '전체 보기',
   about: '정보', version: '버전', profile: '크롬 프로필',
   saved: '저장됨',
 };
@@ -283,6 +285,7 @@ const ja: Dict = {
   fbShort: (min) => `内容を${min}文字以上入力してください。`, fbLong: (max, n) => `内容は${max}文字まで送信できます。現在${n}文字です。`,
   fbConsentMissing: '送信するには、個人情報の収集・利用への同意が必要です。',
   failed: '失敗',
+  updatesTitle: '更新内容', updatesAll: 'すべて見る',
   langTitle: '言語', langAuto: 'ブラウザーの言語', about: '情報', version: 'バージョン', profile: 'Chrome プロファイル', saved: '保存しました',
 };
 
@@ -365,6 +368,7 @@ const zh: Dict = {
   fbShort: (min) => `内容请至少填写 ${min} 个字。`, fbLong: (max, n) => `内容最多可发送 ${max} 个字，当前为 ${n} 个字。`,
   fbConsentMissing: '需同意收集和使用个人信息后才能发送。',
   failed: '失败',
+  updatesTitle: '更新内容', updatesAll: '查看全部',
   langTitle: '语言', langAuto: '浏览器语言', about: '关于', version: '版本', profile: 'Chrome 配置文件', saved: '已保存',
 };
 

@@ -5,7 +5,8 @@ import { call, type Agent, type Lang, type LogEntry, type Settings, type State }
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
 import { AGENT_ICONS } from './agentIcons';
-import { envLine, issueUrl, type Section } from './nav';
+import { envLine, issueUrl, REPO_URL, type Section } from './nav';
+import { UPDATES } from './updates';
 import SpotlightCard from './reactbits/SpotlightCard';
 import './sections.css';
 
@@ -413,6 +414,16 @@ function General({ t, s, save, state }: { t: Dict; s: Settings; save: (p: Partia
         <div className="item-title">{t.about}</div>
         <div className="kv"><span className="muted">{t.version}</span><span>{state.version}</span></div>
         <div className="kv"><span className="muted">{t.profile}</span><span>{state.profile.name || state.profile.id}</span></div>
+      </div>
+      <div className="group">
+        <div className="item-title">{t.updatesTitle}</div>
+        {UPDATES.map((u) => (
+          <div className="update" key={u.version}>
+            <b>v{u.version}</b>
+            <ul>{u.notes[state.lang].map((n) => <li key={n}>{n}</li>)}</ul>
+          </div>
+        ))}
+        <a className="pill ghost sm fb-issue" href={`${REPO_URL}/releases`} target="_blank" rel="noopener noreferrer"><Icon name="github" size={13} />{t.updatesAll}</a>
       </div>
       <div className="group">
         <Item title={confirming ? t.resetConfirm : t.resetTitle} desc={t.resetDesc}>

@@ -51,7 +51,7 @@ function Options() {
             </a>
           ))}
           <div className="side-line" />
-          <div className={`host ${state.connected ? '' : 'off'}`}><span className="dot" />{state.connected ? `v${state.version}` : t.hostOff}</div>
+          <div className={`host ${state.connected ? '' : 'off'}`}><span className="dot" />{state.connected ? <a href="#general" title={t.updatesTitle}>v{state.version}</a> : t.hostOff}</div>
           <span className="ext-links">
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer" title={t.repo}><Icon name="github" size={13} />{t.repo}</a>
             <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" title={t.support}><Icon name="heart" size={13} />{t.support}</a>

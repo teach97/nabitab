@@ -236,7 +236,7 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
           ))}
         </nav>
         <div className="foot">
-          <span>v{state?.version}</span>
+          <a href="#general" onClick={(e) => { e.preventDefault(); go('general'); }} title={t.updatesTitle}>v{state?.version}</a>
           <span className="ext-links">
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer" title={t.repo}><Icon name="github" size={13} />{t.repo}</a>
             <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" title={t.support}><Icon name="heart" size={13} />{t.support}</a>
