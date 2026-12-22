@@ -2,7 +2,7 @@
  "model": "haiku",
  "date": "2026-12-20T07:37:37.548Z",
  "notes": "2026-12-20-merged.json with the ego rows replaced by the ego-bash rows of 2026-12-21-ego-recheck/2026-12-21T07-22-22-648Z.json (Bash fully allowed).",
- "footnote": "ego lite rows were re-measured on 2026-12-21 after fixing a permission setting that had blocked some of its commands.",
+ "footnote": "ego lite rows were re-measured on 2026-12-21 after fixing a permission setting that had blocked some of its commands (Nabitab in that run: 100%, 10.1 s, $0.0020).",
  "rows": [
   {
    "tool": "nabitab",

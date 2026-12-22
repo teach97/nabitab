@@ -402,8 +402,15 @@
 - 설정 > 일반에 **업데이트 내용**(최근 3개 버전, 4개 언어)과 GitHub 릴리스 링크를 넣었습니다. 설정 페이지와 툴바 패널의 버전 글자를 누르면 이 화면이 열립니다. 내용은 `ui/src/updates.ts`에 있으며, 릴리스할 때마다 맨 위에 새 버전을 넣고 오래된 것은 지웁니다.
 - GitHub 릴리스 v0.22.0(nabitab.exe, 키 포함 nabitab-extension.zip, SHA256SUMS.txt, GitHub Actions가 붙인 Mac 파일)을 게시하고 호스트를 0.22.0으로 설치했습니다. 스모크 테스트 75개 모두 통과.
 - 스모크 시험 방법: Playwright로 띄우면 대화상자와 다운로드를 Playwright가 가로채 5개가 실패합니다. Chromium을 직접 실행하고 `--disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion`을 주며, 새로 생긴 `~/.nabitab/sessions/<ID>.json`의 ID를 `NABITAB_PROFILE`로 지정합니다.
-- 웹스토어: 0.21.0이 공개된 것을 확인한 뒤 store/dist/nabitab-extension-0.22.0.zip(키 제거)을 올려 자동 게시를 켠 채 제출했고 상태가 "검토 대기 중"입니다. 권한과 설명은 그대로입니다.
+- 웹스토어: 0.21.0이 공개된 것을 확인한 뒤 store/dist/nabitab-extension-0.22.0.zip(키 제거)을 올려 자동 게시를 켠 채 제출했고, 같은 날 18:38에 게시 완료 메일이 와 공개되었습니다. 권한과 설명은 그대로입니다.
 - 웹스토어 조작은 앞으로 ego lite 대신 Sightline으로 합니다(이번 제출로 확인). 사용자 크롬에 대시보드를 새 창으로 열고, 백그라운드 입력으로 새 패키지 업로드 → 파일 선택 → "열기" 창에 zip 전체 경로 입력 → 스토어 등록정보의 제출하여 검토받기를 누릅니다. Google 본인 인증이 나오면 사용자가 로그인해야 합니다.
+
+### 벤치마크 숫자 기준 통일 (2026-12-22)
+
+- 문제: README 4개 언어·사이트·`bench/REPORT*.md`·`benchmark-hero.png`가 2026-12-14 회차(Nabitab 9.8초)에 2026-12-21에 다시 잰 ego lite 값(15.3초)을 섞어 보여 주었습니다.
+- 수정: 다섯 도구를 함께 잰 2026-12-20 회차(Nabitab 100%·11.0초·$0.0021, Aside 95.0%·11.8초·$0.0024, playwright-cli 75.0%·17.8초·$0.0025, agent-browser 75.0%·20.6초·$0.0041)로 통일했습니다. ego lite는 2026-12-21 값을 유지하고, 같은 회차의 Nabitab 값(100%·10.1초·$0.0020)을 각주에 적었습니다. 값은 `results/2026-12-20-ego-corrected.json`으로 다시 계산해 맞는지 확인했습니다.
+- 그림: 두 장 모두 `report.mjs`에 `2026-12-20-ego-corrected.json`을 넣어 만들고, Playwright로 `#hero`와 `#wrap` 요소만 1280px 폭, 배율 1.5로 찍습니다(페이지 전체를 찍으면 바깥 여백이 들어갑니다). `2026-12-14-ego-corrected.json`은 이제 그림에 쓰지 않습니다.
+- 사이트: `site/index.html`과 `site/app.js`는 고쳤지만 아직 배포하지 않았습니다(`site`에서 `vercel deploy --prod`).
 
 ## 다음 후보 작업
 

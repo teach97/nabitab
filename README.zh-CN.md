@@ -24,7 +24,7 @@ Nabitab 是一款运行在你真实 Chrome 配置文件上的 AI 智能体浏览
 
 大多数智能体工具会另外启动一个浏览器。它没有登录你的账号,而无头浏览器还会被 Reddit、G2 这类网站当作机器人拦截。Nabitab 反其道而行:通过一个 Chrome 扩展和一个小巧的 Rust 宿主程序,Claude Code、Codex 等任何智能体都能经由 CLI 或 MCP 服务器操作你正在使用的 Chrome,而且不会抢走你的鼠标和焦点。
 
-![智能体任务基准测试:Nabitab 成功率 100%,每个任务 9.8 秒、$0.0018](bench/agent/benchmark-hero.png)
+![智能体任务基准测试:Nabitab 成功率 100%,每个任务 11.0 秒、$0.0021](bench/agent/benchmark-hero.png)
 
 ## 快速开始
 
@@ -133,13 +133,15 @@ Claude 智能体每次只使用一种浏览器工具,完成 20 个真实网页�
 
 | 工具 | 完全成功率 | 每个任务平均时间 | 每个任务平均成本 |
 |---|---|---|---|
-| **Nabitab** | **100% (60/60)** | **9.8 秒** | **$0.0018** |
-| Aside | 93.3% | 13.3 秒 | $0.0020 |
+| **Nabitab** | **100% (60/60)** | **11.0 秒** | **$0.0021** |
+| Aside | 95.0% | 11.8 秒 | $0.0024 |
 | ego lite\* | 93.3% | 15.3 秒 | $0.0025 |
-| playwright-cli | 75.0% | 17.2 秒 | $0.0020 |
-| agent-browser | 75.0% | 20.9 秒 | $0.0037 |
+| playwright-cli | 75.0% | 17.8 秒 | $0.0025 |
+| agent-browser | 75.0% | 20.6 秒 | $0.0041 |
 
-\* 基准测试的权限设置曾阻止 ego lite 的部分命令,修正后于 2026-12-21 重新测量了 ego lite([详情](bench/agent/results/2026-12-21-ego-recheck/README.md),韩语)。同一设置在那一轮也阻止了 playwright-cli 和 agent-browser 的部分命令,这两个工具没有重新测量。
+除 ego lite 外,所有行都来自 2026-12-20 的同一轮测试。
+
+\* 基准测试的权限设置曾阻止 ego lite 的部分命令,修正后于 2026-12-21 重新测量了 ego lite,当天一同测量的 Nabitab 为 100%、10.1 秒、$0.0020([详情](bench/agent/results/2026-12-21-ego-recheck/README.md),韩语)。同一设置在那一轮也阻止了 playwright-cli 和 agent-browser 的部分命令,这两个工具没有重新测量。
 
 任务涵盖表单、iframe、Shadow DOM、对话框、编辑器、上传、公开网站、有机器人防护的网站(Reddit、G2、nowsecure),以及你在 X、Instagram、Gmail 上的账号。测试方法和原始数据(英语)见 [bench/agent/README.md](bench/agent/README.md)。命令级对比见下方的 [命令级基准测试](#命令级基准测试)。
 

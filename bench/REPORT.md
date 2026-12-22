@@ -2,7 +2,7 @@
 
 **English** | [한국어](REPORT.ko.md)
 
-> Results of an agent completing 20 real web tasks end to end (time per task, full success rate, and cost) are in [agent/README.md](agent/README.md). Nabitab ranks first on all three: 100%, 9.8 s, $0.0018.
+> Results of an agent completing 20 real web tasks end to end (time per task, full success rate, and cost) are in [agent/README.md](agent/README.md). Nabitab ranks first on all three: 100%, 11.0 s, $0.0021.
 
 Nabitab 0.20.3, Playwright CLI 0.1.22, agent-browser 0.38.2, ego lite 0.6.4, and Aside 2.0 (CLI 2.26) ran the same scenarios in one session on 2026-12-15. Nabitab's extension was loaded from the repository folder, which already held unreleased UI changes made after 0.20.3 (idle label, Japanese and Chinese fonts, panel button link; commit 05e1302); the command-speed code is the same as 0.20.3. The previous runs (Nabitab 0.20.1 on 2026-12-15 and 0.13.0 on 2026-12-14) are kept in the raw data. The script is [run.mjs](run.mjs) and the raw data is in [results/](results/).
 

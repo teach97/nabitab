@@ -25,7 +25,7 @@ Nabitab is a browser for AI agents that runs on your real Chrome profile. Your a
 
 Most agent tools launch a separate browser. It is not signed in to your accounts, and sites like Reddit and G2 block the headless ones as bots. Nabitab takes the other route: a Chrome extension and a small Rust host let Claude Code, Codex, or any agent drive the Chrome you already use, from a CLI or an MCP server, without taking your mouse or focus.
 
-![Agent task benchmark: Nabitab 100% success, 9.8 s and $0.0018 per task](bench/agent/benchmark-hero.png)
+![Agent task benchmark: Nabitab 100% success, 11.0 s and $0.0021 per task](bench/agent/benchmark-hero.png)
 
 ## Quick Start
 
@@ -134,13 +134,15 @@ A Claude agent completed 20 real web tasks, 3 times each, with one browser tool 
 
 | Tool | Full success rate | Avg. time per task | Avg. cost per task |
 |---|---|---|---|
-| **Nabitab** | **100% (60/60)** | **9.8 s** | **$0.0018** |
-| Aside | 93.3% | 13.3 s | $0.0020 |
+| **Nabitab** | **100% (60/60)** | **11.0 s** | **$0.0021** |
+| Aside | 95.0% | 11.8 s | $0.0024 |
 | ego lite\* | 93.3% | 15.3 s | $0.0025 |
-| playwright-cli | 75.0% | 17.2 s | $0.0020 |
-| agent-browser | 75.0% | 20.9 s | $0.0037 |
+| playwright-cli | 75.0% | 17.8 s | $0.0025 |
+| agent-browser | 75.0% | 20.6 s | $0.0041 |
 
-\* ego lite was re-measured on 2026-12-21 after fixing a permission setting in the benchmark that had blocked some of its commands ([details](bench/agent/results/2026-12-21-ego-recheck/README.md)). The same setting also blocked some playwright-cli and agent-browser commands in that run; those two were not re-measured.
+All rows are from the same run on 2026-12-20, except ego lite.
+
+\* ego lite was re-measured on 2026-12-21 after fixing a permission setting in the benchmark that had blocked some of its commands; Nabitab, run alongside it that day, scored 100%, 10.1 s, and $0.0020 ([details](bench/agent/results/2026-12-21-ego-recheck/README.md)). The same setting also blocked some playwright-cli and agent-browser commands in that run; those two were not re-measured.
 
 The tasks cover forms, iframes, Shadow DOM, dialogs, editors, uploads, public sites, bot-protected sites (Reddit, G2, nowsecure), and your own accounts on X, Instagram, and Gmail. Method and raw data: [bench/agent/README.md](bench/agent/README.md). A command-level comparison is further down, under [Command-level benchmark](#command-level-benchmark).
 
