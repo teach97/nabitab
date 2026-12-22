@@ -389,13 +389,20 @@
 - 시험: `cargo test --release refresh_skills`(임시 사용자 폴더에서 오래된 스킬이 바뀌고 연결 안 된 폴더는 생기지 않는지 확인). 실제 설치에서도 Claude Code 스킬을 일부러 옛 내용으로 바꾼 뒤 `nabitab install`로 되돌아오는 것을 확인했습니다.
 - 0.21.0 릴리스(2026-12-21): GitHub 릴리스 v0.21.0에 nabitab.exe, 키 포함 nabitab-extension.zip, SHA256SUMS.txt를 올렸습니다(Mac 파일은 GitHub Actions가 붙입니다). 새 시험 프로필 크롬에서 tests/mcp-smoke.mjs 모두 통과, 호스트를 0.21.0으로 설치했습니다. Mac 파일 두 개도 붙었습니다(Actions 실행 50791050787 성공). 웹스토어: 0.20.9는 게시됨(공개) 상태였고, 0.21.0 zip(store/dist/nabitab-extension-0.21.0.zip)을 올려 검토를 제출했습니다(자동 게시 켜짐, 상태 "검토 대기 중").
 
-### 에이전트 탭 음소거 설정 (2026-12-22, 아직 릴리스 안 함)
+### 에이전트 탭 음소거 설정 (2026-12-22, 0.22.0에 포함)
 
 - 설정 > 창에 **에이전트 탭 음소거**(`muteTabs`, 기본 켜짐)를 추가했습니다. 음소거는 `muteTab()` 한 곳에서 걸고, 설정이 바뀌거나 초기화되면 `chrome.storage.onChanged`에서 `muteOpenTabs()`로 열린 에이전트 탭(팝업 창 포함)에 바로 적용합니다. 사용자 탭은 건드리지 않습니다.
 - 검증: 네이티브 호스트 이름을 바꾼 확장 복사본을 임시 프로필의 Playwright Chromium에 올려 기본값, 설정 화면에서 끄기·켜기, 새 탭·새 창, 사용자 탭 유지, 초기화를 확인했습니다(모두 통과). 팝업 창과 실제 소리 출력은 시험하지 않았습니다.
 - 크롬 동작(Chromium 소스 확인): 확장이 건 음소거는 탭 우클릭의 사이트 음소거 해제로 풀리지 않습니다(`SoundContentSettingObserver`가 `TabMutedReason::kExtension`이면 그대로 둠). 탭 하나만 풀려면 `chrome://flags/#enable-tab-audio-muting`(기본 꺼짐)을 켜고 탭의 스피커 아이콘을 눌러야 합니다.
 - 그래서 우클릭 메뉴에 **이 탭 소리 켜기/끄기**(`nabitab-sound`)를 추가했습니다. 누를 때마다 그 탭의 음소거만 바꾸며, 사용자 탭에서도 동작합니다. 확장을 다시 불러오거나 음소거 설정을 바꾸면 에이전트 탭은 설정값을 다시 따릅니다.
 - 검증(메뉴): 같은 방식의 시험용 Chromium에서 메뉴 등록과, 클릭 이벤트를 코드로 보냈을 때 그 탭만 켜지고 다시 꺼지는 것을 확인했습니다. 실제 마우스 우클릭은 시험하지 않았습니다.
+
+### 업데이트 내용 화면과 0.22.0 릴리스 (2026-12-22)
+
+- 설정 > 일반에 **업데이트 내용**(최근 3개 버전, 4개 언어)과 GitHub 릴리스 링크를 넣었습니다. 설정 페이지와 툴바 패널의 버전 글자를 누르면 이 화면이 열립니다. 내용은 `ui/src/updates.ts`에 있으며, 릴리스할 때마다 맨 위에 새 버전을 넣고 오래된 것은 지웁니다.
+- GitHub 릴리스 v0.22.0(nabitab.exe, 키 포함 nabitab-extension.zip, SHA256SUMS.txt, Mac 파일은 GitHub Actions가 붙임)을 게시하고 호스트를 0.22.0으로 설치했습니다. 스모크 테스트 75개 모두 통과.
+- 스모크 시험 방법: Playwright로 띄우면 대화상자와 다운로드를 Playwright가 가로채 5개가 실패합니다. Chromium을 직접 실행하고 `--disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion`을 주며, 새로 생긴 `~/.nabitab/sessions/<ID>.json`의 ID를 `NABITAB_PROFILE`로 지정합니다.
+- 웹스토어: 0.21.0은 공개된 상태입니다. 올릴 파일은 store/dist/nabitab-extension-0.22.0.zip(키 제거)이며, 대시보드가 Google 본인 인증을 요구해 아직 제출하지 못했습니다.
 
 ## 다음 후보 작업
 
