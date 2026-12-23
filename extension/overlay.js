@@ -95,7 +95,6 @@
 
   function render() {
     const t = TEXT[state.lang] || TEXT.en;
-    host.style.display = state.hidden ? 'none' : 'block';
     const busy = state.busy && !state.owned;
     if (wasBusy && !busy) {
       workingUntil = Date.now() + LINGER;
@@ -106,9 +105,9 @@
       activeTimer = setTimeout(render, ACTIVE_MS + 20);
     }
     wasBusy = busy;
-    // 새로 열린 페이지의 표시는 직전 명령을 모르므로, 작업 공간이 마지막으로 쓰인 시각(since: 경과 ms)으로 "사용 중"을 이어 갑니다.
-    if (!busy && state.since != null && Date.now() - state.since + ACTIVE_MS > activeUntil) {
-      activeUntil = Date.now() - state.since + ACTIVE_MS;
+    // 새로 열린 페이지의 표시는 직전 명령을 모르므로, 작업 공간이 마지막으로 쓰인 시각(usedAt)으로 "사용 중"을 이어 갑니다.
+    if (!busy && state.usedAt != null && state.usedAt + ACTIVE_MS > activeUntil) {
+      activeUntil = state.usedAt + ACTIVE_MS;
       clearTimeout(activeTimer);
       activeTimer = setTimeout(render, Math.max(0, activeUntil - Date.now()) + 20);
     }
@@ -121,6 +120,9 @@
     wrap.classList.toggle('noglow', !state.glow);
     wrap.classList.toggle('top', state.pillPos === 'top');
     const active = busy || Date.now() < activeUntil;
+    // "명령이 끝나면 바로 연결 끊기"를 켰으면 에이전트가 쉬는 동안 표시와 빛을 숨깁니다. 다음 명령이 오면 다시 나타납니다.
+    const shown = !state.hidden && (active || !state.hideIdle || !!state.owned || !!state.approval);
+    host.style.display = shown ? 'block' : 'none';
     $('.label').textContent = state.owned ? t.owned : active ? t.use : t.idle;
     $('.toggle').textContent = state.owned ? t.resume : t.stop;
     $('.end').title = t.end;
@@ -132,7 +134,7 @@
     $('.allow').textContent = t.allow;
     $('.deny').textContent = t.deny;
     $('.pill').title = t.drag;
-    rim?.set(working, !state.hidden);
+    rim?.set(working, shown);
   }
 
   // 확장을 다시 불러오거나 업데이트하면 이 페이지에 남은 예전 스크립트의 chrome API 호출이 'Extension context invalidated'를
@@ -153,6 +155,8 @@
   chrome.runtime.onMessage.addListener((m, _sender, reply) => {
     if (!m || !m.nabitabUi) return;
     state = { ...state, ...m.nabitabUi };
+    // since는 보낸 순간의 경과 시간이므로, 나중에 다시 그릴 때도 맞도록 받은 즉시 시각으로 바꿉니다.
+    if (m.nabitabUi.since != null) state.usedAt = Date.now() - m.nabitabUi.since;
     render();
     if (!('hidden' in m.nabitabUi)) return void reply(true);
     // 숨김은 다음 화면에 반영된 뒤에 답해야 스크린샷에 표시가 찍히지 않습니다. 가려진 창은 화면을 그리지 않으므로 오래 기다리지 않습니다.

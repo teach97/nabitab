@@ -312,6 +312,10 @@ async function onMessage(msg) {
     const idle = !--busySpace.busy;
     if (idle || pointerDone) for (const t of new Set([busyTab, busySpace.currentTab, ...(pointerDone ? inputOn : [])])) if (t != null) pushUi(t, idle ? { busy: false, input: false } : { input: false });
     if (pointerDone) inputOn.clear();
+  } else if (!NO_TAB.has(msg.cmd)) {
+    // 읽기 명령은 "작업 중"으로 바꾸지 않지만, 읽는 동안 표시가 쉬는 상태로 넘어가지 않게 마지막 사용 시각을 알립니다.
+    const s = spaces.get(msg.args?.space || DEFAULT_SPACE);
+    if (s?.currentTab != null) pushUi(s.currentTab, { since: 0 });
   }
   port?.postMessage(reply);
   logAction(msg, reply, Date.now() - started, ['open', 'go', 'crawl'].includes(msg.cmd) ? String(msg.args?.argv?.[0] || '') : msg.__url);
@@ -408,7 +412,7 @@ const UI_SKIP = /^(chrome|edge|about|devtools|chrome-extension|view-source):|^ht
 function uiState(name) {
   const s = spaces.get(name);
   const set = settingsCache || DEFAULT_SETTINGS;
-  return { owned: s?.userOwned || false, busy: !!s?.busy, since: s?.lastUsed ? Date.now() - s.lastUsed : null, input: inputOn.has(s?.currentTab), approval: s?.approval?.desc || null, approvalKind: s?.approval?.kind || 'click', glow: set.glow, pillPos: set.pillPos, lang: uiLang(set) };
+  return { owned: s?.userOwned || false, busy: !!s?.busy, since: s?.lastUsed ? Date.now() - s.lastUsed : null, input: inputOn.has(s?.currentTab), approval: s?.approval?.desc || null, approvalKind: s?.approval?.kind || 'click', glow: set.glow, hideIdle: set.detachNow, pillPos: set.pillPos, lang: uiLang(set) };
 }
 // 대화상자가 열린 페이지나 멈춘 페이지는 답하지 않으므로, 표시 때문에 명령이 늦어지지 않게 짧게만 기다립니다.
 const UI_WAIT_MS = 300;
