@@ -1,6 +1,6 @@
 {
   "name": "nabitab",
-  "version": "0.22.1",
+  "version": "0.22.2",
   "description": "Let your AI agent use your own logged-in Chrome (native host for the Nabitab extension).",
   "keywords": [
     "mcp",
