@@ -1,4 +1,7 @@
 {
+  "name": {
+    "message": "Nabitab - AI 代理浏览器自动化工具"
+  },
   "description": {
     "message": "面向 AI 代理的浏览器自动化工具。在专用窗口中使用你已登录的 Chrome，支持状态显示和停止按钮。"
   },

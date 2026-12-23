@@ -12,7 +12,7 @@ What to enter in the Chrome Web Store Developer Dashboard for Nabitab. Copy the 
 
 | Field | Value |
 |---|---|
-| Name | Nabitab |
+| Name | From `_locales/*/messages.json` (`name`), shown per language, 75 characters at most. The search terms appear once each; do not list keywords (rejected twice as keyword spam) |
 | Summary | From `_locales/*/messages.json` (`description`), shown per language |
 | Category | Developer Tools |
 | Language | English (default), Korean, Japanese, Chinese (Simplified) |
@@ -24,7 +24,7 @@ What to enter in the Chrome Web Store Developer Dashboard for Nabitab. Copy the 
 
 ### Description (English)
 
-Nabitab is a browser automation tool for AI agents. It lets an agent that supports MCP use your own Chrome, with the accounts you are already signed in to.
+Nabitab is a browser automation tool for AI agents, often called a browser-use tool. It lets an agent that supports MCP use your own Chrome, with the accounts you are already signed in to.
 
 The agent works in its own Chrome window. You always see what it is doing and can stop it at any time.
 
@@ -44,7 +44,7 @@ Requirements: Windows 10 or 11, or macOS (beta).
 
 ### Description (Korean)
 
-Nabitab은 AI 에이전트용 브라우저 자동화 도구입니다. MCP를 지원하는 AI 에이전트가 이미 로그인된 내 크롬을 그대로 쓰게 해 줍니다.
+Nabitab(나비탭)은 AI 에이전트용 브라우저 자동화 도구입니다. 흔히 브라우저 유즈(browser use)라고 부르는 도구로, MCP를 지원하는 AI 에이전트가 이미 로그인된 내 크롬을 그대로 쓰게 해 줍니다.
 
 에이전트는 자기 전용 크롬 창에서 일합니다. 에이전트가 무엇을 하는지 항상 보이고, 언제든 멈출 수 있습니다.
 

@@ -1,4 +1,7 @@
 {
+  "name": {
+    "message": "Nabitab - Browser Use for AI Agents"
+  },
   "description": {
     "message": "A browser automation tool for AI agents. Your agent uses your own logged-in Chrome in its own window, with a Stop button."
   },
