@@ -1,10 +1,7 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/api/inquiry", "destination": "https://set-up.cloud/api/inquiry" },
-    { "source": "/ko", "destination": "/" },
-    { "source": "/ja", "destination": "/" },
-    { "source": "/zh", "destination": "/" }
+    { "source": "/api/inquiry", "destination": "https://set-up.cloud/api/inquiry" }
   ],
   "headers": [
     {

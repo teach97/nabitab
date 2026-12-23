@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ja">
+<!-- build-lang.mjs가 만든 파일입니다. 직접 고치지 마십시오. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Nabitab — AI エージェント向けの最高のブラウザ操作ツール</title>
+<meta name="description" content="Claude Code、Codex、Gemini CLI などの AI エージェントが、ログイン済みの自分の Chrome を専用ウィンドウでそのまま使えます。停止ボタンでいつでも止められます。">
+<meta property="og:title" content="Nabitab — AI エージェント向けの最高のブラウザ操作ツール">
+<meta property="og:description" content="Claude Code、Codex、Gemini CLI などの AI エージェントが、ログイン済みの自分の Chrome を専用ウィンドウでそのまま使えます。停止ボタンでいつでも止められます。">
+<meta property="og:image" content="/img/og.png">
+<link rel="canonical" href="https://nabitab.set-up.cloud/ja">
+<link rel="alternate" hreflang="en" href="https://nabitab.set-up.cloud/">
+<link rel="alternate" hreflang="ko" href="https://nabitab.set-up.cloud/ko">
+<link rel="alternate" hreflang="ja" href="https://nabitab.set-up.cloud/ja">
+<link rel="alternate" hreflang="zh" href="https://nabitab.set-up.cloud/zh">
+<link rel="alternate" hreflang="x-default" href="https://nabitab.set-up.cloud/">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard-jp/dist/web/variable/pretendardvariable-jp-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400..900&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitcount+Single:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="/"><img src="/img/icon-128.png" alt="">Nabitab</a>
+  <nav class="links">
+    <a href="#how" data-i18n="nav.how">使い方</a>
+    <a href="#benchmarks" data-i18n="nav.bench">ベンチマーク</a>
+    <a href="#features" data-i18n="nav.features">機能</a>
+    <a href="/privacy" data-i18n="nav.privacy">プライバシー</a>
+  </nav>
+  <div class="nav-right">
+    <a class="icon-link" href="https://github.com/teach97/nabitab" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/></svg></a>
+    <a class="icon-link kofi" href="https://ko-fi.com/setup_cloud" target="_blank" rel="noopener" data-i18n-title="foot.support" title="Support"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></a>
+    <select class="lang" aria-label="Language">
+      <option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="zh">中文</option>
+    </select>
+    <a class="btn btn-dark btn-sm store-link" href="#install" data-i18n="cta.add">Chrome に追加</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="dream hero-dream" aria-hidden="true"><div class="orbs"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div></div>
+  <div class="fly-wrap">
+    <canvas id="butterfly" aria-label="Nabitab butterfly"></canvas>
+    <div class="wordmark" aria-hidden="true"><span id="wordmark">Nabitab</span></div>
+  </div>
+  <div class="hero-copy">
+    <span class="eyebrow" data-i18n="hero.eyebrow">Claude Code、Codex、Antigravity など、さまざまなエージェントを接続しましょう</span>
+    <h1 data-blur data-i18n="hero.title">あなたの AI エージェントを、<br>あなたの Chrome で</h1>
+    <p class="sub" data-i18n="hero.sub">Nabitab は、ログイン済みの Chrome をエージェントが使えるようにします。エージェントは専用ウィンドウで動き、停止ボタンはいつでも手の届く所にあります。</p>
+    <div class="ctas">
+      <a class="btn btn-dark store-link" href="#install"><span class="chrome" aria-hidden="true"></span><span data-i18n="cta.addFree">Chrome に無料で追加</span></a>
+      <button class="cmd install-cmd" data-copy="irm https://nabitab.set-up.cloud/install.ps1 | iex"><code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code><span class="cmd-tip" data-i18n="copy">コピー</span></button>
+    </div>
+    <div class="os-switch" role="group" aria-label="OS"><button type="button" data-os="agent" data-i18n="os.agent">プロンプト</button><button type="button" data-os="win">Windows</button><button type="button" data-os="mac">macOS</button></div>
+    <p class="note" data-i18n="hero.note">Windows 10/11 · macOS(ベータ)· 無料のオープンソース(MIT)</p>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <div class="sparkle" aria-hidden="true"></div>
+  <div class="mini-fly left" aria-hidden="true"></div>
+  <h2 data-blur data-i18n="how.title">3 ステップで準備完了。あとは頼むだけ。</h2>
+  <ol class="steps">
+    <li class="reveal"><span class="num">01</span><h3 data-i18n="how.1t">拡張機能を追加</h3><p data-i18n="how.1d">Chrome ウェブストアから Nabitab をインストールします。いつもの Chrome プロファイルでそのまま動きます。</p></li>
+    <li class="reveal"><span class="num">02</span><h3 data-i18n="how.2t">1 行を貼り付ける</h3><p data-i18n="how.2d">PowerShell に <code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code> を貼り付けてください。ヘルパーをインストールし、Chrome とパソコン、AI エージェントをつなぎます。</p></li>
+    <li class="reveal"><span class="num">03</span><h3 data-i18n="how.3t">エージェントに頼む</h3><p data-i18n="how.3d">「今日の Gmail の未読メールを要約して」。エージェントがあなたとしてログインした専用ウィンドウを開きます。</p></li>
+  </ol>
+</section>
+
+<section class="bench" id="benchmarks">
+  <div class="sparkle" aria-hidden="true"></div>
+  <div class="mini-fly right" aria-hidden="true"></div>
+  <h2 data-blur data-i18n="bench.title">より速く、最後までやり遂げる。</h2>
+  <p class="lead reveal" data-i18n="bench.sub">エージェントが各ツールで実際の Web タスク 20 件を最後まで実行しました。</p>
+  <div class="stats">
+    <div class="stat reveal"><b data-count="100" data-suffix="%">0%</b><span data-i18n="bench.s1">タスク完了率</span></div>
+    <div class="stat reveal"><b data-count="11.0" data-suffix="s" data-dec="1">0s</b><span data-i18n="bench.s2">タスクあたりの平均時間</span></div>
+    <div class="stat reveal"><b data-count="0.0021" data-prefix="$" data-dec="4">$0</b><span data-i18n="bench.s3">タスクあたりの平均コスト</span></div>
+  </div>
+  <div class="compare reveal">
+    <div class="bars mini" data-max="100">
+      <h3 data-i18n="bench.c1">タスク完了率 <em>高いほど良い</em></h3>
+      <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="100"></i></span><span class="val">100%</span></div>
+      <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="95"></i></span><span class="val">95.0%</span></div>
+      <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="93.3"></i></span><span class="val">93.3%</span></div>
+      <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="75"></i></span><span class="val">75.0%</span></div>
+      <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="75"></i></span><span class="val">75.0%</span></div>
+    </div>
+    <div class="bars mini" data-max="21">
+      <h3 data-i18n="bench.c2">タスクあたりの平均時間 <em>短いほど良い</em></h3>
+      <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="11"></i></span><span class="val">11.0 s</span></div>
+      <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="11.8"></i></span><span class="val">11.8 s</span></div>
+      <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="15.3"></i></span><span class="val">15.3 s</span></div>
+      <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="17.8"></i></span><span class="val">17.8 s</span></div>
+      <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="20.6"></i></span><span class="val">20.6 s</span></div>
+    </div>
+    <div class="bars mini" data-max="0.0041">
+      <h3 data-i18n="bench.c3">タスクあたりの平均コスト <em>低いほど良い</em></h3>
+      <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="0.0021"></i></span><span class="val">$0.0021</span></div>
+      <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="0.0024"></i></span><span class="val">$0.0024</span></div>
+      <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="0.0025"></i></span><span class="val">$0.0025</span></div>
+      <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="0.0025"></i></span><span class="val">$0.0025</span></div>
+      <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="0.0041"></i></span><span class="val">$0.0041</span></div>
+    </div>
+    <p class="fine" data-i18n="bench.cmpNote">Claude エージェントが各ツールで実際の Web タスク 20 件を 3 回ずつ実行しました。フォーム、iframe、ダイアログ、アップロード、ボット対策のあるサイト、ログイン済みの X・Instagram・Gmail を含みます。 ego lite は、一部のコマンドを妨げていた権限設定を直したうえで 2026-12-21 に測り直しました(その日の Nabitab は 100%、10.1 秒、$0.0020)。ほかは 2026-12-20 の同じ回の値です。</p>
+  </div>
+  <div class="bars reveal" data-max="1100">
+    <h3 data-i18n="bench.mem">Chrome 起動中の PC でページを 1 つ開くときの追加メモリ</h3>
+    <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="165"></i></span><span class="val">150–180 MB</span></div>
+    <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="665"></i></span><span class="val">665 MB</span></div>
+    <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="720"></i></span><span class="val">720 MB</span></div>
+    <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="979"></i></span><span class="val">979 MB</span></div>
+    <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="1100"></i></span><span class="val">1,100 MB</span></div>
+    <p class="fine" data-i18n="bench.memNote">Nabitab の値はページとホストだけで、ほかのツールの値にはページに加えて新しく起動したブラウザ全体が含まれます。Nabitab は起動中の Chrome にウィンドウを 1 つ足すだけです(拡張機能が多いプロファイルでは約 240〜280 MB)。ほかのツールはブラウザをもう 1 つ起動します。Chrome の代わりに ego lite や Aside をメインのブラウザにしている場合、ページ 1 つ分はほぼ同じです(ego lite は約 210 MB)。Windows 11 で測定しました。</p>
+  </div>
+  <div class="cmp reveal">
+    <h3 data-i18n="cmp.title">ツールごとの機能比較</h3>
+    <p class="fine" data-i18n="cmp.sub">実測(2026-12-15)と各ツールの公開ドキュメントに基づきます。</p>
+    <div class="cmp-wrap"><table class="cmp-table"></table></div>
+    <p class="fine" data-i18n="cmp.legend">✓ 対応 · △ 別モードで可能(Playwright MCP の拡張機能モードは手元の Chrome に接続できます) · ✕ 非対応 · ? 公開ドキュメントで確認できず</p>
+  </div>
+</section>
+
+<section class="demo" id="demo">
+  <div class="dream demo-dream" aria-hidden="true"><div class="orbs"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div></div>
+  <div class="demo-copy reveal">
+    <h2 data-blur data-i18n="demo.title">いつでも見えて、いつでも止められる。</h2>
+    <p data-i18n="demo.sub">エージェントは光る枠のある専用ウィンドウで作業します。あなたの画面とフォーカスはそのままです。Stop を押せば、返すまでそのウィンドウはあなたのものです。</p>
+    <p class="hint" data-i18n="demo.hint">ウィンドウ内の Stop を押してみてください。</p>
+  </div>
+  <div class="win reveal" id="win">
+    <div class="win-bar"><span class="tab" data-i18n="demo.yourTabs">あなたのタブ</span><span class="tab on"><img src="/img/icon-128.png" alt=""><span data-i18n="demo.agentTab">エージェントのウィンドウ</span></span></div>
+    <div class="win-body">
+      <div class="form">
+        <div class="field"><label data-i18n="demo.to">宛先</label><div class="input" id="typeTo"></div></div>
+        <div class="field"><label data-i18n="demo.subject">件名</label><div class="input" id="typeSubj"></div></div>
+        <div class="field big"><div class="input" id="typeBody"></div></div>
+        <div class="send" id="sendBtn" data-i18n="demo.send">送信</div>
+      </div>
+      <svg class="cursor" id="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 11-6.5 1.2L16 21l-3 1.4-3.4-6.8L4 20z"/></svg>
+      <div class="pill" id="pill">
+        <img src="/img/icon-128.png" alt="" class="pill-fly">
+        <span class="pill-text" data-i18n="demo.inUse">Nabitab エージェント使用中</span>
+        <button class="pill-btn" id="stopBtn" data-i18n="demo.stop">Stop</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="sparkle" aria-hidden="true"></div>
+  <h2 data-blur data-i18n="feat.title">実際に使っているブラウザのために。</h2>
+  <div class="show reveal" data-show>
+    <div class="show-tabs" role="tablist"></div>
+    <div class="show-track" tabindex="0">
+      <article class="show-slide"><div class="show-card"><span class="num">01</span><h3 data-i18n="feat.1t">いつものログインのまま</h3><p data-i18n="feat.1d">Gmail、Instagram、X、社内ツールまで。新しいブラウザも再ログインも不要です。</p></div><img class="show-img" src="/img/slides/agent-ja.webp" data-lang-src="/img/slides/agent-{lang}.webp" alt="" width="1280" height="800" loading="eager"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">02</span><h3 data-i18n="feat.2t">専用ウィンドウ</h3><p data-i18n="feat.2d">エージェントは専用ウィンドウで作業し、フォーカスを奪いません。許可すれば、あなたのタブも前面に出さずに読み取れます。</p></div><img class="show-img" src="/img/slides/window-ja.webp" data-lang-src="/img/slides/window-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">03</span><h3 data-i18n="feat.3t">いつでも停止</h3><p data-i18n="feat.3d">ワンクリックでウィンドウを取り戻せます。返すまでエージェントは読むことしかできません。</p></div><img class="show-img" src="/img/slides/stop-ja.webp" data-lang-src="/img/slides/stop-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">04</span><h3 data-i18n="feat.4t">あらゆる MCP エージェント</h3><p data-i18n="feat.4d">Claude Code、Codex、Gemini CLI、Antigravity、OpenCode、Cursor、VS Code にワンクリックで接続できます。</p></div><img class="show-img" src="/img/slides/agents-ja.webp" data-lang-src="/img/slides/agents-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">05</span><h3 data-i18n="feat.5t">右クリックでページを送る</h3><p data-i18n="feat.5d">見ているページ、テキスト、リンク、画像をエージェントに渡せます。それ以外はエージェントから見えません。</p></div><img class="show-img" src="/img/slides/sent-ja.webp" data-lang-src="/img/slides/sent-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">06</span><h3 data-i18n="feat.7t">サイドパネルでチャット</h3><p data-i18n="feat.7d">Alt+Shift+N か右クリックで、ページの横にチャットを開きます。パソコンの Claude Code や Codex を自分のログインのまま使うので、API キーは不要です。</p></div><img class="show-img" src="/img/slides/chat-ja.webp" data-lang-src="/img/slides/chat-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">07</span><h3 data-i18n="feat.8t">押す前に確認</h3><p data-i18n="feat.8d">決済・購入などの金銭に関わる操作と、削除などの取り消せない操作は、押す前にエージェントのウィンドウが許可するか確認します。すべて許可したり、重要な操作をまったく行えないようにしたりもできます。ブロックしたサイトは開くことも読むこともできません。</p></div><img class="show-img" src="/img/slides/approve-ja.webp" data-lang-src="/img/slides/approve-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">08</span><h3 data-i18n="feat.9t">複数のエージェントを同時に</h3><p data-i18n="feat.9d">エージェントのセッションごとに別のウィンドウを使うので、互いのタブに触れません。</p></div><img class="show-img" src="/img/slides/panel-ja.webp" data-lang-src="/img/slides/panel-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">09</span><h3 data-i18n="feat.6t">ローカルだけで完結</h3><p data-i18n="feat.6d">サーバーも分析ツールもありません。データは Chrome からパソコン上のエージェントにだけ届きます。</p></div><img class="show-img" src="/img/slides/log-ja.webp" data-lang-src="/img/slides/log-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+    </div>
+    <div class="show-nav"><button class="show-btn" type="button" data-dir="-1" data-i18n-title="show.prev"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></button><span class="show-count">1 / 9</span><button class="show-btn" type="button" data-dir="1" data-i18n-title="show.next"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg></button></div>
+  </div>
+</section>
+
+<section class="agents">
+  <div class="sparkle" aria-hidden="true"></div>
+  <p class="reveal" data-i18n="agents.title">いつものエージェントで動きます</p>
+  <div class="logos reveal">
+    <span><img src="/logos/claudecode.svg" alt="">Claude Code</span>
+    <span><img src="/logos/codex.svg" alt="">Codex</span>
+    <span><img src="/logos/geminicli.svg" alt="">Gemini CLI</span>
+    <span><img src="/logos/antigravity.svg" alt="">Antigravity</span>
+    <span><img src="/logos/opencode.svg" alt="">OpenCode</span>
+    <span><img src="/logos/cursor.svg" alt="">Cursor</span>
+    <span><img src="/logos/vscode.svg" alt="">VS Code</span>
+    <span><img src="/logos/claude.svg" alt="">Claude Desktop</span>
+  </div>
+</section>
+
+<section class="install" id="install">
+  <div class="dream install-dream" aria-hidden="true"><div class="orbs"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div></div>
+  <img class="install-icon reveal" src="/img/icon-512.png" alt="">
+  <h2 data-blur data-i18n="install.title">エージェントにあなたの Chrome を。</h2>
+  <div class="ctas reveal">
+    <a class="btn btn-light store-link" href="#install"><span class="chrome" aria-hidden="true"></span><span data-i18n="cta.add">Chrome に追加</span></a>
+    <button class="cmd dark install-cmd" data-copy="irm https://nabitab.set-up.cloud/install.ps1 | iex"><code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code><span class="cmd-tip" data-i18n="copy">コピー</span></button>
+  </div>
+    <div class="os-switch dark" role="group" aria-label="OS"><button type="button" data-os="agent" data-i18n="os.agent">プロンプト</button><button type="button" data-os="win">Windows</button><button type="button" data-os="mac">macOS</button></div>
+  <p class="note prompt-note" data-i18n="install.promptNote">ターミナルの Claude Code、Codex、Gemini CLI など、コマンドを実行できるエージェントに貼り付けてください。</p>
+  <p class="note store-soon" data-i18n="install.soon">Chrome ウェブストアの審査中です。それまでは GitHub からインストールできます。</p>
+</section>
+
+<section class="contact" id="contact">
+  <div class="contact-grid">
+    <div class="contact-copy reveal">
+      <h2 data-blur data-i18n="contact.title">お問い合わせを送る</h2>
+      <p data-i18n="contact.lead">Nabitab についての質問、不具合の報告、ご提案など、なんでもお送りください。まとまっていなくても大丈夫です。返信はメールでお送りします。</p>
+    </div>
+    <form class="ask reveal" id="ask" novalidate aria-busy="false">
+      <div class="ask-field">
+        <label for="ask-email" data-i18n="contact.email">返信先のメールアドレス</label>
+        <input id="ask-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="255">
+        <p class="ask-err" id="ask-email-err" hidden></p>
+      </div>
+      <div class="ask-field">
+        <label for="ask-message" data-i18n="contact.message">お問い合わせ内容</label>
+        <textarea id="ask-message" name="message" rows="6" required aria-describedby="ask-message-hint"></textarea>
+        <p class="ask-hint" id="ask-message-hint"><span data-i18n="contact.hint">お使いの OS とエージェント、起きたことを書いていただくと、返信が早くなります。</span><span class="ask-count" id="ask-count"></span></p>
+        <p class="ask-err" id="ask-message-err" hidden></p>
+      </div>
+      <div class="hp" aria-hidden="true"><label for="ask-website">Website</label><input id="ask-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+      <div class="ask-consent">
+        <input id="ask-consent" name="consent" type="checkbox" required>
+        <label for="ask-consent" data-i18n="contact.consent">［必須］お問い合わせへの回答のための個人情報の収集・利用に同意します。</label>
+        <details>
+          <summary data-i18n="contact.more">詳細を見る</summary>
+          <dl>
+            <div><dt data-i18n="contact.itemsK">収集項目：</dt><dd data-i18n="contact.itemsV">メールアドレス、お問い合わせ内容、連続投稿防止のための接続IPのハッシュ値</dd></div>
+            <div><dt data-i18n="contact.purposeK">利用目的：</dt><dd data-i18n="contact.purposeV">お問い合わせの確認と回答</dd></div>
+            <div><dt data-i18n="contact.keepK">保管期間：</dt><dd data-i18n="contact.keepV">目的を達成した後、遅滞なく破棄します。消費者の苦情・紛争処理に関する記録は、電子商取引等における消費者保護に関する法律に基づき3年間保管した後に破棄します。</dd></div>
+          </dl>
+          <p data-i18n="contact.decline">同意しないこともできますが、その場合はお問い合わせフォームをご利用いただけません。お問い合わせは Nabitab を開発した SET-UP が対応します。詳しくは<a href="https://set-up.cloud/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>をご確認ください。</p>
+        </details>
+        <p class="ask-err" id="ask-consent-err" hidden></p>
+      </div>
+      <p class="ask-status" id="ask-status" role="status"></p>
+      <button class="btn btn-dark ask-send" type="submit" data-i18n="contact.submit">お問い合わせを送信</button>
+    </form>
+  </div>
+</section>
+
+<footer class="foot">
+  <span>© 2026 Nabitab · <span data-i18n="foot.license">MIT ライセンス</span></span>
+  <span class="foot-links">
+    <a href="https://github.com/teach97/nabitab" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/></svg>GitHub</a>
+    <a class="kofi" href="https://ko-fi.com/setup_cloud" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg><span data-i18n="foot.support">Ko-fi で支援する</span></a>
+    <a href="#contact" data-i18n="contact.title">お問い合わせを送る</a>
+    <a href="/privacy" data-i18n="nav.privacy">プライバシー</a>
+  </span>
+</footer>
+
+<script src="/neon.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

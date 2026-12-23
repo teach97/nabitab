@@ -265,11 +265,12 @@ const langSel = document.querySelector('.lang');
 // /ko·/ja·/zh 주소는 언어별 판입니다(검색 결과에 그 언어 제목이 나오도록 따로 둔 주소). 그 밖에는 저장한 언어, 없으면 브라우저 언어를 씁니다.
 const pathLang = location.pathname.match(/^\/(ko|ja|zh)\/?$/)?.[1] || null;
 let lang = pathLang || localStorage.getItem('lang') || ({ ko: 'ko', ja: 'ja', zh: 'zh' }[navigator.language.slice(0, 2)] || 'en');
-// 검색 결과와 탭에 보이는 제목·설명입니다. 영어는 index.html의 문구를 씁니다.
+// 검색 결과와 탭에 보이는 제목·설명입니다. 영어는 index.html과 같아야 합니다. 여기나 번역을 고치면 build-lang.mjs로 언어별 페이지를 다시 만드십시오.
 const metaDesc = document.querySelector('meta[name="description"]');
-const HEAD = { en: { title: document.title, desc: metaDesc?.content }, ko: { title: 'Nabitab — 가장 빠르고 정확한 AI 에이전트 브라우저 유즈 툴', desc: 'Claude Code, Codex, Gemini CLI 같은 AI 에이전트가 이미 로그인된 내 크롬을 전용 창에서 그대로 씁니다. 정지 버튼으로 언제든 멈출 수 있습니다.' },
-  ja: { title: 'Nabitab — 最速・最高精度の AI エージェント向けブラウザ操作ツール', desc: 'Claude Code、Codex、Gemini CLI などの AI エージェントが、ログイン済みの自分の Chrome を専用ウィンドウでそのまま使えます。停止ボタンでいつでも止められます。' },
-  zh: { title: 'Nabitab — 最快、最准确的 AI 代理浏览器操控工具', desc: '让 Claude Code、Codex、Gemini CLI 等 AI 代理在专用窗口中直接使用你已登录的 Chrome，随时可以用停止按钮中断。' } };
+const HEAD = { en: { title: 'Nabitab — The best browser-use tool for AI agents', desc: 'Nabitab lets AI agents like Claude Code, Codex and Gemini CLI use the Chrome you\'re already signed in to, in their own window, with a Stop button always in reach.' },
+  ko: { title: 'Nabitab(나비탭) — 최고의 AI 에이전트 브라우저 유즈 도구', desc: 'Claude Code, Codex, Gemini CLI 같은 AI 에이전트가 이미 로그인된 내 크롬을 전용 창에서 그대로 씁니다. 정지 버튼으로 언제든 멈출 수 있습니다.' },
+  ja: { title: 'Nabitab — AI エージェント向けの最高のブラウザ操作ツール', desc: 'Claude Code、Codex、Gemini CLI などの AI エージェントが、ログイン済みの自分の Chrome を専用ウィンドウでそのまま使えます。停止ボタンでいつでも止められます。' },
+  zh: { title: 'Nabitab — 最好的 AI 代理浏览器操控工具', desc: '让 Claude Code、Codex、Gemini CLI 等 AI 代理在专用窗口中直接使用你已登录的 Chrome，随时可以用停止按钮中断。' } };
 // 설치는 기본으로 에이전트에게 맡기는 프롬프트를 보여 줍니다(프롬프트에 두 운영체제 명령이 다 있어 에이전트가 고릅니다).
 // 스위치로 Windows·macOS 명령을 직접 고를 수도 있습니다. 설명 문구의 명령은 접속한 기기 기준입니다.
 const CMD = { win: 'irm https://nabitab.set-up.cloud/install.ps1 | iex', mac: 'curl -fsSL https://nabitab.set-up.cloud/install.sh | sh' };

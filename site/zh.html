@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<!-- build-lang.mjs가 만든 파일입니다. 직접 고치지 마십시오. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Nabitab — 最好的 AI 代理浏览器操控工具</title>
+<meta name="description" content="让 Claude Code、Codex、Gemini CLI 等 AI 代理在专用窗口中直接使用你已登录的 Chrome，随时可以用停止按钮中断。">
+<meta property="og:title" content="Nabitab — 最好的 AI 代理浏览器操控工具">
+<meta property="og:description" content="让 Claude Code、Codex、Gemini CLI 等 AI 代理在专用窗口中直接使用你已登录的 Chrome，随时可以用停止按钮中断。">
+<meta property="og:image" content="/img/og.png">
+<link rel="canonical" href="https://nabitab.set-up.cloud/zh">
+<link rel="alternate" hreflang="en" href="https://nabitab.set-up.cloud/">
+<link rel="alternate" hreflang="ko" href="https://nabitab.set-up.cloud/ko">
+<link rel="alternate" hreflang="ja" href="https://nabitab.set-up.cloud/ja">
+<link rel="alternate" hreflang="zh" href="https://nabitab.set-up.cloud/zh">
+<link rel="alternate" hreflang="x-default" href="https://nabitab.set-up.cloud/">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard-jp/dist/web/variable/pretendardvariable-jp-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400..900&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitcount+Single:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="/"><img src="/img/icon-128.png" alt="">Nabitab</a>
+  <nav class="links">
+    <a href="#how" data-i18n="nav.how">使用方法</a>
+    <a href="#benchmarks" data-i18n="nav.bench">基准测试</a>
+    <a href="#features" data-i18n="nav.features">功能</a>
+    <a href="/privacy" data-i18n="nav.privacy">隐私政策</a>
+  </nav>
+  <div class="nav-right">
+    <a class="icon-link" href="https://github.com/teach97/nabitab" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/></svg></a>
+    <a class="icon-link kofi" href="https://ko-fi.com/setup_cloud" target="_blank" rel="noopener" data-i18n-title="foot.support" title="Support"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></a>
+    <select class="lang" aria-label="Language">
+      <option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="zh">中文</option>
+    </select>
+    <a class="btn btn-dark btn-sm store-link" href="#install" data-i18n="cta.add">添加到 Chrome</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="dream hero-dream" aria-hidden="true"><div class="orbs"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div></div>
+  <div class="fly-wrap">
+    <canvas id="butterfly" aria-label="Nabitab butterfly"></canvas>
+    <div class="wordmark" aria-hidden="true"><span id="wordmark">Nabitab</span></div>
+  </div>
+  <div class="hero-copy">
+    <span class="eyebrow" data-i18n="hero.eyebrow">连接 Claude Code、Codex、Antigravity 等各种代理</span>
+    <h1 data-blur data-i18n="hero.title">你的 AI 代理，<br>就在你自己的 Chrome 里</h1>
+    <p class="sub" data-i18n="hero.sub">Nabitab 让代理使用你已经登录的 Chrome。代理在自己的窗口里工作，停止按钮始终触手可及。</p>
+    <div class="ctas">
+      <a class="btn btn-dark store-link" href="#install"><span class="chrome" aria-hidden="true"></span><span data-i18n="cta.addFree">免费添加到 Chrome</span></a>
+      <button class="cmd install-cmd" data-copy="irm https://nabitab.set-up.cloud/install.ps1 | iex"><code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code><span class="cmd-tip" data-i18n="copy">复制</span></button>
+    </div>
+    <div class="os-switch" role="group" aria-label="OS"><button type="button" data-os="agent" data-i18n="os.agent">提示词</button><button type="button" data-os="win">Windows</button><button type="button" data-os="mac">macOS</button></div>
+    <p class="note" data-i18n="hero.note">Windows 10/11 · macOS(测试版)· 免费开源(MIT)</p>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <div class="sparkle" aria-hidden="true"></div>
+  <div class="mini-fly left" aria-hidden="true"></div>
+  <h2 data-blur data-i18n="how.title">三步即可，然后只管开口。</h2>
+  <ol class="steps">
+    <li class="reveal"><span class="num">01</span><h3 data-i18n="how.1t">添加扩展</h3><p data-i18n="how.1d">从 Chrome 应用商店安装 Nabitab。它就在你现在使用的 Chrome 配置文件中运行。</p></li>
+    <li class="reveal"><span class="num">02</span><h3 data-i18n="how.2t">粘贴一行命令</h3><p data-i18n="how.2d">把 <code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code> 粘贴到PowerShell中运行。它会安装助手程序，并把 Chrome 与你的电脑和 AI 代理连接起来。</p></li>
+    <li class="reveal"><span class="num">03</span><h3 data-i18n="how.3t">告诉你的代理</h3><p data-i18n="how.3d">"总结一下我 Gmail 里今天的未读邮件。"代理会打开以你的身份登录的专属窗口。</p></li>
+  </ol>
+</section>
+
+<section class="bench" id="benchmarks">
+  <div class="sparkle" aria-hidden="true"></div>
+  <div class="mini-fly right" aria-hidden="true"></div>
+  <h2 data-blur data-i18n="bench.title">更快，而且能把事做完。</h2>
+  <p class="lead reveal" data-i18n="bench.sub">代理用每个工具从头到尾完成了 20 个真实的网页任务。</p>
+  <div class="stats">
+    <div class="stat reveal"><b data-count="100" data-suffix="%">0%</b><span data-i18n="bench.s1">任务完成率</span></div>
+    <div class="stat reveal"><b data-count="11.0" data-suffix="s" data-dec="1">0s</b><span data-i18n="bench.s2">每个任务的平均用时</span></div>
+    <div class="stat reveal"><b data-count="0.0021" data-prefix="$" data-dec="4">$0</b><span data-i18n="bench.s3">每个任务的平均成本</span></div>
+  </div>
+  <div class="compare reveal">
+    <div class="bars mini" data-max="100">
+      <h3 data-i18n="bench.c1">任务完成率 <em>越高越好</em></h3>
+      <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="100"></i></span><span class="val">100%</span></div>
+      <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="95"></i></span><span class="val">95.0%</span></div>
+      <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="93.3"></i></span><span class="val">93.3%</span></div>
+      <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="75"></i></span><span class="val">75.0%</span></div>
+      <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="75"></i></span><span class="val">75.0%</span></div>
+    </div>
+    <div class="bars mini" data-max="21">
+      <h3 data-i18n="bench.c2">每个任务的平均用时 <em>越短越好</em></h3>
+      <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="11"></i></span><span class="val">11.0 s</span></div>
+      <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="11.8"></i></span><span class="val">11.8 s</span></div>
+      <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="15.3"></i></span><span class="val">15.3 s</span></div>
+      <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="17.8"></i></span><span class="val">17.8 s</span></div>
+      <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="20.6"></i></span><span class="val">20.6 s</span></div>
+    </div>
+    <div class="bars mini" data-max="0.0041">
+      <h3 data-i18n="bench.c3">每个任务的平均成本 <em>越低越好</em></h3>
+      <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="0.0021"></i></span><span class="val">$0.0021</span></div>
+      <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="0.0024"></i></span><span class="val">$0.0024</span></div>
+      <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="0.0025"></i></span><span class="val">$0.0025</span></div>
+      <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="0.0025"></i></span><span class="val">$0.0025</span></div>
+      <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="0.0041"></i></span><span class="val">$0.0041</span></div>
+    </div>
+    <p class="fine" data-i18n="bench.cmpNote">Claude 代理用每个工具把 20 个真实网页任务各执行 3 次，包括表单、iframe、对话框、上传、有机器人防护的网站，以及已登录的 X、Instagram 和 Gmail。 ego lite 在修正了阻止其部分命令的权限设置后，于 2026-12-21 重新测量(当天 Nabitab 为 100%、10.1 秒、$0.0020)。其余数据来自 2026-12-20 的同一轮测试。</p>
+  </div>
+  <div class="bars reveal" data-max="1100">
+    <h3 data-i18n="bench.mem">已打开 Chrome 时打开一个页面的额外内存</h3>
+    <div class="bar me"><span class="name">Nabitab</span><span class="track"><i data-w="165"></i></span><span class="val">150–180 MB</span></div>
+    <div class="bar"><span class="name">Playwright</span><span class="track"><i data-w="665"></i></span><span class="val">665 MB</span></div>
+    <div class="bar"><span class="name">ego lite</span><span class="track"><i data-w="720"></i></span><span class="val">720 MB</span></div>
+    <div class="bar"><span class="name">agent-browser</span><span class="track"><i data-w="979"></i></span><span class="val">979 MB</span></div>
+    <div class="bar"><span class="name">Aside</span><span class="track"><i data-w="1100"></i></span><span class="val">1,100 MB</span></div>
+    <p class="fine" data-i18n="bench.memNote">Nabitab 的数值只包括页面和宿主程序，其他工具的数值还包括它们新启动的整个浏览器。Nabitab 只在你已打开的 Chrome 里多开一个窗口(扩展很多的配置文件中约 240~280 MB)。其他工具要再启动一个浏览器。如果你用 ego lite 或 Aside 代替 Chrome 作为主浏览器，多开一个页面的内存差不多(ego lite 约 210 MB)。在 Windows 11 上测得。</p>
+  </div>
+  <div class="cmp reveal">
+    <h3 data-i18n="cmp.title">各工具功能对比</h3>
+    <p class="fine" data-i18n="cmp.sub">依据我们的实测(2026-12-15)和各工具的公开文档。</p>
+    <div class="cmp-wrap"><table class="cmp-table"></table></div>
+    <p class="fine" data-i18n="cmp.legend">✓ 支持 · △ 需另外模式(Playwright MCP 扩展模式可连接你的 Chrome) · ✕ 不支持 · ? 公开文档中未确认</p>
+  </div>
+</section>
+
+<section class="demo" id="demo">
+  <div class="dream demo-dream" aria-hidden="true"><div class="orbs"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div></div>
+  <div class="demo-copy reveal">
+    <h2 data-blur data-i18n="demo.title">随时看得见，随时停得下。</h2>
+    <p data-i18n="demo.sub">代理在带有发光边框的专属窗口中工作，你的画面和焦点不受影响。按下停止后，在你交还之前，这个窗口归你。</p>
+    <p class="hint" data-i18n="demo.hint">试试按下窗口里的 Stop。</p>
+  </div>
+  <div class="win reveal" id="win">
+    <div class="win-bar"><span class="tab" data-i18n="demo.yourTabs">你的标签页</span><span class="tab on"><img src="/img/icon-128.png" alt=""><span data-i18n="demo.agentTab">代理窗口</span></span></div>
+    <div class="win-body">
+      <div class="form">
+        <div class="field"><label data-i18n="demo.to">收件人</label><div class="input" id="typeTo"></div></div>
+        <div class="field"><label data-i18n="demo.subject">主题</label><div class="input" id="typeSubj"></div></div>
+        <div class="field big"><div class="input" id="typeBody"></div></div>
+        <div class="send" id="sendBtn" data-i18n="demo.send">发送</div>
+      </div>
+      <svg class="cursor" id="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 11-6.5 1.2L16 21l-3 1.4-3.4-6.8L4 20z"/></svg>
+      <div class="pill" id="pill">
+        <img src="/img/icon-128.png" alt="" class="pill-fly">
+        <span class="pill-text" data-i18n="demo.inUse">Nabitab 代理使用中</span>
+        <button class="pill-btn" id="stopBtn" data-i18n="demo.stop">Stop</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="sparkle" aria-hidden="true"></div>
+  <h2 data-blur data-i18n="feat.title">为你真正使用的浏览器打造。</h2>
+  <div class="show reveal" data-show>
+    <div class="show-tabs" role="tablist"></div>
+    <div class="show-track" tabindex="0">
+      <article class="show-slide"><div class="show-card"><span class="num">01</span><h3 data-i18n="feat.1t">沿用你的登录</h3><p data-i18n="feat.1d">Gmail、Instagram、X、公司工具都可以。无需新浏览器，也无需重新登录。</p></div><img class="show-img" src="/img/slides/agent-zh.webp" data-lang-src="/img/slides/agent-{lang}.webp" alt="" width="1280" height="800" loading="eager"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">02</span><h3 data-i18n="feat.2t">专属窗口</h3><p data-i18n="feat.2d">代理在自己的窗口中工作，不会抢走焦点。经你允许后，也能在不切到前台的情况下读取你的标签页。</p></div><img class="show-img" src="/img/slides/window-zh.webp" data-lang-src="/img/slides/window-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">03</span><h3 data-i18n="feat.3t">随时停止</h3><p data-i18n="feat.3d">一键收回窗口。在你交还之前，代理只能读取。</p></div><img class="show-img" src="/img/slides/stop-zh.webp" data-lang-src="/img/slides/stop-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">04</span><h3 data-i18n="feat.4t">任何 MCP 代理</h3><p data-i18n="feat.4d">一键连接 Claude Code、Codex、Gemini CLI、Antigravity、OpenCode、Cursor 和 VS Code。</p></div><img class="show-img" src="/img/slides/agents-zh.webp" data-lang-src="/img/slides/agents-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">05</span><h3 data-i18n="feat.5t">右键发送页面</h3><p data-i18n="feat.5d">把正在看的页面、文字、链接或图片发给代理。除此之外，代理什么也看不到。</p></div><img class="show-img" src="/img/slides/sent-zh.webp" data-lang-src="/img/slides/sent-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">06</span><h3 data-i18n="feat.7t">侧边栏聊天</h3><p data-i18n="feat.7d">按 Alt+Shift+N 或右键，在页面旁打开聊天。直接用你电脑上已登录的 Claude Code 或 Codex，不需要 API 密钥。</p></div><img class="show-img" src="/img/slides/chat-zh.webp" data-lang-src="/img/slides/chat-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">07</span><h3 data-i18n="feat.8t">操作前先询问</h3><p data-i18n="feat.8d">付款、购买等涉及资金的操作,以及删除等无法撤销的操作,代理点击之前会先在代理窗口中请你允许或拒绝。你也可以全部允许,或完全禁止敏感操作。被屏蔽的网站无法打开或读取。</p></div><img class="show-img" src="/img/slides/approve-zh.webp" data-lang-src="/img/slides/approve-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">08</span><h3 data-i18n="feat.9t">多个代理同时工作</h3><p data-i18n="feat.9d">每个代理会话都有自己的窗口，互不干扰彼此的标签页。</p></div><img class="show-img" src="/img/slides/panel-zh.webp" data-lang-src="/img/slides/panel-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+      <article class="show-slide"><div class="show-card"><span class="num">09</span><h3 data-i18n="feat.6t">只在本地</h3><p data-i18n="feat.6d">没有服务器，没有统计分析。数据只从 Chrome 流向你电脑上的代理。</p></div><img class="show-img" src="/img/slides/log-zh.webp" data-lang-src="/img/slides/log-{lang}.webp" alt="" width="1280" height="800" loading="lazy"></article>
+    </div>
+    <div class="show-nav"><button class="show-btn" type="button" data-dir="-1" data-i18n-title="show.prev"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></button><span class="show-count">1 / 9</span><button class="show-btn" type="button" data-dir="1" data-i18n-title="show.next"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg></button></div>
+  </div>
+</section>
+
+<section class="agents">
+  <div class="sparkle" aria-hidden="true"></div>
+  <p class="reveal" data-i18n="agents.title">支持你正在使用的代理</p>
+  <div class="logos reveal">
+    <span><img src="/logos/claudecode.svg" alt="">Claude Code</span>
+    <span><img src="/logos/codex.svg" alt="">Codex</span>
+    <span><img src="/logos/geminicli.svg" alt="">Gemini CLI</span>
+    <span><img src="/logos/antigravity.svg" alt="">Antigravity</span>
+    <span><img src="/logos/opencode.svg" alt="">OpenCode</span>
+    <span><img src="/logos/cursor.svg" alt="">Cursor</span>
+    <span><img src="/logos/vscode.svg" alt="">VS Code</span>
+    <span><img src="/logos/claude.svg" alt="">Claude Desktop</span>
+  </div>
+</section>
+
+<section class="install" id="install">
+  <div class="dream install-dream" aria-hidden="true"><div class="orbs"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div></div>
+  <img class="install-icon reveal" src="/img/icon-512.png" alt="">
+  <h2 data-blur data-i18n="install.title">把你的 Chrome 交给代理。</h2>
+  <div class="ctas reveal">
+    <a class="btn btn-light store-link" href="#install"><span class="chrome" aria-hidden="true"></span><span data-i18n="cta.add">添加到 Chrome</span></a>
+    <button class="cmd dark install-cmd" data-copy="irm https://nabitab.set-up.cloud/install.ps1 | iex"><code>irm https://nabitab.set-up.cloud/install.ps1 | iex</code><span class="cmd-tip" data-i18n="copy">复制</span></button>
+  </div>
+    <div class="os-switch dark" role="group" aria-label="OS"><button type="button" data-os="agent" data-i18n="os.agent">提示词</button><button type="button" data-os="win">Windows</button><button type="button" data-os="mac">macOS</button></div>
+  <p class="note prompt-note" data-i18n="install.promptNote">粘贴给终端里的 Claude Code、Codex、Gemini CLI 等能运行命令的代理。</p>
+  <p class="note store-soon" data-i18n="install.soon">Chrome 应用商店上架审核中。在此之前可以从 GitHub 安装。</p>
+</section>
+
+<section class="contact" id="contact">
+  <div class="contact-grid">
+    <div class="contact-copy reveal">
+      <h2 data-blur data-i18n="contact.title">发送咨询</h2>
+      <p data-i18n="contact.lead">关于 Nabitab 的问题、错误反馈或建议都欢迎发来。还没整理好也没关系。我们会通过邮件回复。</p>
+    </div>
+    <form class="ask reveal" id="ask" novalidate aria-busy="false">
+      <div class="ask-field">
+        <label for="ask-email" data-i18n="contact.email">接收回复的邮箱</label>
+        <input id="ask-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="255">
+        <p class="ask-err" id="ask-email-err" hidden></p>
+      </div>
+      <div class="ask-field">
+        <label for="ask-message" data-i18n="contact.message">咨询内容</label>
+        <textarea id="ask-message" name="message" rows="6" required aria-describedby="ask-message-hint"></textarea>
+        <p class="ask-hint" id="ask-message-hint"><span data-i18n="contact.hint">写明您使用的操作系统、代理以及遇到的情况，我们能更快回复。</span><span class="ask-count" id="ask-count"></span></p>
+        <p class="ask-err" id="ask-message-err" hidden></p>
+      </div>
+      <div class="hp" aria-hidden="true"><label for="ask-website">Website</label><input id="ask-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+      <div class="ask-consent">
+        <input id="ask-consent" name="consent" type="checkbox" required>
+        <label for="ask-consent" data-i18n="contact.consent">[必填] 我同意为答复咨询而收集和使用个人信息。</label>
+        <details>
+          <summary data-i18n="contact.more">查看详情</summary>
+          <dl>
+            <div><dt data-i18n="contact.itemsK">收集项目：</dt><dd data-i18n="contact.itemsV">邮箱地址、咨询内容，以及用于防止刷屏的访问 IP 哈希值</dd></div>
+            <div><dt data-i18n="contact.purposeK">使用目的：</dt><dd data-i18n="contact.purposeV">确认并答复咨询</dd></div>
+            <div><dt data-i18n="contact.keepK">保存期限：</dt><dd data-i18n="contact.keepV">目的达成后立即销毁。有关消费者投诉和纠纷处理的记录，依据《电子商务等消费者保护法》保存 3 年后销毁。</dd></div>
+          </dl>
+          <p data-i18n="contact.decline">您可以不同意，但这样将无法使用咨询表单。咨询由 Nabitab 的开发者 SET-UP 处理。详情请查看<a href="https://set-up.cloud/privacy" target="_blank" rel="noopener">隐私政策</a>。</p>
+        </details>
+        <p class="ask-err" id="ask-consent-err" hidden></p>
+      </div>
+      <p class="ask-status" id="ask-status" role="status"></p>
+      <button class="btn btn-dark ask-send" type="submit" data-i18n="contact.submit">发送咨询</button>
+    </form>
+  </div>
+</section>
+
+<footer class="foot">
+  <span>© 2026 Nabitab · <span data-i18n="foot.license">MIT 许可证</span></span>
+  <span class="foot-links">
+    <a href="https://github.com/teach97/nabitab" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/></svg>GitHub</a>
+    <a class="kofi" href="https://ko-fi.com/setup_cloud" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg><span data-i18n="foot.support">在 Ko-fi 上赞助</span></a>
+    <a href="#contact" data-i18n="contact.title">发送咨询</a>
+    <a href="/privacy" data-i18n="nav.privacy">隐私政策</a>
+  </span>
+</footer>
+
+<script src="/neon.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
