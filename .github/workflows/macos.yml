@@ -63,7 +63,7 @@ jobs:
           while :; do
             run=$(gh run list --workflow macos.yml --event push --commit "$GITHUB_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty') || run=
             state=missing
-            [ -z "$run" ] || state=$(gh run view "$run" --json status,jobs --jq '.status + " " + (.jobs[0].conclusion // "")') || state=unknown
+            [ -z "$run" ] || state=$(gh run view "$run" --json status,jobs --jq '.status + " " + (.jobs[] | select(.name == "build") | .conclusion)') || state=unknown
             echo "$(date +%H:%M:%S) ${run:-none} $state"
             case "$state" in
               "completed success") break ;;
