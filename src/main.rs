@@ -278,6 +278,10 @@ fn run_cli(args: Vec<String>) -> Result<(), String> {
             opts.insert("space".into(), json!(v));
         }
     }
+    // 클로드 코드가 실행한 명령에는 이 환경 변수가 있습니다. 사용자 패널에서 누가 쓰는 창인지 보여 주는 데 씁니다.
+    if std::env::var_os("CLAUDECODE").is_some() {
+        opts.insert("agent".into(), json!("Claude Code"));
+    }
     // profiles name <이름>은 고른 프로필의 확장에 보내는 profile 명령입니다.
     let cmd = if cmd == "profiles" { "profile".to_string() } else { cmd };
     // shot [대상] [경로]: 첫 인자가 참조·선택자면 대상, 아니면 경로입니다. pdf [경로].

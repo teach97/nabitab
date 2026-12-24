@@ -1,7 +1,7 @@
-// 툴바 팝업 화면: 지금 작업 중인 공간 수, 승인 요청, 작업 공간 목록과 정지·재개·닫기, 전체 정지, 설정 메뉴.
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+// 툴바 팝업 화면: 지금 작업 중인 공간 수, 승인 요청, 상태별 작업 공간 목록과 정지·재개·닫기, 전달한 항목으로 채팅 시작, 설정 메뉴.
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'motion/react';
-import { call, type Agent, type Settings, type Space, type State } from './api';
+import { call, type Agent, type InboxItem, type Settings, type Space, type State } from './api';
 import { DICTS, type Dict } from './i18n';
 import { Icon } from './icons';
 import { AGENT_INSTALL_PROMPT, ALL_SECTIONS, INSTALL_CMD, IS_MAC, NAV, REPO_URL, SITE_URL, SUPPORT_URL, type Section } from './nav';
@@ -10,12 +10,25 @@ import { SectionBody, saveSettings } from './sections';
 import iconUrl from '../../extension/icons/icon-32.png';
 
 const ACTIVE_MS = 30000;
-function statusOf(s: Space, t: Dict) {
-  if (s.owned === 'handoff') return t.handoff;
-  if (s.owned) return t.stopped;
-  // 명령이 돌고 있거나 마지막 명령 뒤 30초 안이면 "사용 중", 그보다 오래 쉬고 있으면 "대기 중"입니다.
-  return s.busy || (s.lastUsed != null && Date.now() - s.lastUsed < ACTIVE_MS) ? t.inUse : t.agentIdle;
+const SENT_SHOWN = 5; // 안 읽은 전달 항목은 이만큼만 보여 주고 나머지는 개수로 알립니다.
+// 작업 공간을 셋으로 나눕니다: 사용자가 맡은 것(mine), 에이전트가 일하는 것(working), 끝났거나 쉬는 것(idle).
+// 명령이 돌고 있거나 마지막 명령 뒤 30초 안이면 일하는 것으로 봅니다(창 위 상태 표시와 같은 기준).
+function phaseOf(s: Space): 'mine' | 'working' | 'idle' {
+  if (s.owned) return 'mine';
+  if (s.task?.done) return 'idle';
+  return s.busy || s.approval || (s.lastUsed != null && Date.now() - s.lastUsed < ACTIVE_MS) ? 'working' : 'idle';
 }
+const minutes = (at: number) => Math.max(0, Math.floor((Date.now() - at) / 60000));
+function detailOf(s: Space, t: Dict) {
+  const done = s.task?.done;
+  const result = done?.text ? `“${done.text}”` : '';
+  if (s.owned) return [s.owned === 'handoff' ? t.handoff : t.stopped, result || site(s.url)];
+  if (done) return [t.finished, t.ago(minutes(done.at)), result];
+  const page = site(s.url) || t.noPage;
+  return phaseOf(s) === 'working' ? [page, t.tabCount(s.tabs)] : [t.quiet(minutes(s.lastUsed ?? Date.now())), page];
+}
+const join = (parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
+const nameOf = (s: Space) => join([s.task?.agent, s.task?.title || s.name]);
 const site = (url: string) => {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
 };
@@ -27,6 +40,7 @@ const slide: Variants = {
   exit: (dir: number) => ({ x: dir * -28, opacity: 0, transition: { duration: 0.12, ease: 'easeIn' } }),
 };
 const spring = { type: 'spring', stiffness: 520, damping: 38 } as const;
+const rowMotion = { initial: { opacity: 0, height: 0 }, animate: { opacity: 1, height: 'auto' }, exit: { opacity: 0, height: 0, transition: { duration: 0.15 } }, transition: spring } as const;
 const press = { whileTap: { scale: 0.94 }, transition: { type: 'spring', stiffness: 600, damping: 30 } } as const;
 
 // 팝업과 페이지 위 패널이 같이 쓰는 화면입니다. 메뉴를 누르면 그 설정을 이 화면 안에서 바로 바꿉니다.
@@ -35,9 +49,12 @@ const press = { whileTap: { scale: 0.94 }, transition: { type: 'spring', stiffne
 // 사이드 패널은 사용자 동작 안에서만 열리므로 창 번호는 미리 받아 둡니다.
 let currentWindow: number | undefined;
 chrome.windows?.getCurrent().then((w) => { currentWindow = w.id; }, () => {});
-function openChat() {
-  if (chrome.sidePanel && currentWindow != null) chrome.sidePanel.open({ windowId: currentWindow }).then(() => window.close(), () => {});
-  else call('openChat').catch(() => {});
+// inbox면 안 읽은 전달 항목을 채팅에 붙여 시작합니다. 어느 창의 채팅이 받을지는 chatInbox에 적습니다.
+function openChat(inbox = false) {
+  if (chrome.sidePanel && currentWindow != null) {
+    if (inbox) chrome.storage.session.set({ chatInbox: currentWindow });
+    chrome.sidePanel.open({ windowId: currentWindow }).then(() => window.close(), () => {});
+  } else call('openChat', { inbox }).catch(() => {});
 }
 
 export function PopupView({ onClose, panel = false }: { onClose: () => void; panel?: boolean }) {
@@ -50,6 +67,7 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
   const [dir, setDir] = useState(1);
   const [saved, setSaved] = useState(false);
   const [hover, setHover] = useState<Section | null>(null);
+  const [showRead, setShowRead] = useState(false);
 
   const refresh = () => call<State>('state').then(setState, (e) => setError(String(e.message)));
   useEffect(() => {
@@ -99,10 +117,47 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
 
   const spaces = state?.spaces || [];
 
-  const inbox = state?.inbox || [];
-  const working = spaces.filter((s) => s.busy && !s.owned);
+  const unread = (state?.inbox || []).filter((x) => !x.read);
+  const read = (state?.inbox || []).filter((x) => x.read);
+  const mine = spaces.filter((s) => phaseOf(s) === 'mine');
+  const working = spaces.filter((s) => phaseOf(s) === 'working');
+  const idle = spaces.filter((s) => phaseOf(s) === 'idle');
   const asking = spaces.filter((s) => s.approval);
-  const stoppable = spaces.some((s) => !s.owned);
+  const closeAll = () => Promise.all(idle.map((s) => call('close', { name: s.name }))).then(refresh, (e) => setError(String(e.message)));
+
+  const spaceRow = (s: Space) => {
+    const phase = phaseOf(s);
+    return (
+      <motion.div className="row" key={s.name} {...rowMotion}>
+        <button className="row-main" title={t.show} onClick={() => act('focus', { name: s.name })}>
+          {phase === 'idle' && s.task?.done ? <span className="done"><Icon name="check" size={13} /></span> : <span className={`dot ${phase === 'working' ? 'on' : phase === 'mine' ? 'own' : ''}`} />}
+          <span className="row-col">
+            <span className="row-name">{nameOf(s)}</span>
+            <span className="row-site">{join(detailOf(s, t))}</span>
+          </span>
+        </button>
+        {phase === 'mine' && <motion.button className="icon-btn" title={t.resume} aria-label={t.resume} onClick={() => act('resume', { name: s.name })} {...press}><Icon name="play" size={14} /></motion.button>}
+        {phase === 'working' && <motion.button className="icon-btn" title={t.stop} aria-label={t.stop} onClick={() => act('stop', { name: s.name })} {...press}><Icon name="pause" size={14} /></motion.button>}
+        <motion.button className="icon-btn" title={t.close} aria-label={t.close} onClick={() => act('close', { name: s.name })} {...press}><Icon name="x" size={14} /></motion.button>
+      </motion.div>
+    );
+  };
+  const spaceList = (title: string, list: Space[], head?: ReactNode) => !!list.length && (
+    <div className="list">
+      <div className="list-title">{title}{head}</div>
+      <AnimatePresence initial={false}>{list.map(spaceRow)}</AnimatePresence>
+    </div>
+  );
+  const inboxRow = (x: InboxItem) => (
+    <motion.div className="row" key={x.id} {...rowMotion}>
+      <button className="row-main row-open" title={`${t.sentOpen}\n${x.url}`} onClick={() => call('openInbox', { id: x.id }).then(onClose, (e) => setError(String(e.message)))}>
+        <span className={`dot ${x.read ? '' : 'sent'}`} />
+        <span className="row-name sent-title">{x.title || site(x.url)}</span>
+        {x.kind !== 'page' && <span className="row-site sent-kind">{t.sentKind[x.kind]}</span>}
+      </button>
+      <motion.button className="icon-btn" title={t.sentRemove} aria-label={t.sentRemove} onClick={() => act('removeInbox', { id: x.id })} {...press}><Icon name="x" size={14} /></motion.button>
+    </motion.div>
+  );
 
   let view;
   if (section && state) {
@@ -134,14 +189,14 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
             <img src={iconUrl} alt="" width={16} height={16} />
             Nabitab
           </a>
-          <motion.button className="pill chat-open" onClick={openChat} {...press}><Icon name="arrow" size={13} />{t.openChat}</motion.button>
+          <motion.button className="pill chat-open" onClick={() => openChat()} {...press}><Icon name="arrow" size={13} />{t.openChat}</motion.button>
           <motion.button className="pill chat-open" title={t.dashboard} onClick={() => openSection('agents')} {...press}><Icon name="dashboard" size={13} />{t.dashboard}</motion.button>
         </div>
 
         <div className="now">
           <div className="now-top">
             <span>{working.length ? t.workingNow : t.idleNow}</span>
-            <span className="now-site">{working[0] ? `${working[0].name} · ${site(working[0].url)}` : ''}</span>
+            <span className="now-site">{working[0] ? join([working[0].task?.title || working[0].name, site(working[0].url)]) : ''}</span>
           </div>
           <div className="now-num">
             <Counter value={working.length} minDigits={2} fontSize={56} textColor="#f2f2f3" fontWeight={400}
@@ -177,49 +232,29 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
           ))}
         </AnimatePresence>
 
-        <div className="list">
-          <div className="list-title">{t.spaces}</div>
-          {!spaces.length && <div className="empty">{t.noSpaces}</div>}
-          <AnimatePresence initial={false}>
-            {spaces.map((s) => (
-              <motion.div className="row" key={s.name} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0, transition: { duration: 0.15 } }} transition={spring}>
-                <button className="row-main" title={t.show} onClick={() => act('focus', { name: s.name })}>
-                  <span className={`dot ${s.busy && !s.owned ? 'on' : ''} ${s.owned ? 'own' : ''}`} />
-                  <span className="row-name">{s.name}</span>
-                  <span className="row-site">{site(s.url)}</span>
-                </button>
-                <span className="row-state">{statusOf(s, t)}</span>
-                {s.owned
-                  ? <motion.button className="icon-btn" title={t.resume} aria-label={t.resume} onClick={() => act('resume', { name: s.name })} {...press}><Icon name="play" size={14} /></motion.button>
-                  : <motion.button className="icon-btn" title={t.stop} aria-label={t.stop} onClick={() => act('stop', { name: s.name })} {...press}><Icon name="pause" size={14} /></motion.button>}
-                <motion.button className="icon-btn" title={t.close} aria-label={t.close} onClick={() => act('close', { name: s.name })} {...press}><Icon name="x" size={14} /></motion.button>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
-
-        {!!inbox.length && (
+        {!spaces.length && (
           <div className="list">
-            <div className="list-title">{t.sentTitle}</div>
-            <AnimatePresence initial={false}>
-              {inbox.map((x) => (
-                <motion.div className="row" key={x.id} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0, transition: { duration: 0.15 } }} transition={spring}>
-                  <button className="row-main row-open" title={`${t.sentOpen}\n${x.url}`} onClick={() => call('openInbox', { id: x.id }).then(onClose, (e) => setError(String(e.message)))}>
-                    <span className={`dot ${x.read ? '' : 'sent'}`} />
-                    <span className="row-name sent-title">{x.title || site(x.url)}</span>
-                    <span className="row-site sent-kind">{t.sentKind[x.kind] || ''}</span>
-                  </button>
-                  <span className="row-state">{x.read ? t.sentRead : t.sentWaiting}</span>
-                  <motion.button className="icon-btn" title={t.sentRemove} aria-label={t.sentRemove} onClick={() => act('removeInbox', { id: x.id })} {...press}><Icon name="x" size={14} /></motion.button>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+            <div className="list-title">{t.spaces}</div>
+            <div className="empty">{t.noSpaces}</div>
+          </div>
+        )}
+        {spaceList(t.groupMine, mine)}
+        {spaceList(t.groupWorking, working, working.length > 1 && <motion.button className="pill ghost sm" onClick={() => act('stopAll')} {...press}>{t.stopAll}</motion.button>)}
+        {spaceList(t.groupIdle, idle, <><em>{idle.length}</em><motion.button className="pill ghost sm" onClick={closeAll} {...press}>{t.closeAll}</motion.button></>)}
+
+        {!!(unread.length || read.length) && (
+          <div className="list">
+            <div className="list-title">{t.sentTitle}{!!unread.length && <em>{t.unread(unread.length)}</em>}</div>
+            <AnimatePresence initial={false}>{unread.slice(0, SENT_SHOWN).map(inboxRow)}</AnimatePresence>
+            {unread.length > SENT_SHOWN && <div className="empty">{t.sentMore(unread.length - SENT_SHOWN)}</div>}
+            {!!unread.length && <motion.button className="pill white wide" onClick={() => openChat(true)} {...press}>{t.sentChat(unread.length)}</motion.button>}
+            {!!read.length && (
+              <button className="fold" aria-expanded={showRead} onClick={() => setShowRead(!showRead)}><i>▸</i>{t.sentReadCount(read.length)}</button>
+            )}
+            <AnimatePresence initial={false}>{showRead && read.map(inboxRow)}</AnimatePresence>
           </div>
         )}
 
-        {stoppable && <motion.button className="pill white wide" onClick={() => act('stopAll')} {...press}>{t.stopAll}</motion.button>}
         {error && <div className="err">{error}</div>}
         <nav className="menu" onPointerLeave={() => setHover(null)}>
           {NAV.map((n, i) => (

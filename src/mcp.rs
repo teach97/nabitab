@@ -6,6 +6,8 @@ use std::sync::OnceLock;
 
 /// 이 MCP 서버가 쓰는 작업 공간입니다. Claude 세션마다 MCP 서버가 따로 실행되므로 공간도 세션마다 나뉩니다.
 static SPACE: OnceLock<String> = OnceLock::new();
+/// 이 서버를 켠 에이전트의 이름입니다(initialize의 clientInfo). 사용자 패널에서 누가 쓰는 창인지 보여 줍니다.
+static AGENT: OnceLock<String> = OnceLock::new();
 
 const INSTRUCTIONS: &str = "Drives tabs in an agent-only window of the user's real Chrome profile (with its logged-in sessions). \
 Get element refs (e12) with snapshot, then use them in click and type. Refs expire when the page changes, so run snapshot again. \
@@ -15,6 +17,7 @@ Group several actions with batch to save round trips. \
 This server uses its own workspace (window), so it never mixes with other agents' tabs. \
 If the user allows it in settings, tabs also lists the user's own tabs; pass a tab number to read or act on one of them without bringing it to the front. \
 If tabs says \"Use your open tabs first\" is on, check the user's tabs before opening a page; navigate then reuses a user's tab that already shows the address and tells you its number. The window closes when the server ends (unless it was handed to the user with handoff). \
+The user watches a panel that lists your work: name it with task (action start) when you begin, and when everything the user asked for is finished, call task (action done) with a one-line result in the user's language. \
 For anything the other tools cannot do, send a raw CDP command with cdp. \
 When the user presses Stop in the agent window or you call handoff, the workspace passes to the user and action tools are refused. Use reclaim only after the user confirms they are done.";
 
@@ -95,12 +98,15 @@ fn serve() {
         let Some(id) = msg.get("id").cloned() else { continue }; // 알림에는 응답하지 않습니다.
         let p = &msg["params"];
         let reply = match msg["method"].as_str().unwrap_or("") {
-            "initialize" => json!({ "jsonrpc": "2.0", "id": id, "result": {
+            "initialize" => {
+                AGENT.set(agent_name(&p["clientInfo"])).ok();
+                json!({ "jsonrpc": "2.0", "id": id, "result": {
                 "protocolVersion": p["protocolVersion"].as_str().unwrap_or("2025-06-18"),
                 "capabilities": { "tools": {} },
                 "serverInfo": { "name": "nabitab", "version": env!("CARGO_PKG_VERSION") },
                 "instructions": INSTRUCTIONS,
-            }}),
+            }})
+            }
             "ping" => json!({ "jsonrpc": "2.0", "id": id, "result": {} }),
             "tools/list" => json!({ "jsonrpc": "2.0", "id": id, "result": { "tools": tools() } }),
             "tools/call" => json!({ "jsonrpc": "2.0", "id": id, "result": call(p["name"].as_str().unwrap_or(""), &p["arguments"]) }),
@@ -111,11 +117,22 @@ fn serve() {
     }
 }
 
+/// 에이전트가 알려 준 표시 이름을 쓰고, 없으면 내부 이름을 읽기 좋게 바꿉니다(codex-mcp-client -> Codex).
+fn agent_name(info: &Value) -> String {
+    if let Some(title) = info["title"].as_str().filter(|t| !t.trim().is_empty()) {
+        return title.trim().to_string();
+    }
+    let name = info["name"].as_str().unwrap_or_default();
+    name.strip_suffix("-mcp-client").unwrap_or(name).split(['-', '_', ' ']).filter(|w| !w.is_empty())
+        .map(|w| { let mut c = w.chars(); c.next().map(|f| f.to_uppercase().chain(c).collect::<String>()).unwrap_or_default() })
+        .collect::<Vec<_>>().join(" ")
+}
+
 fn tools() -> Value {
     let tab = json!({ "type": "integer", "description": "Tab number. Defaults to the active tab of the agent window. Can also be one of the user's own tabs listed by tabs, if the user allows it" });
     let tool = |name: &str, desc: &str, props: Value, required: &[&str]| {
         let mut props = props;
-        if !["handoff", "batch", "reclaim", "inbox"].contains(&name) {
+        if !["handoff", "batch", "reclaim", "inbox", "task"].contains(&name) {
             props["tab"] = tab.clone();
         }
         json!({ "name": name, "description": desc, "inputSchema": { "type": "object", "properties": props, "required": required } })
@@ -137,6 +154,9 @@ fn tools() -> Value {
             "target": { "type": "string" }, "files": { "type": "array", "items": { "type": "string" }, "description": "File paths" } }), &["target", "files"]),
         tool("inbox", "Read the pages (URL, title, text), selected text, links, and images the user sent from their own tabs with right-click > 'Send to Nabitab agent'. Use it when the user says they sent you something. mode: new (default, only unread items, then marks them read), all, clear", json!({
             "mode": { "type": "string", "enum": ["new", "all", "clear"] } }), &[]),
+        tool("task", "Tell the user what you are working on. Their panel lists every agent window and cannot tell a finished one from one that is still thinking, so call start with a short name when you begin and done with a one-line result once everything the user asked for is finished. Write in the user's language. If the user still has to act in the window (log in, review, submit), call done or start first, then handoff.", json!({
+            "action": { "type": "string", "enum": ["start", "done"] },
+            "text": { "type": "string", "description": "start: what you are doing, in a few words. done: the result in one line" } }), &["action"]),
         tool("downloads", "Show recent files downloaded by agent tabs and where they were saved.", json!({
             "wait": { "type": "boolean", "description": "If true, wait until downloads in progress finish." }, "timeout": { "type": "integer" } }), &[]),
         tool("type", "Type text. If ref (a ref or selector) is given, click it first.", json!({
@@ -257,6 +277,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         "upload" => ("upload", [req("target")?].into_iter().chain(crate::upload_paths(&strings(&a["files"]))?).collect()),
         "downloads" => ("downloads", vec![]),
         "inbox" => ("inbox", a["mode"].as_str().filter(|m| *m != "new").map(str::to_string).into_iter().collect()),
+        "task" => ("task", [req("action")?].into_iter().chain(a["text"].as_str().map(str::to_string)).collect()),
         "type" => ("type", a["ref"].as_str().map(str::to_string).into_iter().chain([req("text")?]).collect()),
         "paste" => ("paste", a["ref"].as_str().map(str::to_string).into_iter().chain([req("text")?]).collect()),
         "press" => ("press", vec![req("key")?]),
@@ -314,7 +335,7 @@ fn step(name: &str, a: &Value) -> Result<Vec<Value>, String> {
         "cdp" => ("cdp", [req("method")?].into_iter().chain(a["params"].is_object().then(|| a["params"].to_string())).collect()),
         _ => return Err(t!("알 수 없는 도구입니다: {name}", "Unknown tool: {name}", "不明なツールです: {name}", "未知的工具：{name}")),
     };
-    let mut args = json!({ "argv": argv, "space": SPACE.get() });
+    let mut args = json!({ "argv": argv, "space": SPACE.get(), "agent": AGENT.get() });
     for k in ["tab", "timeout", "limit", "scrolls", "max", "depth"] {
         if let Some(n) = a[k].as_u64() {
             args[k] = json!(n);

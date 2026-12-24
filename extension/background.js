@@ -201,7 +201,7 @@ const IDLE_DETACH_MS = 30000;
 // 선택자·참조 대상이 나타나고 조작 가능해질 때까지 기다리는 기본 시간입니다.
 const DEFAULT_TIMEOUT = 5000;
 // 대화상자가 열려 있는 동안 실행할 수 있는 명령입니다. 나머지는 페이지가 멈춰 있으므로 먼저 대화상자를 처리해야 합니다.
-const DIALOG_OK = new Set(['status', 'tabs', 'use', 'close', 'dialog', 'shot', 'handoff', 'reload', 'downloads', 'spaces', 'release']);
+const DIALOG_OK = new Set(['task', 'status', 'tabs', 'use', 'close', 'dialog', 'shot', 'handoff', 'reload', 'downloads', 'spaces', 'release']);
 let inflight = 0;
 let idleTimer = null;
 const dialogWaiters = new Set();
@@ -213,10 +213,10 @@ let lastCommandAt = 0;
 // 사람이 낼 수 없는 연타(특히 batch)를 막는 것이 목적입니다. 규칙은 chrome.storage.local의 pace에 저장합니다.
 // 작업 공간을 사용자가 쓰는 동안에도 쓸 수 있는 명령(읽기와 관리)입니다.
 // 탭을 보지 않는 명령입니다(막은 사이트 확인을 하지 않습니다).
-const NO_TAB = new Set(['inbox', 'status', 'tabs', 'spaces', 'release', 'reclaim', 'handoff', 'reload', 'profile', 'pace', 'downloads', 'log', 'net', 'close', 'use', 'open', 'go']);
+const NO_TAB = new Set(['inbox', 'task', 'status', 'tabs', 'spaces', 'release', 'reclaim', 'handoff', 'reload', 'profile', 'pace', 'downloads', 'log', 'net', 'close', 'use', 'open', 'go']);
 // 마우스 입력을 보낼 수 있는 명령: 도는 동안 창의 상태 표시가 클릭을 통과시켜, 에이전트의 클릭이 표시에 걸리지 않게 합니다.
 const POINTER = new Set(['click', 'dblclick', 'hover', 'drag', 'select', 'upload', 'type', 'paste', 'scroll', 'mouse', 'cdp']);
-const USER_OK = new Set(['inbox', 'status', 'tabs', 'spaces', 'snap', 'text', 'extract', 'shot', 'downloads', 'net', 'log', 'pdf', 'profile', 'pace', 'release', 'reclaim', 'handoff', 'reload']);
+const USER_OK = new Set(['inbox', 'task', 'status', 'tabs', 'spaces', 'snap', 'text', 'extract', 'shot', 'downloads', 'net', 'log', 'pdf', 'profile', 'pace', 'release', 'reclaim', 'handoff', 'reload']);
 const PACED = new Set(['click', 'dblclick', 'drag', 'type', 'paste', 'press', 'select', 'upload']);
 const DEFAULT_PACE = { 'instagram.com': [1000, 3000], 'x.com': [1000, 3000], 'facebook.com': [1000, 3000], 'threads.com': [1000, 3000] };
 const paceLast = new Map(); // 규칙(호스트) -> 마지막 쓰기 동작 시각(예약된 시각 포함)
@@ -244,6 +244,12 @@ async function pace(a, scale = 1) {
   paceLast.set(rule, at);
   if (at > now) await sleep(at - now);
   return at > now ? { rule, ms: at - now } : null;
+}
+
+// 탭에서 일하는 명령이 오면 그 작업 공간을 쓰는 에이전트를 적어 두고, 끝났다는 표시를 거둡니다(일을 다시 시작한 것이므로).
+function noteWork(space, msg) {
+  if (NO_TAB.has(msg.cmd) && msg.cmd !== 'open' && msg.cmd !== 'go') return;
+  tasks.set(space, { ...tasks.get(space), agent: String(msg.args?.agent || '').slice(0, 40), done: null });
 }
 
 async function onMessage(msg) {
@@ -283,6 +289,7 @@ async function onMessage(msg) {
     // 조작 명령이 도는 동안에는 창 표시를 '작업 중'으로 바꿉니다. 상태 표시가 클릭을 통과시키는 것은 마우스 입력을 실제로 보내는 동안뿐이고(inputGate),
     // 나머지 시간에는 사용자가 표시를 누르거나 끌 수 있습니다.
     busySpace = !USER_OK.has(msg.cmd) && spaces.get(space);
+    noteWork(space, msg);
     if (busySpace) {
       busySpace.busy = (busySpace.busy || 0) + 1;
       if (POINTER.has(msg.cmd)) busySpace.pointer = (busySpace.pointer || 0) + 1;
@@ -315,7 +322,7 @@ async function onMessage(msg) {
   } else if (!NO_TAB.has(msg.cmd)) {
     // 읽기 명령은 "작업 중"으로 바꾸지 않지만, 읽는 동안 표시가 쉬는 상태로 넘어가지 않게 마지막 사용 시각을 알립니다.
     const s = spaces.get(msg.args?.space || DEFAULT_SPACE);
-    if (s?.currentTab != null) pushUi(s.currentTab, { since: 0 });
+    if (s?.currentTab != null) pushUi(s.currentTab, { since: 0, done: false });
   }
   port?.postMessage(reply);
   logAction(msg, reply, Date.now() - started, ['open', 'go', 'crawl'].includes(msg.cmd) ? String(msg.args?.argv?.[0] || '') : msg.__url);
@@ -412,7 +419,7 @@ const UI_SKIP = /^(chrome|edge|about|devtools|chrome-extension|view-source):|^ht
 function uiState(name) {
   const s = spaces.get(name);
   const set = settingsCache || DEFAULT_SETTINGS;
-  return { owned: s?.userOwned || false, busy: !!s?.busy, since: s?.lastUsed ? Date.now() - s.lastUsed : null, input: inputOn.has(s?.currentTab), approval: s?.approval?.desc || null, approvalKind: s?.approval?.kind || 'click', glow: set.glow, hideIdle: set.detachNow, pillPos: set.pillPos, lang: uiLang(set) };
+  return { owned: s?.userOwned || false, done: !!tasks.get(name)?.done, busy: !!s?.busy, since: s?.lastUsed ? Date.now() - s.lastUsed : null, input: inputOn.has(s?.currentTab), approval: s?.approval?.desc || null, approvalKind: s?.approval?.kind || 'click', glow: set.glow, hideIdle: set.detachNow, pillPos: set.pillPos, lang: uiLang(set) };
 }
 // 대화상자가 열린 페이지나 멈춘 페이지는 답하지 않으므로, 표시 때문에 명령이 늦어지지 않게 짧게만 기다립니다.
 const UI_WAIT_MS = 300;
@@ -666,17 +673,19 @@ async function spaceSummary() {
   for (const [name, s] of spaces) {
     const tabs = await spaceTabs(name, { create: false }).catch(() => []);
     const cur = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.active);
-    out.push({ name, tabs: tabs.length, title: cur?.title || '', url: cur?.url || '', busy: !!s.busy, owned: s.userOwned || false, approval: s.approval?.desc || null, approvalKind: s.approval?.kind || 'click', lastUsed: s.lastUsed || null });
+    out.push({ name, tabs: tabs.length, title: cur?.title || '', url: cur?.url || '', busy: !!s.busy, owned: s.userOwned || false, approval: s.approval?.desc || null, approvalKind: s.approval?.kind || 'click', lastUsed: s.lastUsed || null, task: tasks.get(name) || null });
   }
   return out;
 }
 const API = {
   async state() {
     const set = await settings();
-    // 패널에는 전달한 항목 중 최근 5개만, 본문 없이 보냅니다.
-    const inbox = (await inboxItems()).slice(-5).reverse().map(({ id, kind, title, url, link, image, at, read }) => ({ id, kind, title, url: link || image || url, at, read: !!read }));
+    // 패널에는 전달한 항목을 본문 없이 최근 것부터 보냅니다.
+    const inbox = (await inboxItems()).reverse().map(({ id, kind, title, url, link, image, at, read }) => ({ id, kind, title, url: link || image || url, at, read: !!read }));
     return { connected: !!port, version: chrome.runtime.getManifest().version, profile: await profileInfo(), spaces: await spaceSummary(), inbox, settings: set, lang: uiLang(set) };
   },
+  // 채팅에 붙여 보낸 항목을 읽음으로 표시합니다.
+  async readInbox({ ids }) { await saveInbox((await inboxItems()).map((x) => (ids.includes(x.id) ? { ...x, read: true } : x))); },
   async removeInbox({ id }) { await saveInbox((await inboxItems()).filter((x) => x.id !== id)); },
   // 전달한 항목을 누르면 그 페이지가 열린 사용자 탭으로 갑니다. 탭이 닫혔으면 새 탭으로 엽니다(에이전트 창의 탭은 제외).
   async openInbox({ id }) {
@@ -750,7 +759,10 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (!m?.nabitabApi || !apiAllowed(sender)) return;
   // 패널의 채팅 버튼: 사용자 동작이 이어지도록 기다리지 않고 바로 엽니다.
   if (m.nabitabApi === 'openChat') {
-    openChat(sender.tab?.windowId ?? m.args?.windowId);
+    const windowId = sender.tab?.windowId ?? m.args?.windowId;
+    openChat(windowId);
+    // 안 읽은 전달 항목을 붙여 시작할 창입니다. 사이드 채팅(sidepanel.tsx)이 읽고 지웁니다.
+    if (m.args?.inbox) chrome.storage.session.set({ chatInbox: windowId });
     return void reply({ ok: true, result: null });
   }
   const fn = API[m.nabitabApi];
@@ -764,6 +776,9 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
 // 이름 -> { winId, currentTab, popupWins, notes(명령 사이에 생긴 안내), userOwned(handoff로 사용자에게 넘김) }
 const DEFAULT_SPACE = 'default';
 const spaces = new Map();
+// 에이전트가 알려 준 일의 이름과 결과입니다(task 명령). 창을 열기 전에도 받으므로 작업 공간과 따로 둡니다.
+// 이름 -> { agent(에이전트 이름), title(하는 일), done({ text, at } 또는 null) }
+const tasks = new Map();
 const creating = new Map(); // 이름 -> 창을 만드는 중인 Promise(같은 공간의 창이 두 번 생기지 않게 합니다)
 
 const SPACE_NAME = /^[\w.-]{1,40}$/;
@@ -834,6 +849,7 @@ const ready = (async () => {
   for (const [name, v] of Object.entries({ ...carried, ...saved })) {
     if (!(await chrome.windows.get(v.winId).catch(() => null))) continue;
     spaces.set(name, { winId: v.winId, currentTab: v.currentTab ?? null, popupWins: v.popupWins || [], notes: [], userOwned: v.userOwned || false, lastUsed: Date.now() });
+    if (v.task) tasks.set(name, v.task);
     // 확장을 다시 불러오면 확장이 건 음소거가 풀리므로 다시 겁니다.
     if (carried[name]) {
       for (const t of await chrome.tabs.query({ windowId: v.winId })) await muteTab(t.id);
@@ -845,7 +861,7 @@ const ready = (async () => {
 
 async function saveSpaces() {
   const out = {};
-  for (const [name, s] of spaces) out[name] = { winId: s.winId, currentTab: s.currentTab, popupWins: s.popupWins, userOwned: s.userOwned };
+  for (const [name, s] of spaces) out[name] = { winId: s.winId, currentTab: s.currentTab, popupWins: s.popupWins, userOwned: s.userOwned, task: tasks.get(name) };
   await chrome.storage.session.set({ spaces: out, detached: [...detached] });
   saveSigsSoon();
 }
@@ -893,7 +909,7 @@ chrome.windows.onRemoved.addListener(async (id) => {
   await ready;
   detached.delete(id);
   for (const [name, s] of spaces) {
-    if (s.winId === id) spaces.delete(name);
+    if (s.winId === id) { spaces.delete(name); tasks.delete(name); }
     else s.popupWins = s.popupWins.filter((w) => w !== id);
   }
   await saveSpaces();
@@ -981,6 +997,7 @@ async function detachSpace(name) {
   if (!s) return;
   const tabs = await chrome.tabs.query({ windowId: s.winId }).catch(() => []);
   spaces.delete(name);
+  tasks.delete(name);
   detached.set(s.winId, name);
   await saveSpaces();
   await saveSigs(name);
@@ -1007,6 +1024,7 @@ async function reattachSpace(winId) {
 async function closeSpace(name) {
   const s = spaces.get(name);
   spaces.delete(name);
+  tasks.delete(name);
   await saveSpaces();
   await saveSigs(name);
   for (const id of [s.winId, ...s.popupWins]) await chrome.windows.remove(id).catch(() => {});
@@ -2668,7 +2686,7 @@ const COMMANDS = {
   async reload(a) {
     if (!a.fresh) {
       const out = {};
-      for (const [name, s] of spaces) out[name] = { winId: s.winId, currentTab: s.currentTab, popupWins: s.popupWins, userOwned: s.userOwned };
+      for (const [name, s] of spaces) out[name] = { winId: s.winId, currentTab: s.currentTab, popupWins: s.popupWins, userOwned: s.userOwned, task: tasks.get(name) };
       await chrome.storage.local.set({ reloadSpaces: out });
     }
     setTimeout(() => chrome.runtime.reload(), 100);
@@ -2866,6 +2884,20 @@ const COMMANDS = {
     }
   },
 
+  // 에이전트가 하는 일의 이름(start)과, 끝났다는 것과 결과 한 줄(done)을 사용자의 패널과 창 표시에 남깁니다.
+  async task(a) {
+    const [action, ...rest] = a.argv || [];
+    const text = rest.join(' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (action !== 'done' && (action !== 'start' || !text)) throw new Error(T('task start <하는 일> 또는 task done [결과 한 줄]로 쓰십시오.', 'Usage: task start <what you are doing> or task done [one-line result].', '使い方: task start <作業名> または task done [結果を 1 行で]。', '用法：task start <正在做的事> 或 task done [一行结果]。'));
+    const agent = String(a.agent || '').slice(0, 40);
+    tasks.set(a.space, action === 'start' ? { agent, title: text, done: null } : { ...tasks.get(a.space), agent, done: { text, at: Date.now() } });
+    await saveSpaces();
+    await refreshSpaceUi(a.space);
+    return action === 'start'
+      ? T('사용자 패널에 하는 일을 표시했습니다. 끝나면 task done으로 알려 주십시오.', 'The user\'s panel now shows what you are doing. Report with task done when you finish.', 'ユーザーのパネルに作業名を表示しました。終わったら task done で知らせてください。', '已在用户面板显示正在做的事。完成后请用 task done 告知。')
+      : T('사용자 패널에 끝났다고 표시했습니다. 창은 그대로 열려 있습니다.', 'The user\'s panel now shows this as finished. The window stays open.', 'ユーザーのパネルに完了と表示しました。ウィンドウは開いたままです。', '已在用户面板标记为完成。窗口保持打开。');
+  },
+
   // 사용자가 쓰던 작업 공간을 에이전트가 되찾습니다. 사용자가 끝났다고 확인한 뒤에만 쓰십시오.
   // 사용자가 우클릭 메뉴로 전달한 것을 읽습니다. 기본은 아직 읽지 않은 것만(읽으면 읽음으로 표시), all은 전부, clear는 비우기.
   async inbox(a) {
@@ -2920,6 +2952,7 @@ const COMMANDS = {
   // 작업을 마친 에이전트가 자기 작업 공간을 정리합니다. handoff로 사용자에게 넘긴 공간은 닫지 않습니다.
   async release(a) {
     const s = spaces.get(a.space);
+    if (!s) tasks.delete(a.space);
     if (!s) return T(`${a.space} 작업 공간이 없습니다.`, `There is no ${a.space} workspace.`, `${a.space} 作業スペースはありません。`, `没有 ${a.space} 工作区。`);
     if (s.userOwned) return T(`${a.space} 작업 공간은 사용자에게 넘겼으므로 닫지 않았습니다.`, `Did not close the ${a.space} workspace because it was handed to the user.`, `${a.space} 作業スペースはユーザーに渡したため閉じませんでした。`, `${a.space} 工作区已交给用户，因此未关闭。`);
     await closeSpace(a.space);

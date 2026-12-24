@@ -26,6 +26,7 @@ Usage: nabitab <command> [args] [--tab <tab number>] [--space <workspace>] [--pr
   select <target> <value...>   Choose in a select by value, visible label, or #index (several if multiple)
   upload <target> <file...>    Put files into a file input (even hidden) or a button that opens a file picker
   downloads [--wait]      Files downloaded by agent tabs (default Downloads folder\nabitab, --wait: wait until done)
+  task start <name> | task done [result]   Show the user what you are doing, or that it is finished with a one-line result
   inbox [all|clear]       Pages, text, links, and images the user sent from the right-click menu (default: new items only)
   text [target] [--max N] Read the page (or a target element) as text (headings #, lists -, links [text](url), default 20000 characters)
   extract <items> [name=child CSS[@attribute]...] [--limit N]   Extract repeated items as a JSON list (default 100)

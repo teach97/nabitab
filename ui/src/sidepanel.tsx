@@ -48,7 +48,7 @@ function applyOps(prev: Msg[], ops: Op[]): Msg[] {
 // 작업이 끝난 세션에서 결과가 없는 도구(중간에 멈춘 것)는 돌아가는 표시 대신 중립 표시로 바꿉니다.
 const settle = (all: Msg[]): Msg[] => all.map((m) => (m.role === 'assistant' && m.parts.some((p) => p.k === 'tool' && p.state === 'run') ? { ...m, parts: m.parts.map((p) => (p.k === 'tool' && p.state === 'run' ? { ...p, state: 'halt' as const } : p)) } : m));
 type Msg =
-  | { role: 'user'; text: string; tab?: { title: string; url: string }; imgs?: string[]; nimg?: number }
+  | { role: 'user'; text: string; tab?: { title: string; url: string }; sent?: string[]; imgs?: string[]; nimg?: number }
   | { role: 'assistant'; parts: Part[]; status: 'run' | 'done' | 'stopped' | 'error'; error?: string; ms?: number };
 type Session = { id: string; title: string; at: number; msgs: Msg[]; agent?: string };
 // PC에 남은 Claude Code 세션(터미널·데스크톱 앱·사이드 채팅)입니다. 대화 내용은 고를 때 불러옵니다.
@@ -68,6 +68,9 @@ const MAX_SESSIONS = 30;
 const TAB_TEXT = 20000;
 const MAX_IMGS = 5;
 const MAX_IMG_BYTES = 5 * 1024 * 1024; // Claude가 받는 이미지 한 장의 최대 크기
+// 사용자가 우클릭 메뉴로 보낸 항목입니다(background.js의 inbox). 채팅에 붙이면 본문까지 함께 보냅니다.
+type Sent = { id: string; kind: string; title: string; url: string; text?: string; selection?: string; link?: string; image?: string; note?: string; read?: boolean };
+const SENT_TEXT = 60000; // 붙인 항목의 본문을 모두 합친 최대 길이
 type Img = { mime: string; data: string; url: string };
 
 const spring = { type: 'spring', stiffness: 520, damping: 34 } as const;
@@ -304,6 +307,7 @@ function App() {
   const [share, setShare] = useState(true);
   const [imgs, setImgs] = useState<Img[]>([]);
   const [imgNote, setImgNote] = useState('');
+  const [sent, setSent] = useState<Sent[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState<'' | 'history' | 'more' | 'model' | 'mode' | 'plus'>('');
   const [copied, setCopied] = useState(false);
@@ -326,6 +330,24 @@ function App() {
     call<Agent[]>('chatAgents').then((a) => a.length && setAgents(a), () => {});
   }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
+  // 패널의 "이 n개로 채팅 시작"을 누르면 이 창의 채팅이 안 읽은 전달 항목을 붙여 새 대화를 엽니다(답을 받는 중이면 지금 대화에 붙입니다).
+  const takeRef = useRef(async () => {});
+  takeRef.current = async () => {
+    const { chatInbox } = await chrome.storage.session.get('chatInbox');
+    if (chatInbox == null || chatInbox !== (await chrome.windows.getCurrent()).id) return;
+    await chrome.storage.session.remove('chatInbox');
+    const { inbox = [] } = await chrome.storage.local.get('inbox');
+    if (!busy) newChat();
+    setSent((inbox as Sent[]).filter((x) => !x.read));
+    boxRef.current?.focus();
+  };
+  useEffect(() => {
+    takeRef.current();
+    const on = (c: Record<string, chrome.storage.StorageChange>, area: string) => { if (area === 'session' && c.chatInbox?.newValue != null) takeRef.current(); };
+    chrome.storage.onChanged.addListener(on);
+    return () => chrome.storage.onChanged.removeListener(on);
+  }, []);
 
   // 공유할 탭: 이 창에서 지금 보고 있는 탭입니다.
   useEffect(() => {
@@ -486,19 +508,24 @@ function App() {
 
   const send = async (text = input) => {
     const pics = text === input ? imgs : [];
-    const q = text.trim() || (pics.length ? t.seeImage : '');
+    const q = text.trim() || (pics.length ? t.seeImage : sent.length ? t.seeSent : '');
     if (!q || busy) return;
     setInput('');
     setImgs([]);
+    setSent([]);
     setImgNote('');
     setMenu('');
     const shared = share && tab?.ok ? { id: tab.id, title: tab.title, url: tab.url } : undefined;
-    setMsgs((all) => [...all, { role: 'user', text: q, tab: shared && { title: shared.title, url: shared.url }, imgs: pics.length ? pics.map((p) => p.url) : undefined }, { role: 'assistant', parts: [], status: 'run' }]);
+    setMsgs((all) => [...all, { role: 'user', text: q, tab: shared && { title: shared.title, url: shared.url }, sent: sent.length ? sent.map((x) => x.title || x.url) : undefined, imgs: pics.length ? pics.map((p) => p.url) : undefined }, { role: 'assistant', parts: [], status: 'run' }]);
     setBusy(true);
     const r = await readTab();
     // 탭 번호를 함께 보내 에이전트가 새 탭을 열지 않고 사용자의 그 탭을 그대로 보게 합니다.
     const prompt = shared && r ? `${q}\n\n<shared_tab tab_id=${shared.id} title=${JSON.stringify(shared.title)} url=${JSON.stringify(shared.url)} scroll=${JSON.stringify(`${r.y}px of ${r.h}px, viewport ${r.vh}px`)}>\n<visible_area>\n${r.visible}\n</visible_area>\n<page_text>\n${r.all}\n</page_text>\n</shared_tab>` : q;
-    port().postMessage({ send: { prompt, session: sessionRef.current, agent: opts.agent, model: opts.model, effort: opts.effort, mode: opts.mode === 'auto' ? 'auto' : 'browser', images: pics.map(({ mime, data }) => ({ mime, data })) } });
+    const attr = (k: string, v?: string) => (v ? ` ${k}=${JSON.stringify(v)}` : '');
+    const items = sent.map((x) => `<item kind="${x.kind}"${attr('title', x.title)}${attr('url', x.url)}${attr('link', x.link)}${attr('image', x.image)}>\n${(x.selection || x.text || x.note || '').slice(0, Math.floor(SENT_TEXT / sent.length))}\n</item>`);
+    const full = items.length ? `${prompt}\n\n<sent_items>\n${items.join('\n')}\n</sent_items>` : prompt;
+    port().postMessage({ send: { prompt: full, session: sessionRef.current, agent: opts.agent, model: opts.model, effort: opts.effort, mode: opts.mode === 'auto' ? 'auto' : 'browser', images: pics.map(({ mime, data }) => ({ mime, data })) } });
+    if (sent.length) call('readInbox', { ids: sent.map((x) => x.id) }).catch(() => {});
   };
 
   const stop = () => portRef.current?.postMessage({ stop: true });
@@ -613,6 +640,7 @@ function App() {
             m.role === 'user' ? (
               <motion.div key={i} className="me" initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}>
                 {m.tab && <div className="me-tab">{m.tab.title}</div>}
+                {m.sent?.map((title, k) => <div key={k} className="me-tab">{title}</div>)}
                 {m.imgs ? <div className="me-imgs">{m.imgs.map((u, k) => <img key={k} src={u} alt="" />)}</div> : m.nimg ? <div className="me-tab">{t.images(m.nimg)}</div> : null}
                 {m.text}
               </motion.div>
@@ -662,6 +690,17 @@ function App() {
                 <span className={`share-t ${share && tab.ok ? '' : 'off'}`}>{!tab.ok ? t.cantShare : share ? t.sharing : t.notSharing}</span>
                 {tab.ok && <motion.button className="pill xs" onClick={() => setShare(!share)} {...press}>{share ? t.shareOff : t.shareOn}</motion.button>}
               </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <AnimatePresence initial={false}>
+          {sent.length > 0 && (
+            <motion.div className="sent" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={spring}>
+              {sent.map((x) => (
+                <span key={x.id} className="sent-chip" title={x.url}><span>{x.title || x.url}</span>
+                  <button aria-label={t.removeSent} title={t.removeSent} onClick={() => setSent((cur) => cur.filter((y) => y.id !== x.id))}><I n="x" s={11} /></button>
+                </span>
+              ))}
             </motion.div>
           )}
         </AnimatePresence>
@@ -741,7 +780,7 @@ function App() {
                 <i className="sq" />
               </motion.button>
             ) : (
-              <motion.button key="send" className={`go ${input.trim() || imgs.length ? 'ready' : ''}`} aria-label={t.send} title={t.send} onClick={() => send()} initial={{ scale: 0.4, opacity: 0, rotate: 90 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 0.4, opacity: 0 }} transition={spring} whileTap={{ scale: 0.9 }}>
+              <motion.button key="send" className={`go ${input.trim() || imgs.length || sent.length ? 'ready' : ''}`} aria-label={t.send} title={t.send} onClick={() => send()} initial={{ scale: 0.4, opacity: 0, rotate: 90 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 0.4, opacity: 0 }} transition={spring} whileTap={{ scale: 0.9 }}>
                 <I n="up" s={16} />
               </motion.button>
             )}

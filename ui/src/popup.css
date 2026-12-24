@@ -37,7 +37,9 @@ body { width: 360px; background: #141416; }
 .ask-btns { display: flex; gap: 6px; }
 
 .list { padding: 12px 4px 2px; }
-.list-title { font-size: 14px; margin-bottom: 6px; }
+.list-title { display: flex; align-items: center; gap: 6px; min-height: 26px; font-size: 14px; margin-bottom: 4px; }
+.list-title em { font-style: normal; font-size: 12px; color: #9fa2a9; }
+.list-title .pill { margin-left: auto; }
 .empty { font-size: 12px; color: #9fa2a9; line-height: 1.5; padding: 4px 0 6px; }
 .row { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
 .row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; padding: 4px 0; }
@@ -46,10 +48,16 @@ body { width: 360px; background: #141416; }
 .row-open:hover .sent-title { text-decoration: underline; text-underline-offset: 3px; }
 .row-name { white-space: nowrap; }
 .row-site { color: #9fa2a9; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row-state { font-size: 12px; color: #9fa2a9; white-space: nowrap; }
+.row-col { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.row-col .row-name { overflow: hidden; text-overflow: ellipsis; }
+.done { flex: none; width: 13px; margin: 0 -3px; color: var(--ok); display: grid; place-items: center; }
+.fold { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 0; background: none; border: 0; font: inherit; font-size: 12px; color: #9fa2a9; cursor: pointer; }
+.fold:hover { color: #fff; }
+.fold i { font-style: normal; transition: transform .15s; }
+.fold[aria-expanded='true'] i { transform: rotate(90deg); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: #6b7280; flex: none; }
-.dot.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: dot-ping 1.6s ease-out infinite; }
-@keyframes dot-ping { 0% { box-shadow: 0 0 0 0 rgba(133, 183, 235, .55); } 100% { box-shadow: 0 0 0 7px rgba(133, 183, 235, 0); } }
+.dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); animation: dot-ping 1.6s ease-out infinite; }
+@keyframes dot-ping { 0% { box-shadow: 0 0 0 0 rgba(55, 201, 139, .55); } 100% { box-shadow: 0 0 0 7px rgba(55, 201, 139, 0); } }
 .row { overflow: hidden; }
 .dot.own { background: #f0a05a; }
 

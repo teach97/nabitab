@@ -41,7 +41,7 @@ check('initialize', init.result?.serverInfo?.name === 'nabitab');
 child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
 
 const list = await rpc('tools/list', {});
-check('tools/list', list.result.tools.length === 31, `${list.result.tools.length}개`);
+check('tools/list', list.result.tools.length === 32, `${list.result.tools.length}개`);
 
 const nav = await tool('navigate', { url, new_tab: true });
 check('navigate', !nav.isError, `${nav.ms}ms`);
@@ -305,6 +305,11 @@ check('tabs use', !used.isError && (await page('location.href')) !== 'about:blan
 await tool('tabs', { action: 'use', tab: Number([...textOf(await tool('tabs', {})).matchAll(/\[(\d+)\] about:blank/g)].pop()[1]) });
 const close = await tool('tabs', { action: 'close' });
 check('tabs close', !close.isError);
+
+const started = await tool('task', { action: 'start', text: '스모크 시험' });
+const finished = await tool('task', { action: 'done', text: '모두 확인함' });
+check('task로 하는 일과 끝남 알리기', /표시했습니다/.test(textOf(started)) && /끝났다고 표시했습니다/.test(textOf(finished)), textOf(finished));
+check('이름 없는 task start는 오류', (await tool('task', { action: 'start' })).isError);
 
 // 연결을 끊으면 MCP 서버가 자기 작업 공간의 창을 닫습니다.
 child.stdin.end();

@@ -20,7 +20,8 @@ Nabitab drives the user's real Chrome profile, logins included, in a dedicated a
 2. To read, prefer `text`, `extract`, and `collect`. To read many pages of one site, use `crawl` (add `match` to stay in one section) instead of navigating page by page. Use `screenshot` only when you need to see the page, and pass `target` to capture one element.
 3. To act, use refs from `snapshot` (`e12`) or selectors (`text=`, `role=button[name="…"]`, `css=`). Refs expire when the page changes, so take a new `snapshot`.
 4. Check the result with `snapshot` or `text` before reporting.
-5. Close CLI workspaces with `release` when done, unless the user wants to see the result.
+5. Tell the user where you are with `task`. Their panel lists every agent window and cannot tell finished work from an agent that is still thinking. Use `start` with a short name when you begin (CLI `task start "<name>"`) and `done` with a one-line result once everything the user asked for is finished (CLI `task done "<result>"`). Write both in the user's language. If the user still has to act in the window, report first, then `handoff`.
+6. Close CLI workspaces with `release` when done, unless the user wants to see the result.
 
 ## User control
 

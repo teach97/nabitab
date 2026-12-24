@@ -507,7 +507,7 @@ fn user_text(line: &Value) -> Option<String> {
         _ => return None,
     };
     // 사이드 채팅이 붙인 공유 탭 내용은 화면에 보이지 않으므로 잘라 냅니다.
-    let t = text.split("\n\n<shared_tab").next().unwrap_or_default().trim();
+    let t = text.split("\n\n<shared_tab").next().and_then(|t| t.split("\n\n<sent_items").next()).unwrap_or_default().trim();
     if t.is_empty() || t.starts_with('<') || t.starts_with("Caveat:") {
         return None;
     }

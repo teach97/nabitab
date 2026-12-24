@@ -8,10 +8,10 @@
     return;
   }
   const TEXT = {
-    en: { use: 'Nabitab agent in use', idle: 'Nabitab agent standing by', owned: 'You are in control', stop: 'Stop', resume: 'Resume agent', end: 'Disconnect Nabitab from this window. To reconnect, send a page to the agent from the right-click menu.', ask: 'Agent wants to click', askReclaim: 'Agent wants to take the window back', askSettings: 'Agent wants to open Nabitab settings', allow: 'Allow', deny: 'Deny', drag: 'Drag to move · double-click to reset' },
-    ko: { use: 'Nabitab 에이전트 사용 중', idle: 'Nabitab 에이전트 대기 중', owned: '사용자가 조작 중', stop: '정지', resume: '에이전트에게 돌려주기', end: '이 창에서 Nabitab 연결을 끊습니다. 다시 연결하려면 우클릭 메뉴로 에이전트에게 전달하십시오.', ask: '에이전트가 누르려고 합니다', askReclaim: '에이전트가 창을 돌려받으려고 합니다', askSettings: '에이전트가 Nabitab 설정을 열려고 합니다', allow: '허용', deny: '거부', drag: '끌어서 옮기기 · 두 번 눌러 제자리' },
-    ja: { use: 'Nabitab エージェント使用中', idle: 'Nabitab エージェント待機中', owned: 'ユーザーが操作中', stop: '停止', resume: 'エージェントに戻す', end: 'このウィンドウの Nabitab 接続を切ります。再接続するには右クリックメニューからエージェントに送ってください。', ask: 'エージェントがクリックしようとしています', askReclaim: 'エージェントがウィンドウを戻してほしいと求めています', askSettings: 'エージェントが Nabitab の設定を開こうとしています', allow: '許可', deny: '拒否', drag: 'ドラッグで移動 · ダブルクリックで元に戻す' },
-    zh: { use: 'Nabitab 代理使用中', idle: 'Nabitab 代理待命中', owned: '由你控制', stop: '停止', resume: '交还代理', end: '断开此窗口的 Nabitab 连接。要重新连接，请用右键菜单发送给代理。', ask: '代理想要点击', askReclaim: '代理想要取回窗口', askSettings: '代理想要打开 Nabitab 设置', allow: '允许', deny: '拒绝', drag: '拖动以移动 · 双击复位' },
+    en: { use: 'Nabitab agent in use', idle: 'Nabitab agent standing by', done: 'Nabitab agent is done', owned: 'You are in control', stop: 'Stop', resume: 'Resume agent', end: 'Disconnect Nabitab from this window. To reconnect, send a page to the agent from the right-click menu.', ask: 'Agent wants to click', askReclaim: 'Agent wants to take the window back', askSettings: 'Agent wants to open Nabitab settings', allow: 'Allow', deny: 'Deny', drag: 'Drag to move · double-click to reset' },
+    ko: { use: 'Nabitab 에이전트 사용 중', idle: 'Nabitab 에이전트 대기 중', done: 'Nabitab 에이전트 작업 끝남', owned: '사용자가 조작 중', stop: '정지', resume: '에이전트에게 돌려주기', end: '이 창에서 Nabitab 연결을 끊습니다. 다시 연결하려면 우클릭 메뉴로 에이전트에게 전달하십시오.', ask: '에이전트가 누르려고 합니다', askReclaim: '에이전트가 창을 돌려받으려고 합니다', askSettings: '에이전트가 Nabitab 설정을 열려고 합니다', allow: '허용', deny: '거부', drag: '끌어서 옮기기 · 두 번 눌러 제자리' },
+    ja: { use: 'Nabitab エージェント使用中', idle: 'Nabitab エージェント待機中', done: 'Nabitab エージェント作業完了', owned: 'ユーザーが操作中', stop: '停止', resume: 'エージェントに戻す', end: 'このウィンドウの Nabitab 接続を切ります。再接続するには右クリックメニューからエージェントに送ってください。', ask: 'エージェントがクリックしようとしています', askReclaim: 'エージェントがウィンドウを戻してほしいと求めています', askSettings: 'エージェントが Nabitab の設定を開こうとしています', allow: '許可', deny: '拒否', drag: 'ドラッグで移動 · ダブルクリックで元に戻す' },
+    zh: { use: 'Nabitab 代理使用中', idle: 'Nabitab 代理待命中', done: 'Nabitab 代理已完成', owned: '由你控制', stop: '停止', resume: '交还代理', end: '断开此窗口的 Nabitab 连接。要重新连接，请用右键菜单发送给代理。', ask: '代理想要点击', askReclaim: '代理想要取回窗口', askSettings: '代理想要打开 Nabitab 设置', allow: '允许', deny: '拒绝', drag: '拖动以移动 · 双击复位' },
   };
   // 확장을 다시 불러오거나 업데이트하면 예전 스크립트가 넣은 표시가 페이지에 남습니다. 새 표시와 겹치지 않도록 먼저 지웁니다.
   for (const old of document.querySelectorAll('nabitab-ui')) old.remove();
@@ -84,7 +84,7 @@
   const $ = (s) => root.querySelector(s);
   const wrap = $('.wrap');
   const rim = specular($('.pill'));
-  let state = { approvalKind: 'click', busy: false, input: false, owned: false, hidden: false, approval: null, glow: true, pillPos: 'bottom', lang: 'en' };
+  let state = { approvalKind: 'click', busy: false, input: false, owned: false, done: false, hidden: false, approval: null, glow: true, pillPos: 'bottom', lang: 'en' };
   // busy는 명령 하나가 도는 동안만 켜지므로 명령 사이마다 꺼집니다. 글자·빛·숨쉬기 표시가 명령마다 바뀌어 깜빡이지 않도록,
   // 화면에는 마지막 명령이 끝나고 3초가 지날 때까지 "작업 중"으로 보여 줍니다. 클릭 통과(.input)는 마우스 명령 동안만입니다.
   const LINGER = 3000;
@@ -123,7 +123,7 @@
     // "명령이 끝나면 바로 연결 끊기"를 켰으면 에이전트가 쉬는 동안 표시와 빛을 숨깁니다. 다음 명령이 오면 다시 나타납니다.
     const shown = !state.hidden && (active || !state.hideIdle || !!state.owned || !!state.approval);
     host.style.display = shown ? 'block' : 'none';
-    $('.label').textContent = state.owned ? t.owned : active ? t.use : t.idle;
+    $('.label').textContent = state.owned ? t.owned : state.done ? t.done : active ? t.use : t.idle;
     $('.toggle').textContent = state.owned ? t.resume : t.stop;
     $('.end').title = t.end;
     $('.end').setAttribute('aria-label', t.end);

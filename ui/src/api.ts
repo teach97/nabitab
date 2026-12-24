@@ -1,5 +1,7 @@
 // 확장 서비스 워커(background.js)의 API를 부르는 얇은 래퍼입니다.
-export type Space = { name: string; tabs: number; title: string; url: string; busy: boolean; owned: false | 'user' | 'stopped' | 'handoff'; approval: string | null; approvalKind: 'click' | 'reclaim' | 'settings'; lastUsed: number | null };
+// 에이전트가 알려 준 일의 이름과 결과입니다. 알리지 않은 에이전트면 title과 done이 비어 있습니다.
+export type Task = { agent?: string; title?: string; done?: { text: string; at: number } | null };
+export type Space = { name: string; tabs: number; title: string; url: string; busy: boolean; owned: false | 'user' | 'stopped' | 'handoff'; approval: string | null; approvalKind: 'click' | 'reclaim' | 'settings'; lastUsed: number | null; task?: Task | null };
 export type Settings = {
   blocked: string[]; approval: 'allow' | 'ask' | 'block'; reclaim: 'auto' | 'ask'; ownPages: 'allow' | 'ask' | 'block'; userTabs: 'allow' | 'block'; preferUserTabs: boolean; detachNow: boolean; muteTabs: boolean; glow: boolean; pillPos: 'bottom' | 'top'; placement: 'auto' | 'minimized';
   autoCloseMin: number; notifyChallenge: boolean; notifyApproval: boolean; logActions: boolean; lang: string;

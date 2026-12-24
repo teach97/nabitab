@@ -6,6 +6,7 @@ const en = {
   removeImage: "Remove image",
   imageLimit: "Up to 5 images, 5 MB each (PNG, JPEG, GIF, WebP).",
   seeImage: "Please look at this image.",
+  seeSent: 'Please look at what I sent.', removeSent: 'Remove',
   images: (n: number) => `${n} image${n === 1 ? '' : 's'} attached`,
   tagline: 'Your agent works in your signed-in Chrome',
   placeholder: 'Ask your agent',
@@ -38,7 +39,7 @@ const en = {
   tools: {
     navigate: 'Open', text: 'Read', snapshot: 'Look at the page', click: 'Click', type: 'Type', paste: 'Paste', press: 'Press',
     screenshot: 'Screenshot', scroll: 'Scroll', wait: 'Wait', extract: 'Collect', collect: 'Collect', crawl: 'Crawl', tabs: 'Check tabs',
-    select: 'Choose', hover: 'Hover', upload: 'Upload', handoff: 'Hand over', inbox: 'Check sent items', batch: 'Run steps', eval: 'Run script',
+    select: 'Choose', hover: 'Hover', upload: 'Upload', handoff: 'Hand over', inbox: 'Check sent items', task: 'Report status', batch: 'Run steps', eval: 'Run script',
   } as Record<string, string>,
 };
 type ChatDict = typeof en;
@@ -48,6 +49,7 @@ const ko: ChatDict = {
   removeImage: "이미지 빼기",
   imageLimit: "이미지는 한 번에 5장, 장당 5MB까지 보낼 수 있습니다(PNG, JPEG, GIF, WebP).",
   seeImage: "이 이미지를 봐 주세요.",
+  seeSent: '보낸 페이지를 봐 주세요.', removeSent: '빼기',
   images: (n: number) => `이미지 ${n}장 첨부`,
   tagline: '로그인된 내 크롬으로 에이전트가 일합니다',
   placeholder: '에이전트에게 요청하기',
@@ -80,7 +82,7 @@ const ko: ChatDict = {
   tools: {
     navigate: '열기', text: '읽기', snapshot: '화면 살펴보기', click: '클릭', type: '입력', paste: '붙여넣기', press: '키 누르기',
     screenshot: '캡처', scroll: '스크롤', wait: '기다리기', extract: '수집', collect: '수집', crawl: '둘러보기', tabs: '탭 확인',
-    select: '선택', hover: '마우스 올리기', upload: '업로드', handoff: '넘겨주기', inbox: '전달 항목 확인', batch: '여러 단계 실행', eval: '스크립트 실행',
+    select: '선택', hover: '마우스 올리기', upload: '업로드', handoff: '넘겨주기', inbox: '전달 항목 확인', task: '진행 상황 알리기', batch: '여러 단계 실행', eval: '스크립트 실행',
   },
 };
 
@@ -89,6 +91,7 @@ const ja: ChatDict = {
   removeImage: "画像を外す",
   imageLimit: "画像は一度に 5 枚、1 枚 5MB まで送れます(PNG、JPEG、GIF、WebP)。",
   seeImage: "この画像を見てください。",
+  seeSent: '送ったページを見てください。', removeSent: '外す',
   images: (n: number) => `画像 ${n} 枚を添付`,
   tagline: 'ログイン済みの Chrome でエージェントが作業します',
   placeholder: 'エージェントに依頼',
@@ -121,7 +124,7 @@ const ja: ChatDict = {
   tools: {
     navigate: '開く', text: '読む', snapshot: '画面を確認', click: 'クリック', type: '入力', paste: '貼り付け', press: 'キー入力',
     screenshot: 'キャプチャ', scroll: 'スクロール', wait: '待機', extract: '収集', collect: '収集', crawl: '巡回', tabs: 'タブ確認',
-    select: '選択', hover: 'ホバー', upload: 'アップロード', handoff: '引き渡し', inbox: '送った項目を確認', batch: '複数の手順を実行', eval: 'スクリプト実行',
+    select: '選択', hover: 'ホバー', upload: 'アップロード', handoff: '引き渡し', inbox: '送った項目を確認', task: '進み具合を知らせる', batch: '複数の手順を実行', eval: 'スクリプト実行',
   },
 };
 
@@ -130,6 +133,7 @@ const zh: ChatDict = {
   removeImage: "移除图片",
   imageLimit: "一次最多发送 5 张图片,每张不超过 5MB(PNG、JPEG、GIF、WebP)。",
   seeImage: "请看这张图片。",
+  seeSent: '请看我发送的页面。', removeSent: '移除',
   images: (n: number) => `已附加 ${n} 张图片`,
   tagline: '代理在你已登录的 Chrome 中工作',
   placeholder: '向代理提出请求',
@@ -162,7 +166,7 @@ const zh: ChatDict = {
   tools: {
     navigate: '打开', text: '读取', snapshot: '查看页面', click: '点击', type: '输入', paste: '粘贴', press: '按键',
     screenshot: '截图', scroll: '滚动', wait: '等待', extract: '收集', collect: '收集', crawl: '浏览', tabs: '查看标签页',
-    select: '选择', hover: '悬停', upload: '上传', handoff: '交给你', inbox: '查看发送的项目', batch: '执行多个步骤', eval: '运行脚本',
+    select: '选择', hover: '悬停', upload: '上传', handoff: '交给你', inbox: '查看发送的项目', task: '告知进度', batch: '执行多个步骤', eval: '运行脚本',
   },
 };
 
