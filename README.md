@@ -84,6 +84,12 @@ nabitab agents                 # list agents and their status
 nabitab connect claude-code    # or claude-desktop, codex, cursor, vscode, gemini, windsurf
 ```
 
+**Claude Code inside WSL (Windows).** Install Nabitab on Windows as above. While WSL is running, Claude Code in it appears in the list as **Claude Code (WSL: Ubuntu)**; click **Connect**, or run `nabitab connect claude-code@Ubuntu`. To register it yourself, run this inside WSL:
+```sh
+claude mcp add nabitab -s user -- /mnt/c/Users/<your Windows name>/.nabitab/nabitab.exe mcp
+```
+The side chat still runs the Claude Code installed on Windows. Tools that take a file path need a Windows path (`wslpath -w <file>`).
+
 ### 3. Try your first task
 
 Ask your agent something that needs your login:

@@ -31,6 +31,7 @@ struct Agent {
 }
 
 use crate::plat::{self, at, home};
+use crate::wsl;
 
 fn appdata() -> PathBuf {
     plat::app_data()
@@ -244,6 +245,7 @@ pub fn list() -> Value {
         agents()
             .iter()
             .map(|a| json!({ "id": a.id, "name": a.name, "installed": installed(a), "connected": connected(a), "config": a.path }))
+            .chain(wsl::list())
             .collect(),
     )
 }
@@ -257,10 +259,16 @@ pub fn connect_all() -> String {
             Err(e) => format!("{}: {e}", a.name),
         });
     }
+    for a in wsl::list().iter().filter(|a| a["connected"] == false) {
+        lines.push(connect(a["id"].as_str().unwrap()).unwrap_or_else(|e| format!("{}: {e}", a["name"].as_str().unwrap())));
+    }
     if lines.is_empty() { t!("새로 연결할 에이전트가 없습니다.", "No agents left to connect.", "新しく接続するエージェントはありません。", "没有需要新连接的代理。") } else { lines.join("\n") }
 }
 
 pub fn connect(id: &str) -> Result<String, String> {
+    if let Some(d) = wsl::distro(id) {
+        return wsl::connect(d, &exe_path(), SKILL);
+    }
     let a = find(id)?;
     if !installed(&a) {
         let n = a.name;
@@ -321,6 +329,9 @@ pub fn connect(id: &str) -> Result<String, String> {
 }
 
 pub fn disconnect(id: &str) -> Result<String, String> {
+    if let Some(d) = wsl::distro(id) {
+        return wsl::disconnect(d, &exe_path());
+    }
     let a = find(id)?;
     match a.kind {
         Kind::ClaudeCode => {

@@ -93,6 +93,8 @@ function Agents({ t, connected }: { t: Dict; connected: boolean }) {
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
+  // WSL에 있는 에이전트의 ID는 `claude-code@배포판`이라, 로고는 앞부분으로 찾습니다.
+  const icon = (id: string) => id.split('@')[0];
   const load = () => call<Agent[]>('agents').then(setAgents, (e) => setMsg({ id: '', text: e.message, bad: true }));
   useEffect(() => { load(); }, [connected]);
   const run = async (a: Agent) => {
@@ -140,7 +142,7 @@ function Agents({ t, connected }: { t: Dict; connected: boolean }) {
         {(agents || []).map((a) => (
           <SpotlightCard key={a.id} className={`agent ${a.connected ? 'linked' : ''} ${a.installed ? '' : 'absent'}`} spotlightColor="rgba(133, 183, 235, 0.22)" theme="dark">
             <div className="agent-top">
-              <span className="agent-name">{AGENT_ICONS[a.id] && <span className="agent-ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: AGENT_ICONS[a.id] }} />}{a.name}</span>
+              <span className="agent-name">{AGENT_ICONS[icon(a.id)] && <span className="agent-ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: AGENT_ICONS[icon(a.id)] }} />}{a.name}</span>
               {a.connected && <span className="ok-mark"><Icon name="check" size={14} /></span>}
             </div>
             <div className="agent-state">{a.connected ? t.connected : a.installed ? t.available : t.missing}</div>

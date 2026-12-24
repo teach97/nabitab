@@ -10,6 +10,7 @@ mod i18n;
 mod agents;
 mod chat;
 mod plat;
+mod wsl;
 mod mcp;
 
 use base64::Engine;
@@ -74,6 +75,8 @@ fn write_native(out: &Mutex<io::Stdout>, msg: &Value) -> io::Result<()> {
 
 fn run_host() {
     agents::refresh_skills();
+    // wsl.exe를 부르느라 호스트 시작이 늦어지지 않도록 따로 합니다.
+    std::thread::spawn(|| wsl::refresh_skills(agents::skill_text()));
     let listener = TcpListener::bind("127.0.0.1:0").expect("포트를 열 수 없습니다.");
     let port = listener.local_addr().unwrap().port();
     let mut raw = [0u8; 32];

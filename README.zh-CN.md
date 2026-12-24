@@ -83,6 +83,12 @@ nabitab agents                 # 列出智能体及其连接状态
 nabitab connect claude-code    # 或 claude-desktop、codex、cursor、vscode、gemini、windsurf
 ```
 
+**WSL 中的 Claude Code(Windows)。** 先按上述方法在 Windows 上安装 Nabitab。WSL 运行时,其中的 Claude Code 会在列表中显示为 **Claude Code (WSL: Ubuntu)**。点击**连接**,或运行 `nabitab connect claude-code@Ubuntu`。如需自行注册,请在 WSL 中运行:
+```sh
+claude mcp add nabitab -s user -- /mnt/c/Users/<Windows 用户名>/.nabitab/nabitab.exe mcp
+```
+侧边聊天仍使用安装在 Windows 上的 Claude Code。需要文件路径的工具要使用 Windows 路径(`wslpath -w <文件>`)。
+
 ### 3. 试试第一个任务
 
 让智能体做一件需要你登录的事:

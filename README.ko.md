@@ -83,6 +83,12 @@ nabitab agents                 # 에이전트 목록과 연결 상태
 nabitab connect claude-code    # 또는 claude-desktop, codex, cursor, vscode, gemini, windsurf
 ```
 
+**WSL 안의 Claude Code(Windows).** 위 방법대로 Windows에 Nabitab을 설치합니다. WSL이 켜져 있으면 그 안의 Claude Code가 목록에 **Claude Code (WSL: Ubuntu)**로 나옵니다. **연결**을 누르거나 `nabitab connect claude-code@Ubuntu`를 실행하십시오. 직접 등록하려면 WSL 안에서 실행합니다:
+```sh
+claude mcp add nabitab -s user -- /mnt/c/Users/<Windows 사용자 이름>/.nabitab/nabitab.exe mcp
+```
+사이드 채팅은 Windows에 설치된 Claude Code로 실행됩니다. 파일 경로를 받는 도구에는 Windows 경로(`wslpath -w <파일>`)를 써야 합니다.
+
 ### 3. 첫 작업 해 보기
 
 로그인이 필요한 일을 에이전트에게 맡겨 보십시오.

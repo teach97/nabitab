@@ -83,6 +83,12 @@ nabitab agents                 # エージェント一覧と接続状態
 nabitab connect claude-code    # または claude-desktop, codex, cursor, vscode, gemini, windsurf
 ```
 
+**WSL 内の Claude Code(Windows)。** 上の手順で Windows に Nabitab を入れます。WSL が起動していれば、その中の Claude Code が一覧に **Claude Code (WSL: Ubuntu)** と表示されます。**接続** を押すか、`nabitab connect claude-code@Ubuntu` を実行してください。自分で登録する場合は WSL 内で実行します:
+```sh
+claude mcp add nabitab -s user -- /mnt/c/Users/<Windows のユーザー名>/.nabitab/nabitab.exe mcp
+```
+サイドチャットは Windows に入っている Claude Code で動きます。ファイルパスを受け取るツールには Windows のパス(`wslpath -w <ファイル>`)を使ってください。
+
 ### 3. 最初のタスクを試す
 
 ログインが必要な作業をエージェントに頼んでみてください。
