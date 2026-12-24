@@ -1,6 +1,7 @@
 # macOS용 nabitab 실행 파일을 만듭니다(Apple Silicon과 Intel을 합친 universal 바이너리).
 # - main에 푸시하거나 직접 실행하면 빌드하고 결과를 아티팩트로 남깁니다.
-# - 릴리스를 게시하면 그 릴리스에 nabitab-macos와 nabitab-macos.sha256을 붙입니다(install.sh가 받는 파일).
+# - 릴리스를 게시하면 새로 빌드하지 않고, 같은 커밋을 푸시할 때 만든 nabitab-macos와 nabitab-macos.sha256을 붙입니다(install.sh가 받는 파일).
+#   Mac 러너가 자주 부족하므로 릴리스마다 한 번만 쓰려는 것입니다. 릴리스 커밋은 버전(Cargo.toml)을 바꾸므로 푸시 빌드가 항상 있습니다.
 name: macOS build
 
 on:
@@ -12,10 +13,11 @@ on:
     types: [published]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    if: github.event_name != 'release'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,8 +45,33 @@ jobs:
         with:
           name: nabitab-macos
           path: dist/
-      - name: Attach to the release
-        if: github.event_name == 'release'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" dist/nabitab-macos dist/nabitab-macos.sha256 --clobber
+
+  attach:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write # 취소된 푸시 빌드를 다시 돌리는 데 씁니다.
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      # Mac 러너를 받지 못한 빌드는 15분 뒤 취소됩니다. 그때만 다시 돌리고, 빌드 자체가 실패했으면 멈춥니다. 조회가 잠깐 실패하면 다음 차례에 다시 봅니다.
+      - name: Attach the build of the same commit
+        run: |
+          while :; do
+            run=$(gh run list --workflow macos.yml --event push --commit "$GITHUB_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty') || run=
+            state=missing
+            [ -z "$run" ] || state=$(gh run view "$run" --json status,jobs --jq '.status + " " + (.jobs[0].conclusion // "")') || state=unknown
+            echo "$(date +%H:%M:%S) ${run:-none} $state"
+            case "$state" in
+              "completed success") break ;;
+              "completed cancelled") gh run rerun "$run" || true ;;
+              completed*) exit 1 ;;
+            esac
+            sleep 30
+          done
+          gh run download "$run" --name nabitab-macos --dir dist
+          (cd dist && sha256sum --check nabitab-macos.sha256)
+          gh release upload "$TAG" dist/nabitab-macos dist/nabitab-macos.sha256 --clobber
