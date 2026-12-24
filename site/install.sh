@@ -6,13 +6,12 @@
 #   1. Downloads the nabitab helper (universal binary) from the latest GitHub release and checks its SHA-256.
 #   2. Runs "nabitab install": copies it to ~/.nabitab and registers it with Chrome.
 #   3. Runs "nabitab connect all": adds Nabitab to every installed AI agent (config files are backed up).
-#   4. Until the Chrome Web Store listing is live, unpacks the extension to ~/.nabitab/extension.
+#   4. Opens the extension's Chrome Web Store page so you can add it to Chrome.
 # Source: https://github.com/teach97/nabitab
 set -eu
 
 main() {
-  # Set this to the Chrome Web Store page once the listing is live.
-  store_url=''
+  store_url='https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif'
   # NABITAB_RELEASE_BASE is only for testing the script against local files.
   base="${NABITAB_RELEASE_BASE:-https://github.com/teach97/nabitab/releases/latest/download}"
   home_="$HOME/.nabitab"
@@ -42,27 +41,11 @@ main() {
   "$home_/nabitab" connect all || echo 'Some agents could not be connected. Open the Nabitab panel in Chrome to connect them.' >&2
 
   echo ''
-  if [ -n "$store_url" ]; then
-    echo "Last step: add the extension to Chrome -> $store_url"
-    open "$store_url" || true
-  else
-    curl -fsSL "$base/SHA256SUMS.txt" -o "$tmp/SHA256SUMS.txt"
-    curl -fsSL "$base/nabitab-extension.zip" -o "$tmp/extension.zip"
-    want_zip=$(awk '/nabitab-extension\.zip[[:space:]]*$/ { print tolower($1) }' "$tmp/SHA256SUMS.txt")
-    got_zip=$(shasum -a 256 "$tmp/extension.zip" | cut -d' ' -f1)
-    if [ -z "$want_zip" ] || [ "$want_zip" != "$got_zip" ]; then
-      echo 'Nabitab install failed: the downloaded extension does not match the published checksum.' >&2
-      exit 1
-    fi
-    rm -rf "$home_/extension"
-    unzip -q "$tmp/extension.zip" -d "$tmp"
-    mv "$tmp/nabitab-extension" "$home_/extension"
-    printf '%s' "$home_/extension" | pbcopy || true
-    echo 'Last step: load the extension in Chrome.'
-    echo '  1. Open chrome://extensions and turn on Developer mode.'
-    echo '  2. Click "Load unpacked" and choose this folder (already copied to your clipboard):'
-    echo "     $home_/extension"
+  echo "Last step: add the extension to Chrome (skip this if you already have it) -> $store_url"
+  if [ -d "$home_/extension" ]; then
+    echo '  If you loaded Nabitab from a folder before, remove it in chrome://extensions first so you do not end up with two.'
   fi
+  open -a 'Google Chrome' "$store_url" || open "$store_url" || true
   echo 'Then restart your AI agent. Done.'
 }
 

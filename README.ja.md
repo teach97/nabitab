@@ -32,19 +32,19 @@ Nabitab は、あなたの実際の Chrome プロファイルで動く AI エー
 
 Windows 10・11 または macOS(ベータ)と Google Chrome が必要です。
 
-**拡張機能:** [Chrome ウェブストアの Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。ここから Chrome に追加できます。下の 1 行インストールはヘルパーの導入とエージェントの接続のために引き続き必要です。ウェブストアから拡張機能を追加した場合は、その中の「パッケージ化されていない拡張機能を読み込む」手順は省略できます。
+**拡張機能:** [Chrome ウェブストアの Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。ここから Chrome に追加できます。下の 1 行インストールはヘルパーの導入とエージェントの接続のために引き続き必要です。
 
 **1 行でインストール(推奨)。** 通常の PowerShell ウィンドウを開いて貼り付けます。
 ```powershell
 irm https://nabitab.set-up.cloud/install.ps1 | iex
 ```
-[最新リリース](https://github.com/teach97/nabitab/releases/latest)からヘルパーを取得して SHA-256 を確認し、Chrome に登録し、見つかった AI エージェントをすべて接続してから、拡張機能を `%USERPROFILE%\.nabitab\extension` に展開します。次に Chrome で `chrome://extensions` を開き、デベロッパー モードをオンにして **パッケージ化されていない拡張機能を読み込む** からそのフォルダを選びます(パスはクリップボードにコピー済みです)。エージェントを再起動すれば完了です。スクリプトの中身は [site/install.ps1](site/install.ps1) で先に確認できます。
+[最新リリース](https://github.com/teach97/nabitab/releases/latest)からヘルパーを取得して SHA-256 を確認し、Chrome に登録し、見つかった AI エージェントをすべて接続してから、拡張機能の Chrome ウェブストアのページを開きます。まだ追加していなければ、そのページで **Chrome に追加** を押し、エージェントを再起動すれば完了です。スクリプトの中身は [site/install.ps1](site/install.ps1) で先に確認できます。
 
 **macOS(ベータ)。** ターミナルを開いて貼り付けます。
 ```sh
 curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 ```
-同じ手順を行い、拡張機能を `~/.nabitab/extension` に展開します。macOS 版ヘルパーは Apple シリコンと Intel の両方に対応した universal バイナリで、GitHub Actions でビルドと簡単な動作確認をしていますが、実機の Mac ではまだ試していません。リリースごとに添付されます。スクリプト: [site/install.sh](site/install.sh)。
+同じ手順を行います。macOS 版ヘルパーは Apple シリコンと Intel の両方に対応した universal バイナリで、GitHub Actions でビルドと簡単な動作確認をしていますが、実機の Mac ではまだ試していません。リリースごとに添付されます。スクリプト: [site/install.sh](site/install.sh)。
 
 通常の PowerShell ウィンドウで実行してください。レジストリを仮想化するアプリ(Claude デスクトップ アプリなど)の中では、Chrome が登録を認識できません。
 
@@ -53,7 +53,7 @@ curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.
 1. On Windows, if you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
 2. Otherwise run the installer. Windows (PowerShell): irm https://nabitab.set-up.cloud/install.ps1 | iex — macOS (Terminal): curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
-3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.
+3. If the Nabitab extension is not in my Chrome yet, ask me to add it from the Chrome Web Store: https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif
 4. Remind me to restart you so the Nabitab tools appear.
 ```
 

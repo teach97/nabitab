@@ -32,19 +32,19 @@ Nabitab 是一款运行在你真实 Chrome 配置文件上的 AI 智能体浏览
 
 需要 Windows 10/11 或 macOS(测试版),以及 Google Chrome。
 
-**扩展:** [Chrome 应用商店中的 Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。从这里添加到 Chrome 即可。下面的一行命令安装仍用于安装助手程序并连接代理;如果已从应用商店添加扩展,可以跳过其中的“加载已解压的扩展程序”步骤。
+**扩展:** [Chrome 应用商店中的 Nabitab](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif)。从这里添加到 Chrome 即可。下面的一行命令安装仍用于安装助手程序并连接代理。
 
 **一行命令安装(推荐)。** 打开普通的 PowerShell 窗口并粘贴:
 ```powershell
 irm https://nabitab.set-up.cloud/install.ps1 | iex
 ```
-它会从[最新版本](https://github.com/teach97/nabitab/releases/latest)下载助手程序并校验 SHA-256,注册到 Chrome,连接找到的所有 AI 代理,然后把扩展解压到 `%USERPROFILE%\.nabitab\extension`。接着在 Chrome 中打开 `chrome://extensions`,开启开发者模式,点击 **加载已解压的扩展程序** 并选择该文件夹(路径已复制到剪贴板)。重启代理即可。可以先在 [site/install.ps1](site/install.ps1) 查看脚本内容。
+它会从[最新版本](https://github.com/teach97/nabitab/releases/latest)下载助手程序并校验 SHA-256,注册到 Chrome,连接找到的所有 AI 代理,然后打开扩展的 Chrome 应用商店页面。如果还没有添加,请在该页面点击**添加至 Chrome**,再重启代理即可。可以先在 [site/install.ps1](site/install.ps1) 查看脚本内容。
 
 **macOS(测试版)。** 打开终端并粘贴:
 ```sh
 curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 ```
-它执行相同的步骤,并把扩展解压到 `~/.nabitab/extension`。macOS 助手是同时支持 Apple 芯片和 Intel 的 universal 二进制文件,已在 GitHub Actions 中构建并做了基本测试,但尚未在真实的 Mac 上测试。每个版本都会附带。脚本: [site/install.sh](site/install.sh)。
+它执行相同的步骤。macOS 助手是同时支持 Apple 芯片和 Intel 的 universal 二进制文件,已在 GitHub Actions 中构建并做了基本测试,但尚未在真实的 Mac 上测试。每个版本都会附带。脚本: [site/install.sh](site/install.sh)。
 
 请在普通的 PowerShell 窗口中运行。在会虚拟化注册表的应用(例如 Claude 桌面应用)中,Chrome 看不到注册信息。
 
@@ -53,7 +53,7 @@ curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.
 1. On Windows, if you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
 2. Otherwise run the installer. Windows (PowerShell): irm https://nabitab.set-up.cloud/install.ps1 | iex — macOS (Terminal): curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
-3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.
+3. If the Nabitab extension is not in my Chrome yet, ask me to add it from the Chrome Web Store: https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif
 4. Remind me to restart you so the Nabitab tools appear.
 ```
 

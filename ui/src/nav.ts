@@ -25,7 +25,7 @@ export const AGENT_INSTALL_PROMPT = [
   'Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.',
   '1. On Windows, if you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.',
   '2. Otherwise run the installer. Windows (PowerShell): irm https://nabitab.set-up.cloud/install.ps1 | iex — macOS (Terminal): curl -fsSL https://nabitab.set-up.cloud/install.sh | sh',
-  '3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.',
+  '3. If the Nabitab extension is not in my Chrome yet, ask me to add it from the Chrome Web Store: https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif',
   '4. Remind me to restart you so the Nabitab tools appear.',
 ].join('\n');
 

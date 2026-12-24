@@ -33,19 +33,19 @@ Most agent tools launch a separate browser. It is not signed in to your accounts
 
 You need Google Chrome on Windows 10 or 11, or on macOS (beta).
 
-**Extension:** [Nabitab on the Chrome Web Store](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif). Add it to Chrome from there. The one-line installer below is still needed to set up the helper and connect your agents; if you added the extension from the store, you can skip its Load unpacked step.
+**Extension:** [Nabitab on the Chrome Web Store](https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif). Add it to Chrome from there. The one-line installer below is still needed to set up the helper and connect your agents.
 
 **One line (recommended).** Open a regular PowerShell window and paste:
 ```powershell
 irm https://nabitab.set-up.cloud/install.ps1 | iex
 ```
-It downloads the helper from the [latest release](https://github.com/teach97/nabitab/releases/latest), checks its SHA-256, registers it with Chrome, connects every AI agent it finds, and unpacks the extension to `%USERPROFILE%\.nabitab\extension`. Then, in Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and pick that folder (its path is already on your clipboard). Restart your agent. You can read the script first at [site/install.ps1](site/install.ps1).
+It downloads the helper from the [latest release](https://github.com/teach97/nabitab/releases/latest), checks its SHA-256, registers it with Chrome, connects every AI agent it finds, and opens the extension's Chrome Web Store page. Click **Add to Chrome** there if you haven't added it yet, then restart your agent. You can read the script first at [site/install.ps1](site/install.ps1).
 
 **macOS (beta).** Open Terminal and paste:
 ```sh
 curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
 ```
-It does the same steps and unpacks the extension to `~/.nabitab/extension`. The macOS helper is a universal binary (Apple silicon and Intel) built and smoke-tested in GitHub Actions, but it has not been tested on a real Mac yet. It is attached to every release. Script: [site/install.sh](site/install.sh).
+It does the same steps. The macOS helper is a universal binary (Apple silicon and Intel) built and smoke-tested in GitHub Actions, but it has not been tested on a real Mac yet. It is attached to every release. Script: [site/install.sh](site/install.sh).
 
 Run it in a regular PowerShell window. In apps that virtualize the registry (such as the Claude desktop app), Chrome cannot see the registration.
 
@@ -54,7 +54,7 @@ Run it in a regular PowerShell window. In apps that virtualize the registry (suc
 Install Nabitab for me (https://github.com/teach97/nabitab). It lets you use my signed-in Chrome.
 1. On Windows, if you are running inside the Claude desktop app, do not run the installer yourself: Chrome cannot see a registration made from inside that app. Ask me to open a regular PowerShell window and run the command in step 2.
 2. Otherwise run the installer. Windows (PowerShell): irm https://nabitab.set-up.cloud/install.ps1 | iex — macOS (Terminal): curl -fsSL https://nabitab.set-up.cloud/install.sh | sh
-3. Tell me the extension folder it printed and how to load it: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick that folder.
+3. If the Nabitab extension is not in my Chrome yet, ask me to add it from the Chrome Web Store: https://chromewebstore.google.com/detail/hgkfdnhnmlhecnejdcbcmkpgolaklkif
 4. Remind me to restart you so the Nabitab tools appear.
 ```
 
