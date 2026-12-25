@@ -190,13 +190,15 @@ fn serve_client(stream: TcpStream, out: &Mutex<io::Stdout>, pending: &Pending, t
         let id = next_id.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = mpsc::channel();
         pending.lock().unwrap().insert(id, tx);
-        write_native(out, &json!({ "id": id, "cmd": req["cmd"], "args": req["args"] }))?;
         // crawl은 여러 페이지를 도므로 기본 제한 시간이 깁니다(확장도 같은 값을 씁니다).
         let default_wait = if req["cmd"] == "crawl" { 120_000 } else { 30_000 };
         let wait = req["args"]["timeout"].as_u64().unwrap_or(default_wait) + 5_000;
+        // 확장은 until(1970년부터의 밀리초)이 지난 명령을 실행하지 않습니다.
+        let until = now_ms() as u64 + wait;
+        write_native(out, &json!({ "id": id, "cmd": req["cmd"], "args": req["args"], "until": until }))?;
         let reply = rx.recv_timeout(Duration::from_millis(wait)).unwrap_or_else(|_| {
             pending.lock().unwrap().remove(&id);
-            json!({ "ok": false, "error": t!("확장 프로그램이 시간 안에 응답하지 않았습니다.", "The extension did not respond in time.", "拡張機能が時間内に応答しませんでした。", "扩展未在规定时间内响应。") })
+            json!({ "ok": false, "error": t!("확장 프로그램이 시간 안에 응답하지 않았습니다. PC가 바빠 늦어졌을 수 있습니다. 명령이 이미 실행됐을 수 있으니, 페이지 상태를 확인한 뒤 다시 시도하십시오.", "The extension did not respond in time. The computer may be busy. The command may have already run, so check the page before you retry.", "拡張機能が時間内に応答しませんでした。PC の負荷が高い可能性があります。コマンドはすでに実行された可能性があるため、ページの状態を確認してから再試行してください。", "扩展未在规定时间内响应。电脑可能正忙。命令可能已经执行，请先确认页面状态再重试。") })
         });
         // 응답을 먼저 돌려준 뒤 기록합니다(기록 파일 쓰기가 명령 왕복 시간에 들어가지 않게).
         let ms = started.elapsed().as_millis();

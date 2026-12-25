@@ -18,6 +18,10 @@ function connect() {
 }
 connect();
 
+// 크롬은 열린 문서가 없는 확장을 가장 낮은 우선순위로 돌려, PC가 바쁘면 명령에 수십 초씩 답하지 못합니다.
+// 보이지 않는 빈 문서를 하나 열어 두면 보통 우선순위를 유지합니다(이미 열려 있으면 나는 오류는 무시합니다).
+chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: ['WORKERS'], justification: 'Keeps the extension responsive to agent commands while the computer is under heavy load.' }).catch(() => {});
+
 // ---- 확장 → 호스트 요청(에이전트 원클릭 연결 등) ----
 let hostSeq = 0;
 const hostWaits = new Map();
@@ -305,6 +309,8 @@ async function onMessage(msg) {
     else if (blockedHost) throw new Error(T(`${blockedHost}는 사용자가 설정에서 에이전트 접근을 막은 사이트입니다. 이 사이트에서는 작업할 수 없습니다.`, `The user blocked agent access to ${blockedHost} in settings. You cannot work on this site.`, `${blockedHost} はユーザーが設定でエージェントのアクセスを禁止したサイトです。このサイトでは作業できません。`, `用户已在设置中禁止代理访问 ${blockedHost}。无法在此网站上操作。`));
     const paced = PACED.has(msg.cmd) || ((msg.cmd === 'mouse' || msg.cmd === 'key') && args.argv?.[0] === 'down');
     const waited = paced ? await pace(args) : null;
+    // 호스트가 이미 시간 초과로 알린 명령을 뒤늦게 실행하면, 에이전트가 다시 보낸 명령과 겹쳐 두 번 처리됩니다.
+    if (msg.until && Date.now() > msg.until) throw new Error(T('시간이 지나 실행하지 않은 명령입니다.', 'This command expired before it could run.', '時間切れのため実行しなかったコマンドです。', '该命令已超时，未执行。'));
     let result = await raceDialog(fn(args), msg.cmd);
     msg.__url = args.__url;
     if (waited && typeof result === 'string') result += T(` (동작 간격 제한: ${waited.rule}에서 ${(waited.ms / 1000).toFixed(1)}초 기다렸습니다)`, ` (rate limit: waited ${(waited.ms / 1000).toFixed(1)}s on ${waited.rule})`, ` (動作間隔の制限: ${waited.rule} で ${(waited.ms / 1000).toFixed(1)} 秒待ちました)`, ` (操作间隔限制：在 ${waited.rule} 等待了 ${(waited.ms / 1000).toFixed(1)} 秒)`);
