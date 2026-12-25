@@ -19,6 +19,10 @@
 
 [Quick Start](#quick-start) · [Highlights](#highlights) · [Benchmarks](#benchmarks) · [Nabitab vs other agent browsers](#nabitab-vs-other-agent-browsers) · [How it works](#how-it-works) · [Limitations](#limitations) · [Docs](#docs)
 
+<a href="https://nabitab.set-up.cloud/#video"><img src="assets/demo.webp" width="100%" alt="Nabitab demo: an agent opens a support ticket in its own Chrome window, asks before refunding the order, then sends the reply"></a>
+
+[Watch it with sound (25 seconds)](https://nabitab.set-up.cloud/#video)
+
 </div>
 
 Nabitab is a browser for AI agents that runs on your real Chrome profile. Your agent works in its own Chrome window, signed in to the same accounts you are: no new browser, no copied profile, no re-login.

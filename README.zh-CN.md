@@ -18,6 +18,10 @@
 
 [快速开始](#快速开始) · [主要功能](#主要功能) · [基准测试](#基准测试) · [Nabitab 与其他智能体浏览器](#nabitab-与其他智能体浏览器) · [工作原理](#工作原理) · [限制](#限制) · [文档(英语)](#文档英语)
 
+<a href="https://nabitab.set-up.cloud/zh#video"><img src="assets/demo.webp" width="100%" alt="Nabitab 演示:智能体在专属 Chrome 窗口中打开客户咨询,退款前先请求许可,然后发送回复"></a>
+
+[观看有声版(25 秒)](https://nabitab.set-up.cloud/zh#video)
+
 </div>
 
 Nabitab 是一款运行在你真实 Chrome 配置文件上的 AI 智能体浏览器。智能体在专属的 Chrome 窗口中工作,使用的就是你已登录的账号:无需新浏览器,无需复制配置文件,也无需重新登录。

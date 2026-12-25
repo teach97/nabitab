@@ -39,6 +39,8 @@ const I18N = {
     'cmp.r9': 'Social account protection (auto pacing)',
     'cmp.r10': 'Smallest default snapshot (fewer tokens)',
     'cmp.r11': 'Built-in scraping (text, lists, infinite scroll)',
+    'film.title': 'See it work in 25 seconds.', 'film.play': 'Play the demo video',
+    'film.note': 'Recorded with a real agent in a made-up shop app. The cursor and window layout are composited, and waits are sped up. Voice and music are AI-generated.',
     'how.title': 'Three steps, then just ask.',
     'how.1t': 'Add the extension', 'how.1d': 'Install Nabitab from the Chrome Web Store. It works in the Chrome profile you already use.',
     'how.2t': 'Paste one line', 'how.2d': 'Paste <code>{cmd}</code> into {shell}. It installs the helper, connects Chrome to your computer, and connects your AI agents.',
@@ -98,6 +100,8 @@ const I18N = {
     'cmp.r9': 'SNS 계정 보호(동작 간격 자동 조절)',
     'cmp.r10': '가장 작은 기본 스냅샷(토큰 절약)',
     'cmp.r11': '내장 스크래핑(글, 목록, 무한 스크롤)',
+    'film.title': '25초면 어떻게 일하는지 보입니다.', 'film.play': '데모 영상 재생',
+    'film.note': '가상의 가게 앱에서 실제 에이전트가 일하는 화면을 녹화했습니다. 커서와 창 배치는 합성했고, 기다리는 구간은 빠르게 돌렸습니다. 목소리와 음악은 AI로 만들었습니다.',
     'how.title': '세 단계면 됩니다. 그다음엔 말만 하세요.',
     'how.1t': '확장 추가', 'how.1d': '크롬 웹스토어에서 Nabitab을 설치합니다. 지금 쓰는 크롬 프로필에서 그대로 작동합니다.',
     'how.2t': '한 줄 붙여넣기', 'how.2d': '{shell}에 <code>{cmd}</code>를 붙여 넣으세요. 도우미를 설치하고 크롬과 내 컴퓨터, AI 에이전트를 연결합니다.',
@@ -157,6 +161,8 @@ const I18N = {
     'cmp.r9': 'SNS アカウント保護(操作間隔の自動調整)',
     'cmp.r10': '最小の標準スナップショット(トークン節約)',
     'cmp.r11': '組み込みスクレイピング(テキスト、リスト、無限スクロール)',
+    'film.title': '25秒でわかる、働く様子。', 'film.play': 'デモ動画を再生',
+    'film.note': '架空のショップアプリで、実際のエージェントが作業する画面を録画しました。カーソルとウィンドウの配置は合成で、待ち時間は早送りしています。音声と音楽は AI で作成しました。',
     'how.title': '3 ステップで準備完了。あとは頼むだけ。',
     'how.1t': '拡張機能を追加', 'how.1d': 'Chrome ウェブストアから Nabitab をインストールします。いつもの Chrome プロファイルでそのまま動きます。',
     'how.2t': '1 行を貼り付ける', 'how.2d': '{shell} に <code>{cmd}</code> を貼り付けてください。ヘルパーをインストールし、Chrome とパソコン、AI エージェントをつなぎます。',
@@ -216,6 +222,8 @@ const I18N = {
     'cmp.r9': '社交账号保护(自动控制操作间隔)',
     'cmp.r10': '默认快照最小(更省 token)',
     'cmp.r11': '内置抓取(文本、列表、无限滚动)',
+    'film.title': '25 秒看懂它如何工作。', 'film.play': '播放演示视频',
+    'film.note': '录制的是真实代理在虚构商店应用中的操作。光标和窗口布局为合成，等待时间已加速。配音和音乐由 AI 生成。',
     'how.title': '三步即可，然后只管开口。',
     'how.1t': '添加扩展', 'how.1d': '从 Chrome 应用商店安装 Nabitab。它就在你现在使用的 Chrome 配置文件中运行。',
     'how.2t': '粘贴一行命令', 'how.2d': '把 <code>{cmd}</code> 粘贴到{shell}中运行。它会安装助手程序，并把 Chrome 与你的电脑和 AI 代理连接起来。',
@@ -552,3 +560,14 @@ const demo = (function () {
 })();
 
 applyLang();
+
+// ── 데모 영상: 가운데 재생 버튼으로 시작하고, 끝나면 표지로 돌아갑니다 ──
+const film = document.getElementById('film');
+if (film) {
+  const play = document.querySelector('.film-play');
+  const idle = (on) => { film.controls = !on; play.hidden = !on; };
+  play.addEventListener('click', () => film.play());
+  film.addEventListener('play', () => idle(false));
+  film.addEventListener('ended', () => { film.load(); idle(true); });
+  idle(true);
+}
