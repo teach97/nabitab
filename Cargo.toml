@@ -1,6 +1,6 @@
 [package]
 name = "nabitab"
-version = "0.22.4"
+version = "0.23.0"
 license = "MIT"
 edition = "2021"
 description = "에이전트가 사용자의 실제 크롬 프로필로 브라우저를 조작하게 하는 네이티브 호스트와 CLI"
