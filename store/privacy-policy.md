@@ -1,12 +1,12 @@
 # Nabitab Privacy Policy
 
-Last updated: December 21, 2026
+Last updated: December 25, 2026
 
 Nabitab is a Chrome extension and a local native host (`nabitab.exe`) that let an AI agent on your computer use your Chrome. This policy explains what Nabitab does with your data.
 
 ## Summary
 
-Nabitab does not use analytics or tracking and does not sell data. It sends nothing to its developer unless you send feedback yourself, as described below.
+The Nabitab extension and native host do not use analytics or tracking and do not sell data. They send nothing to its developer unless you send feedback yourself, as described below.
 
 ## What Nabitab handles
 
@@ -21,6 +21,10 @@ To keep the agent out of your own tabs, set Settings > Safety > Access to your t
 Website content goes only from the extension to the native host on your computer, and from there to the AI agent you connected (for example Claude Code or Codex). That agent may send it to its AI provider under the agent's own terms and privacy policy. Nabitab does not control what the agent does with it.
 
 Apart from feedback you choose to send, Nabitab itself sends nothing to its developer or to any other server.
+
+## This website
+
+The website nabitab.set-up.cloud counts visits with Vercel Web Analytics. It records the page address, the referring site, country, region and city, browser, operating system and device type, without third-party cookies. Visits are not tied to an individual, and visitor session data is discarded after 24 hours. It is not connected to the extension and does not see what you do with Nabitab.
 
 ## Your control
 
@@ -37,13 +41,13 @@ Questions about this policy: send feedback from the Nabitab settings, or open an
 
 # Nabitab 개인정보처리방침
 
-최종 수정일: 2026년 12월 21일
+최종 수정일: 2026년 12월 25일
 
 Nabitab은 내 PC의 AI 에이전트가 내 크롬을 쓰게 해 주는 크롬 확장과 로컬 네이티브 호스트(`nabitab.exe`)입니다. 이 방침은 Nabitab이 데이터를 어떻게 다루는지 설명합니다.
 
 ## 요약
 
-Nabitab은 분석·추적 도구를 쓰지 않고, 데이터를 팔지 않습니다. 사용자가 직접 피드백을 보낼 때를 빼면 개발자에게 아무것도 보내지 않습니다(아래 참고).
+Nabitab 확장과 네이티브 호스트는 분석·추적 도구를 쓰지 않고, 데이터를 팔지 않습니다. 사용자가 직접 피드백을 보낼 때를 빼면 개발자에게 아무것도 보내지 않습니다(아래 참고).
 
 ## Nabitab이 다루는 데이터
 
@@ -58,6 +62,10 @@ Nabitab은 분석·추적 도구를 쓰지 않고, 데이터를 팔지 않습니
 웹사이트 내용은 확장에서 내 PC의 네이티브 호스트로, 거기서 사용자가 연결한 AI 에이전트(예: Claude Code, Codex)로만 갑니다. 그 에이전트는 자기 약관과 개인정보처리방침에 따라 AI 제공사로 보낼 수 있으며, Nabitab은 에이전트가 이 데이터로 하는 일을 통제하지 않습니다.
 
 사용자가 직접 보내는 피드백을 빼면, Nabitab 자체는 개발자나 다른 서버로 아무것도 보내지 않습니다.
+
+## 소개 사이트
+
+소개 사이트 nabitab.set-up.cloud는 Vercel Web Analytics로 방문 수를 셉니다. 페이지 주소, 유입 사이트, 국가·지역·도시, 브라우저, 운영체제, 기기 종류를 제3자 쿠키 없이 기록합니다. 방문은 개인과 연결되지 않으며, 방문자 세션 정보는 24시간 뒤 폐기됩니다. 확장과는 연결되어 있지 않아 Nabitab으로 무엇을 하는지는 알 수 없습니다.
 
 ## 사용자의 통제
 
