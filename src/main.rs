@@ -85,7 +85,7 @@ fn run_host() {
     let pid = std::process::id();
     std::fs::create_dir_all(sessions_dir()).ok();
     // 확장이 연결 직후 보내는 hello(프로필 ID와 이름)를 받은 뒤에 연결 정보 파일을 씁니다.
-    let file: Arc<Mutex<Option<PathBuf>>> = Default::default();
+    let file: Arc<Mutex<Option<(PathBuf, String)>>> = Default::default();
     let reader_file = file.clone();
     let session = json!({ "port": port, "token": token, "pid": pid });
 
@@ -116,8 +116,10 @@ fn run_host() {
                     i18n::set_from_extension(l);
                     s["lang"] = json!(l);
                 }
-                if std::fs::write(&path, s.to_string()).is_ok() {
-                    *reader_file.lock().unwrap() = Some(path);
+                let body = s.to_string();
+                let mut file = reader_file.lock().unwrap();
+                if std::fs::write(&path, &body).is_ok() {
+                    *file = Some((path, body));
                 }
                 continue;
             }
@@ -158,7 +160,7 @@ fn run_host() {
             }
         }
         // 같은 프로필의 새 호스트가 이미 파일을 덮어썼으면 지우지 않습니다.
-        if let Some(path) = reader_file.lock().unwrap().take() {
+        if let Some((path, _)) = reader_file.lock().unwrap().take() {
             let mine = std::fs::read_to_string(&path)
                 .ok()
                 .and_then(|s| serde_json::from_str::<Value>(&s).ok())
@@ -168,6 +170,16 @@ fn run_host() {
             }
         }
         std::process::exit(0);
+    });
+
+    // CLI가 이 호스트를 비정상 종료한 것으로 잘못 보고 연결 정보 파일을 지웠으면 다시 씁니다.
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(1));
+        if let Some((path, body)) = &*file.lock().unwrap() {
+            if !path.exists() {
+                let _ = std::fs::write(path, body);
+            }
+        }
     });
 
     let next_id = Arc::new(AtomicU64::new(1));
@@ -437,15 +449,18 @@ fn not_running() -> String {
     t!("크롬이 실행 중이 아니거나 Nabitab 확장이 호스트에 연결되지 않았습니다.", "Chrome is not running, or the Nabitab extension is not connected to the host.", "Chrome が起動していないか、Nabitab 拡張機能がホストに接続されていません。", "Chrome 未运行，或 Nabitab 扩展未连接到宿主。")
 }
 
+/// 호스트에 연결합니다. 호스트가 살아 있어도 로컬 포트가 겹치는 등으로 한 번은 실패할 수 있어 세 번까지 시도합니다.
+fn dial(session: &Value) -> Option<TcpStream> {
+    let addr = ([127, 0, 0, 1], session["port"].as_u64()? as u16).into();
+    (0..3).find_map(|_| TcpStream::connect_timeout(&addr, Duration::from_millis(300)).ok())
+}
+
 /// 연결된 크롬 프로필의 연결 정보입니다. 호스트가 비정상 종료해 남은 파일은 지웁니다.
 fn sessions() -> Vec<Value> {
     let mut out = Vec::new();
     for entry in std::fs::read_dir(sessions_dir()).into_iter().flatten().flatten() {
         let Some(s) = std::fs::read_to_string(entry.path()).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()) else { continue };
-        let alive = s["port"].as_u64().is_some_and(|p| {
-            TcpStream::connect_timeout(&([127, 0, 0, 1], p as u16).into(), Duration::from_millis(300)).is_ok()
-        });
-        if alive {
+        if dial(&s).is_some() {
             out.push(s);
         } else {
             let _ = std::fs::remove_file(entry.path());
@@ -485,8 +500,7 @@ fn request(cmd: &str, args: Value) -> Result<Value, String> {
 }
 
 fn request_to(session: &Value, cmd: &str, args: Value) -> Result<Value, String> {
-    let port = session["port"].as_u64().ok_or_else(not_running)? as u16;
-    let mut stream = TcpStream::connect(("127.0.0.1", port)).map_err(|_| not_running())?;
+    let mut stream = dial(session).ok_or_else(not_running)?;
     let req = json!({ "token": session["token"], "cmd": cmd, "args": args });
     stream.write_all(format!("{req}\n").as_bytes()).map_err(|e| e.to_string())?;
     let mut line = String::new();
