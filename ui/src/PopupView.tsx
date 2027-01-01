@@ -25,7 +25,7 @@ function detailOf(s: Space, t: Dict) {
   if (s.owned) return [s.owned === 'handoff' ? t.handoff : t.stopped, result || site(s.url)];
   if (done) return [t.finished, t.ago(minutes(done.at)), result];
   const page = site(s.url) || t.noPage;
-  return phaseOf(s) === 'working' ? [page, t.tabCount(s.tabs)] : [t.quiet(minutes(s.lastUsed ?? Date.now())), page];
+  return phaseOf(s) === 'working' ? [page, s.userTab ? t.yourTab : t.tabCount(s.tabs)] : [t.quiet(minutes(s.lastUsed ?? Date.now())), page];
 }
 const join = (parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
 const nameOf = (s: Space) => join([s.task?.agent, s.task?.title || s.name]);
@@ -127,7 +127,7 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
     const phase = phaseOf(s);
     return (
       <motion.div className="row" key={s.name} {...rowMotion}>
-        <button className="row-main" title={t.show} onClick={() => act('focus', { name: s.name })}>
+        <button className="row-main" title={s.userTab ? t.showTab : t.show} onClick={() => act('focus', { name: s.name })}>
           {phase === 'idle' && s.task?.done ? <span className="done"><Icon name="check" size={13} /></span> : <span className={`dot ${phase === 'working' ? 'on' : phase === 'mine' ? 'own' : ''}`} />}
           <span className="row-col">
             <span className="row-name">{nameOf(s)}</span>
@@ -136,7 +136,8 @@ export function PopupView({ onClose, panel = false }: { onClose: () => void; pan
         </button>
         {phase === 'mine' && <motion.button className="icon-btn" title={t.resume} aria-label={t.resume} onClick={() => act('resume', { name: s.name })} {...press}><Icon name="play" size={14} /></motion.button>}
         {phase === 'working' && <motion.button className="icon-btn" title={t.stop} aria-label={t.stop} onClick={() => act('stop', { name: s.name })} {...press}><Icon name="pause" size={14} /></motion.button>}
-        <motion.button className="icon-btn" title={t.close} aria-label={t.close} onClick={() => act('close', { name: s.name })} {...press}><Icon name="x" size={14} /></motion.button>
+        {/* 사용자 탭 작업은 탭을 닫지 않고 목록에서만 뺍니다. 멈춘 것을 빼면 정지가 풀리므로 재개만 둡니다. */}
+        {!(s.userTab && phase === 'mine') && <motion.button className="icon-btn" title={s.userTab ? t.dismiss : t.close} aria-label={s.userTab ? t.dismiss : t.close} onClick={() => act('close', { name: s.name })} {...press}><Icon name="x" size={14} /></motion.button>}
       </motion.div>
     );
   };

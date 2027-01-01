@@ -198,7 +198,7 @@ async function sendHello() {
 }
 
 // 창 번호는 브라우저를 다시 시작하면 다른 창을 가리킬 수 있으므로 넘겨 둔 값을 버립니다.
-chrome.runtime.onStartup.addListener(() => chrome.storage.local.remove(['reloadSpaces', 'reloadWinId']));
+chrome.runtime.onStartup.addListener(() => chrome.storage.local.remove(['reloadSpaces', 'reloadGuests', 'reloadWinId']));
 
 // 명령이 없는 동안에는 디버거를 떼어 크롬 상단의 디버깅 안내 바가 사라지게 합니다.
 const IDLE_DETACH_MS = 30000;
@@ -217,7 +217,7 @@ let lastCommandAt = 0;
 // 사람이 낼 수 없는 연타(특히 batch)를 막는 것이 목적입니다. 규칙은 chrome.storage.local의 pace에 저장합니다.
 // 작업 공간을 사용자가 쓰는 동안에도 쓸 수 있는 명령(읽기와 관리)입니다.
 // 탭을 보지 않는 명령입니다(막은 사이트 확인을 하지 않습니다).
-const NO_TAB = new Set(['inbox', 'task', 'status', 'tabs', 'spaces', 'release', 'reclaim', 'handoff', 'reload', 'profile', 'pace', 'downloads', 'log', 'net', 'close', 'use', 'open', 'go']);
+const NO_TAB = new Set(['inbox', 'task', 'status', 'tabs', 'spaces', 'release', 'reclaim', 'handoff', 'reload', 'profile', 'pace', 'downloads', 'close', 'use', 'open', 'go']);
 // 마우스 입력을 보낼 수 있는 명령: 도는 동안 창의 상태 표시가 클릭을 통과시켜, 에이전트의 클릭이 표시에 걸리지 않게 합니다.
 const POINTER = new Set(['click', 'dblclick', 'hover', 'drag', 'select', 'upload', 'type', 'paste', 'scroll', 'mouse', 'cdp']);
 const USER_OK = new Set(['inbox', 'task', 'status', 'tabs', 'spaces', 'snap', 'text', 'extract', 'shot', 'downloads', 'net', 'log', 'pdf', 'profile', 'pace', 'release', 'reclaim', 'handoff', 'reload']);
@@ -270,6 +270,7 @@ async function onMessage(msg) {
   const started = Date.now();
   let busySpace = null;
   let busyTab = null;
+  let guest = null;
   inflight++;
   lastCommandAt = Date.now();
   clearTimeout(idleTimer);
@@ -280,10 +281,10 @@ async function onMessage(msg) {
     const space = msg.args?.space || DEFAULT_SPACE;
     if (!SPACE_NAME.test(space)) throw new Error(T(`작업 공간 이름은 영문·숫자·_.-로 40자까지 쓸 수 있습니다: ${space}`, `Workspace names may use letters, digits, and _.- up to 40 characters: ${space}`, `作業スペース名には英数字と _.- を 40 文字まで使えます: ${space}`, `工作区名称只能使用字母、数字和 _.-，最多 40 个字符：${space}`));
     await ready;
-    const owned = spaces.get(space)?.userOwned;
+    const owned = workOf(space)?.userOwned;
     if (owned && !USER_OK.has(msg.cmd)) {
       const why = owned === 'user' ? T('사용자가 창을 직접 조작하기 시작했습니다', 'the user started using the window directly', 'ユーザーがウィンドウを直接操作し始めました', '用户开始直接操作窗口')
-        : owned === 'stopped' ? T('사용자가 창의 Stop 버튼으로 에이전트를 멈췄습니다', 'the user stopped the agent with the Stop button on the window', 'ユーザーがウィンドウの Stop ボタンでエージェントを停止しました', '用户用窗口上的 Stop 按钮停止了代理')
+        : owned === 'stopped' ? T('사용자가 Stop 버튼으로 에이전트를 멈췄습니다', 'the user stopped the agent with the Stop button', 'ユーザーが Stop ボタンでエージェントを停止しました', '用户用 Stop 按钮停止了代理')
         : T('handoff로 사용자에게 넘겼습니다', 'it was handed to the user with handoff', 'handoff でユーザーに渡しました', '已通过 handoff 交给用户');
       throw new Error(T(`${space} 작업 공간은 사용자가 쓰는 중입니다(${why}). 사용자가 끝났다고 하면 reclaim으로 되찾은 뒤 계속하십시오. 읽기 명령(snap, text, extract, shot, tabs)은 쓸 수 있습니다.`,
         `The user is using the ${space} workspace (${why}). When the user says they are done, take it back with reclaim and continue. Read commands (snap, text, extract, shot, tabs) still work.`,
@@ -302,11 +303,21 @@ async function onMessage(msg) {
     }
     const args = { ...(msg.args || {}), space, __cmd: msg.cmd };
     if (spaces.has(space)) spaces.get(space).lastUsed = Date.now();
-    // 설정의 '손대지 못할 사이트'는 이동도, 그 사이트 탭에서의 읽기·조작도 막습니다.
-    const blockedHost = ['open', 'go', 'crawl'].includes(msg.cmd) ? await blockedSite(normalizeUrl(args.argv?.[0] || '')) : !NO_TAB.has(msg.cmd) && (spaces.has(space) || args.tab != null) && (await resolveTab(args).catch(() => null)) != null ? await blockedSite(args.__url) : null;
+    // 설정의 '손대지 못할 사이트'는 이동도, 그 사이트 탭에서의 읽기·조작도 막습니다. 기록을 끝내는 것(net stop, log stop)은 내용을 읽지 않으므로 막지 않습니다.
+    const endsRecording = ['net', 'log'].includes(msg.cmd) && args.argv?.[0] === 'stop';
+    const blockedHost = ['open', 'go', 'crawl'].includes(msg.cmd) ? await blockedSite(normalizeUrl(args.argv?.[0] || '')) : !NO_TAB.has(msg.cmd) && !endsRecording && (spaces.has(space) || args.tab != null) && (await resolveTab(args).catch(() => null)) != null ? await blockedSite(args.__url) : null;
     // Nabitab 패널·설정 화면은 설정(안전 > Nabitab 설정 접근)에 따라 막거나 사용자 승인을 받습니다.
     if (blockedHost === OWN_PAGES) await approveOwnPages(space);
     else if (blockedHost) throw new Error(T(`${blockedHost}는 사용자가 설정에서 에이전트 접근을 막은 사이트입니다. 이 사이트에서는 작업할 수 없습니다.`, `The user blocked agent access to ${blockedHost} in settings. You cannot work on this site.`, `${blockedHost} はユーザーが設定でエージェントのアクセスを禁止したサイトです。このサイトでは作業できません。`, `用户已在设置中禁止代理访问 ${blockedHost}。无法在此网站上操作。`));
+    // 작업 공간 창 없이 사용자 탭을 다루는 명령이면 패널에서 보고 멈출 수 있게 적어 둡니다.
+    if (args.tab != null && (!NO_TAB.has(msg.cmd) || msg.cmd === 'go')) await resolveTab(args).catch(() => null);
+    if (args.__userTab && !spaces.has(space)) {
+      const g = (guest = guests.get(space) || { busy: 0, userOwned: false });
+      const moved = g.tabId !== args.__tabId;
+      Object.assign(g, { tabId: args.__tabId, busy: g.busy + 1, lastUsed: Date.now() });
+      guests.set(space, g);
+      if (moved) await saveSpaces();
+    }
     const paced = PACED.has(msg.cmd) || ((msg.cmd === 'mouse' || msg.cmd === 'key') && args.argv?.[0] === 'down');
     const waited = paced ? await pace(args) : null;
     // 호스트가 이미 시간 초과로 알린 명령을 뒤늦게 실행하면, 에이전트가 다시 보낸 명령과 겹쳐 두 번 처리됩니다.
@@ -319,6 +330,10 @@ async function onMessage(msg) {
     reply = { id: msg.id, ok: true, result };
   } catch (e) {
     reply = { id: msg.id, ok: false, error: String(e?.message || e) };
+  }
+  if (guest) {
+    guest.busy--;
+    guest.lastUsed = Date.now();
   }
   if (busySpace) {
     const pointerDone = POINTER.has(msg.cmd) && !--busySpace.pointer;
@@ -688,6 +703,13 @@ async function spaceSummary() {
     const cur = tabs.find((t) => t.id === s.currentTab) || tabs.find((t) => t.active);
     out.push({ name, tabs: tabs.length, title: cur?.title || '', url: cur?.url || '', busy: !!s.busy, owned: s.userOwned || false, approval: s.approval?.desc || null, approvalKind: s.approval?.kind || 'click', lastUsed: s.lastUsed || null, task: tasks.get(name) || null });
   }
+  for (const [name, g] of guests) {
+    if (spaces.has(name)) continue;
+    const tab = await chrome.tabs.get(g.tabId).catch(() => null);
+    // 탭이 닫혔으면 목록에서 뺍니다. 사용자가 멈춘 것은 다시 시작하게 할 때까지 남겨 둡니다.
+    if (!tab && !g.userOwned) { guests.delete(name); continue; }
+    out.push({ name, userTab: true, tabs: 1, title: tab?.title || '', url: tab?.url || '', busy: g.busy > 0, owned: g.userOwned, approval: null, approvalKind: 'click', lastUsed: g.lastUsed, task: tasks.get(name) || null });
+  }
   return out;
 }
 const API = {
@@ -715,11 +737,17 @@ const API = {
       await chrome.tabs.create({ url: target, active: true });
     }
   },
-  async stop({ name }) { const s = spaces.get(name); if (s && !s.userOwned) { s.userOwned = 'stopped'; await saveSpaces(); await refreshSpaceUi(name); } },
-  async resume({ name }) { const s = spaces.get(name); if (s) { s.userOwned = false; await saveSpaces(); await refreshSpaceUi(name); } },
-  async stopAll() { for (const name of spaces.keys()) await API.stop({ name }); },
-  async close({ name }) { if (spaces.has(name)) await closeSpace(name); },
-  async focus({ name }) { const s = spaces.get(name); if (s) await chrome.windows.update(s.winId, { focused: true, state: 'normal' }); },
+  async stop({ name }) { const s = workOf(name); if (s && !s.userOwned) { s.userOwned = 'stopped'; await saveSpaces(); await refreshSpaceUi(name); } },
+  async resume({ name }) { const s = workOf(name); if (s) { s.userOwned = false; await saveSpaces(); await refreshSpaceUi(name); } },
+  async stopAll() { for (const name of new Set([...spaces.keys(), ...guests.keys()])) await API.stop({ name }); },
+  // 사용자 탭만 다루는 작업은 탭을 닫지 않고 목록에서만 뺍니다.
+  async close({ name }) { if (spaces.has(name)) await closeSpace(name); else if (guests.delete(name)) { tasks.delete(name); await saveSpaces(); } },
+  async focus({ name }) {
+    const s = spaces.get(name);
+    if (s) return void (await chrome.windows.update(s.winId, { focused: true, state: 'normal' }));
+    const tab = guests.has(name) && (await chrome.tabs.update(guests.get(name).tabId, { active: true }).catch(() => null));
+    if (tab) await chrome.windows.update(tab.windowId, { focused: true });
+  },
   async approve({ name, allow }) { answerApproval(name, allow); },
   agents: () => hostRequest('agents'),
   connect: ({ agent }) => hostRequest('connect', agent),
@@ -792,6 +820,10 @@ const spaces = new Map();
 // 에이전트가 알려 준 일의 이름과 결과입니다(task 명령). 창을 열기 전에도 받으므로 작업 공간과 따로 둡니다.
 // 이름 -> { agent(에이전트 이름), title(하는 일), done({ text, at } 또는 null) }
 const tasks = new Map();
+// 작업 공간 창 없이 사용자 탭만 다루는 작업입니다. 창 위 표시가 없으므로 툴바 패널에서 보고 멈춥니다. 창이 생기면 spaces로 옮겨 갑니다.
+// 이름 -> { tabId(마지막으로 다룬 탭), busy(도는 명령 수), lastUsed, userOwned(false 또는 'stopped') }
+const guests = new Map();
+const workOf = (name) => spaces.get(name) || guests.get(name);
 const creating = new Map(); // 이름 -> 창을 만드는 중인 Promise(같은 공간의 창이 두 번 생기지 않게 합니다)
 
 const SPACE_NAME = /^[\w.-]{1,40}$/;
@@ -833,6 +865,14 @@ async function adoptRestored() {
   }
   if (changed) await saveSpaces();
 }
+// 네트워크·로그를 기록하던 탭이 차단한 사이트로 넘어가면 기록을 멈춥니다. 나중에 다른 사이트에서 그 내용을 읽지 못하게 합니다.
+chrome.tabs.onUpdated.addListener(async (id, info) => {
+  const s = tabState.get(id);
+  if (!info.url || !(s?.net?.on || s?.log?.on) || !(await blockedSite(info.url))) return;
+  if (s.net) s.net.on = false;
+  if (s.log) s.log.on = s.log.console = false;
+  if (!inflight) detachAll();
+});
 chrome.tabs.onUpdated.addListener((id, info, tab) => {
   if (info.url && spaceOfWindow(tab.windowId)) saveSigsSoon();
   if (info.status === 'complete') {
@@ -853,10 +893,10 @@ chrome.windows.onBoundsChanged.addListener((w) => {
 // 서비스 워커가 다시 시작되면 session 저장소에서, 확장을 다시 불러왔으면 reload 직전에 넘겨 둔 값에서 복원합니다.
 // 브라우저를 다시 시작했으면 둘 다 없으므로 주소 목록과 창 위치로 찾습니다.
 const ready = (async () => {
-  const { spaces: saved = {}, detached: cut = [] } = await chrome.storage.session.get(['spaces', 'detached']);
+  const { spaces: saved = {}, guests: savedGuests = {}, detached: cut = [] } = await chrome.storage.session.get(['spaces', 'guests', 'detached']);
   for (const [winId, name] of cut) if (await chrome.windows.get(winId).catch(() => null)) detached.set(winId, name);
-  const local = await chrome.storage.local.get(['reloadSpaces', 'reloadWinId']);
-  await chrome.storage.local.remove(['reloadSpaces', 'reloadWinId']);
+  const local = await chrome.storage.local.get(['reloadSpaces', 'reloadGuests', 'reloadWinId']);
+  await chrome.storage.local.remove(['reloadSpaces', 'reloadGuests', 'reloadWinId']);
   // reloadWinId는 작업 공간이 없던 0.5.0 이전 형식입니다.
   const carried = local.reloadSpaces || (local.reloadWinId != null ? { [DEFAULT_SPACE]: { winId: local.reloadWinId } } : {});
   for (const [name, v] of Object.entries({ ...carried, ...saved })) {
@@ -868,6 +908,10 @@ const ready = (async () => {
       for (const t of await chrome.tabs.query({ windowId: v.winId })) await muteTab(t.id);
     }
   }
+  for (const [name, { task, ...g }] of Object.entries({ ...local.reloadGuests, ...savedGuests })) {
+    guests.set(name, { ...g, busy: 0 });
+    if (task) tasks.set(name, task);
+  }
   await adoptRestored();
   await saveSpaces();
 })();
@@ -875,9 +919,10 @@ const ready = (async () => {
 async function saveSpaces() {
   const out = {};
   for (const [name, s] of spaces) out[name] = { winId: s.winId, currentTab: s.currentTab, popupWins: s.popupWins, userOwned: s.userOwned, task: tasks.get(name) };
-  await chrome.storage.session.set({ spaces: out, detached: [...detached] });
+  await chrome.storage.session.set({ spaces: out, guests: guestsOut(), detached: [...detached] });
   saveSigsSoon();
 }
+const guestsOut = () => Object.fromEntries([...guests].map(([name, g]) => [name, { tabId: g.tabId, lastUsed: g.lastUsed, userOwned: g.userOwned, task: tasks.get(name) }]));
 
 // 창이 속한 작업 공간의 이름입니다(전용 창 또는 그 공간의 탭이 띄운 팝업 창).
 function spaceOfWindow(winId) {
@@ -967,7 +1012,9 @@ async function createSpaceWindow(name, url) {
       url, focused: false, left: wa.left + shift, top: wa.top + shift,
       width: Math.min(1280, wa.width - shift), height: Math.min(900, wa.height - shift),
     });
-  spaces.set(name, { winId: w.id, currentTab: null, popupWins: [], notes: [], userOwned: false, lastUsed: Date.now() });
+  // 사용자 탭만 다루던 작업을 사용자가 멈췄으면 창이 생겨도 멈춘 상태를 이어받습니다.
+  spaces.set(name, { winId: w.id, currentTab: null, popupWins: [], notes: [], userOwned: guests.get(name)?.userOwned || false, lastUsed: Date.now() });
+  guests.delete(name);
   await saveSpaces();
   await muteTab(w.tabs[0].id);
   return w.id;
@@ -2294,7 +2341,7 @@ const COMMANDS = {
     let waited = 0;
     while (queue.length && pages.length < limit) {
       if (Date.now() - t0 > budget) { notes.push(T(`시간 제한(${budget / 1000}초)에 걸려 멈췄습니다. 남은 링크 ${queue.length}개는 읽지 않았습니다.`, `Stopped at the time limit (${budget / 1000}s). ${queue.length} remaining links were not read.`, `時間制限(${budget / 1000} 秒)に達したため停止しました。残りのリンク ${queue.length} 件は読んでいません。`, `已达到时间限制（${budget / 1000} 秒），已停止。剩余 ${queue.length} 个链接未读取。`)); break; }
-      if (spaces.get(a.space)?.userOwned) { notes.push(T('사용자가 창을 넘겨받아 멈췄습니다.', 'Stopped because the user took over the window.', 'ユーザーがウィンドウを引き継いだため停止しました。', '用户接管了窗口，已停止。')); break; }
+      if (workOf(a.space)?.userOwned) { notes.push(T('사용자가 창을 넘겨받아 멈췄습니다.', 'Stopped because the user took over the window.', 'ユーザーがウィンドウを引き継いだため停止しました。', '用户接管了窗口，已停止。')); break; }
       const { url, depth } = queue.shift();
       if (await blockedSite(url)) continue;
       const w = await pace({ ...a, __tabId: tabId, __url: url });
@@ -2701,7 +2748,7 @@ const COMMANDS = {
     if (!a.fresh) {
       const out = {};
       for (const [name, s] of spaces) out[name] = { winId: s.winId, currentTab: s.currentTab, popupWins: s.popupWins, userOwned: s.userOwned, task: tasks.get(name) };
-      await chrome.storage.local.set({ reloadSpaces: out });
+      await chrome.storage.local.set({ reloadSpaces: out, reloadGuests: guestsOut() });
     }
     setTimeout(() => chrome.runtime.reload(), 100);
     return a.fresh
@@ -2933,7 +2980,9 @@ const COMMANDS = {
   },
 
   async reclaim(a) {
-    const s = spaces.get(a.space);
+    // 승인을 받아야 되찾는 설정이면 승인을 띄울 창이 필요합니다.
+    if (guests.get(a.space)?.userOwned && (await settings()).reclaim === 'ask') await spaceWindow(a.space);
+    const s = workOf(a.space);
     if (!s) throw new Error(T(`${a.space} 작업 공간이 없습니다.`, `There is no ${a.space} workspace.`, `${a.space} 作業スペースはありません。`, `没有 ${a.space} 工作区。`));
     if (!s.userOwned) return T(`${a.space} 작업 공간은 이미 에이전트가 쓰고 있습니다.`, `The agent is already using the ${a.space} workspace.`, `${a.space} 作業スペースはすでにエージェントが使用しています。`, `${a.space} 工作区已由代理使用。`);
     // 설정 > 안전에서 '되찾기 전에 묻기'를 고르면, 에이전트 창과 패널에 허용·거부를 띄우고 사용자의 답을 기다립니다.
@@ -2966,7 +3015,11 @@ const COMMANDS = {
   // 작업을 마친 에이전트가 자기 작업 공간을 정리합니다. handoff로 사용자에게 넘긴 공간은 닫지 않습니다.
   async release(a) {
     const s = spaces.get(a.space);
-    if (!s) tasks.delete(a.space);
+    // 사용자가 멈춘 것은 에이전트가 release로 풀지 못하게 남겨 둡니다.
+    if (!s && !guests.get(a.space)?.userOwned) {
+      tasks.delete(a.space);
+      if (guests.delete(a.space)) await saveSpaces();
+    }
     if (!s) return T(`${a.space} 작업 공간이 없습니다.`, `There is no ${a.space} workspace.`, `${a.space} 作業スペースはありません。`, `没有 ${a.space} 工作区。`);
     if (s.userOwned) return T(`${a.space} 작업 공간은 사용자에게 넘겼으므로 닫지 않았습니다.`, `Did not close the ${a.space} workspace because it was handed to the user.`, `${a.space} 作業スペースはユーザーに渡したため閉じませんでした。`, `${a.space} 工作区已交给用户，因此未关闭。`);
     await closeSpace(a.space);
