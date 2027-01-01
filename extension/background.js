@@ -303,7 +303,7 @@ async function onMessage(msg) {
     const args = { ...(msg.args || {}), space, __cmd: msg.cmd };
     if (spaces.has(space)) spaces.get(space).lastUsed = Date.now();
     // 설정의 '손대지 못할 사이트'는 이동도, 그 사이트 탭에서의 읽기·조작도 막습니다.
-    const blockedHost = ['open', 'go', 'crawl'].includes(msg.cmd) ? await blockedSite(normalizeUrl(args.argv?.[0] || '')) : !NO_TAB.has(msg.cmd) && spaces.has(space) && (await resolveTab(args).catch(() => null)) != null ? await blockedSite(args.__url) : null;
+    const blockedHost = ['open', 'go', 'crawl'].includes(msg.cmd) ? await blockedSite(normalizeUrl(args.argv?.[0] || '')) : !NO_TAB.has(msg.cmd) && (spaces.has(space) || args.tab != null) && (await resolveTab(args).catch(() => null)) != null ? await blockedSite(args.__url) : null;
     // Nabitab 패널·설정 화면은 설정(안전 > Nabitab 설정 접근)에 따라 막거나 사용자 승인을 받습니다.
     if (blockedHost === OWN_PAGES) await approveOwnPages(space);
     else if (blockedHost) throw new Error(T(`${blockedHost}는 사용자가 설정에서 에이전트 접근을 막은 사이트입니다. 이 사이트에서는 작업할 수 없습니다.`, `The user blocked agent access to ${blockedHost} in settings. You cannot work on this site.`, `${blockedHost} はユーザーが設定でエージェントのアクセスを禁止したサイトです。このサイトでは作業できません。`, `用户已在设置中禁止代理访问 ${blockedHost}。无法在此网站上操作。`));
@@ -491,6 +491,7 @@ async function approveAction(tabId, desc) {
   if (grants.get(key) > Date.now()) return void grants.delete(key);
   const inSpace = spaceOfWindow(tab.windowId);
   const name = inSpace || userTabSpace.get(tabId);
+  if (name) await spaceWindow(name); // 사용자 탭만 다루던 중이면 승인을 띄울 창이 없으므로 먼저 엽니다.
   const s = name && spaces.get(name);
   if (!s) return;
   if (s.approval?.waiting) throw new Error(T(`이 작업 공간에서 다른 동작(${s.approval.desc})이 사용자 승인을 기다리고 있습니다. 그 결과를 받은 뒤에 다시 시도하십시오.`, `Another action (${s.approval.desc}) in this workspace is waiting for user approval. Try again after you get its result.`, `この作業スペースでは別の動作(${s.approval.desc})がユーザーの承認を待っています。その結果を受け取ってから再試行してください。`, `此工作区中的另一个操作（${s.approval.desc}）正在等待用户批准。请在收到其结果后重试。`));
@@ -1048,7 +1049,8 @@ async function closeSpace(name) {
 async function resolveTab(a) {
   // 한 명령 안에서는 처음 찾은 탭을 다시 씁니다(간격 제한 확인과 명령 본문이 같은 탭을 봅니다).
   if (a.__tabId != null) return a.__tabId;
-  const tabs = await spaceTabs(a.space);
+  // 탭 번호를 지정하면 작업 공간이 없어도 되므로(사용자 탭) 빈 창을 만들지 않습니다.
+  const tabs = await spaceTabs(a.space, { create: a.tab == null });
   const s = spaces.get(a.space);
   let t;
   let user = false;
